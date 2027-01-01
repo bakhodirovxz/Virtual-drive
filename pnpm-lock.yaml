@@ -221,6 +221,9 @@ importers:
 
   apps/client:
     dependencies:
+      '@tosh/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@tosh/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -257,6 +260,8 @@ importers:
         version: 8.4.6(@types/node@26.6.12)
 
   crates/sim-wasm: {}
+
+  packages/content: {}
 
   packages/i18n: {}
 

@@ -57,7 +57,7 @@ test('a lost WebGPU device continues on WebGL 2 and says so', async ({ page }) =
   await page.evaluate(() => dispatchEvent(new Event('test:lose-device')));
   await expect(stats(page)).toHaveAttribute('data-backend', 'webgl2');
   await expect(page.getByRole('status')).toContainText('WebGL 2');
-  await expect(page.locator('canvas')).toHaveCount(1);
+  await expect(page.locator('.scene canvas')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
@@ -95,7 +95,7 @@ test.describe('language', () => {
 });
 
 test('keys move the camera and stop when the window loses focus', async ({ page }) => {
-  await page.goto('/?backend=webgl2');
+  await page.goto('/?scene=floor&backend=webgl2');
   await expect(stats(page)).toBeVisible();
   // Only the scene itself may change the picture, and only once the boxes have settled.
   // Without a GPU the scene runs slower than real time, so wait for a still picture.
@@ -120,24 +120,29 @@ test('keys move the camera and stop when the window loses focus', async ({ page 
   expect(later.equals(moved)).toBe(true);
 });
 
+const HEIGHTS = { uz: 'Balandlik manbasi', ru: 'Источник высоты', en: 'Height source' };
+
 for (const [width, height] of [
   [360, 640],
   [844, 390],
   [1440, 900],
   [2560, 1440],
 ] as const) {
-  for (const locale of ['uz', 'ru', 'en']) {
+  for (const locale of ['uz', 'ru', 'en'] as const) {
     test(`layout fits ${width}x${height} in ${locale}`, async ({ browser }, info) => {
       const page = await browser.newPage({ locale, viewport: { width, height } });
       await page.goto('/?backend=webgl2');
-      await expect(stats(page)).toBeVisible();
+      await expect(page.locator('.minimap')).toBeVisible();
+      await page.getByRole('button', { name: HEIGHTS[locale] }).click();
       const problems = await page.evaluate(() => {
-        const boxes = [...document.querySelectorAll('.panel, button')].map((element) => ({
-          name: element.className || element.tagName,
-          clipped: element.scrollWidth > element.clientWidth + 1,
-          small: element.matches('button, select') && element.clientHeight < 44,
-          rect: element.getBoundingClientRect(),
-        }));
+        const boxes = [...document.querySelectorAll('.panel, button')]
+          .filter((element) => element.checkVisibility())
+          .map((element) => ({
+            name: element.className || element.tagName,
+            clipped: element.scrollWidth > element.clientWidth + 1,
+            small: element.matches('button, select') && element.clientHeight < 44,
+            rect: element.getBoundingClientRect(),
+          }));
         const found = boxes
           .filter(
             ({ rect, clipped, small }) =>

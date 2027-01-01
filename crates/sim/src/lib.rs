@@ -4,11 +4,14 @@
 //! decides when to call [`World::step`]; each call advances time by exactly [`STEP_SECONDS`].
 
 mod hash;
+mod tile;
 
 use hash::StateHasher;
 use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::{Rng, SeedableRng};
 use rapier3d::prelude::*;
+use std::collections::{BTreeMap, VecDeque};
+pub use tile::TileError;
 
 pub const STEPS_PER_SECOND: u32 = 60;
 pub const STEP_SECONDS: f32 = 1.0 / STEPS_PER_SECOND as f32;
@@ -46,24 +49,61 @@ impl Input {
     }
 }
 
-/// Placeholder scene: boxes falling on an endless floor.
+/// Number of a tile: how many tiles east and north of the origin its south-west corner lies.
+pub type TileId = (i32, i32);
+
+/// The solid part of the town. Tiles come and go as the players move.
+struct Map {
+    tile_size: f32,
+    frictions: Vec<f32>,
+    tiles: BTreeMap<TileId, Vec<ColliderHandle>>,
+    queue: VecDeque<(TileId, tile::Parts, Vec<Collider>)>,
+}
+
+impl Map {
+    fn tile_at(&self, x: f32, z: f32) -> TileId {
+        let number = |metres: f32| (metres / self.tile_size).floor() as i32;
+        (number(x), number(-z)) // Z points south
+    }
+}
+
+/// Placeholder scene: boxes falling on an endless floor, or on the tiles of a town.
 pub struct World {
     physics: PhysicsWorld,
+    map: Option<Map>,
     boxes: Vec<RigidBodyHandle>,
     rng: ChaCha8Rng,
     tick: u32,
 }
 
 impl World {
-    /// Creates a world with `bodies` boxes, at most [`MAX_BODIES`].
+    /// Creates a flat world with `bodies` boxes, at most [`MAX_BODIES`].
     pub fn new(seed: u32, bodies: u32) -> Self {
+        Self::build(seed, bodies, None)
+    }
+
+    /// Creates a world whose ground arrives later, tile by tile. `frictions` follows the
+    /// surfaces in the map's manifest, with one more at the end for the open ground.
+    pub fn with_map(seed: u32, bodies: u32, tile_size: f32, frictions: Vec<f32>) -> Self {
+        let map = Map {
+            tile_size,
+            frictions,
+            tiles: BTreeMap::new(),
+            queue: VecDeque::new(),
+        };
+        Self::build(seed, bodies, Some(map))
+    }
+
+    fn build(seed: u32, bodies: u32, map: Option<Map>) -> Self {
         let mut rng = ChaCha8Rng::seed_from_u64(u64::from(seed));
         let mut physics = PhysicsWorld::new();
         physics.integration_parameters.dt = STEP_SECONDS;
-        physics.insert(
-            RigidBodyBuilder::fixed(),
-            ColliderBuilder::halfspace(rapier3d::na::Unit::new_unchecked(Vector::Y)),
-        );
+        if map.is_none() {
+            physics.insert(
+                RigidBodyBuilder::fixed(),
+                ColliderBuilder::halfspace(rapier3d::na::Unit::new_unchecked(Vector::Y)),
+            );
+        }
 
         let [x, y, z] = BOX_HALF_SIZE;
         let boxes = (0..bodies.min(MAX_BODIES))
@@ -76,16 +116,130 @@ impl World {
                 let rotation = Vector::new(unit(&mut rng), unit(&mut rng), unit(&mut rng));
                 let body = RigidBodyBuilder::dynamic()
                     .translation(position)
-                    .rotation(rotation);
+                    .rotation(rotation)
+                    // The ground of a town is a thin skin. Without this a fast box falls through.
+                    .ccd_enabled(map.is_some());
                 physics.insert(body, ColliderBuilder::cuboid(x, y, z)).0
             })
             .collect();
 
         Self {
             physics,
+            map,
             boxes,
             rng,
             tick: 0,
+        }
+    }
+
+    /// Puts a tile into the world, with its middle at `origin`. An old one with the same
+    /// number is replaced. Two worlds stay equal only if they get their tiles in one order.
+    pub fn add_tile(&mut self, id: TileId, origin: [f32; 3], file: &[u8]) -> Result<(), TileError> {
+        self.queue_tile(id, origin, file)?;
+        while self.build_queued() {}
+        Ok(())
+    }
+
+    /// Like [`World::add_tile`], but the work is left to [`World::build_queued`]. The tile
+    /// appears all at once when its last piece is ready.
+    pub fn queue_tile(
+        &mut self,
+        id: TileId,
+        origin: [f32; 3],
+        file: &[u8],
+    ) -> Result<(), TileError> {
+        if let Some(map) = &mut self.map {
+            let parts = tile::parts(file, Vector::from(origin), &map.frictions)?;
+            map.queue.retain(|(queued, ..)| *queued != id);
+            map.queue.push_back((id, parts, Vec::new()));
+        }
+        Ok(())
+    }
+
+    /// Builds one piece of a queued tile. Returns `false` when nothing is queued.
+    pub fn build_queued(&mut self) -> bool {
+        let Some(map) = &mut self.map else {
+            return false;
+        };
+        let Some((id, parts, made)) = map.queue.front_mut() else {
+            return false;
+        };
+        if parts.build_next(made) {
+            return true;
+        }
+        let (id, made) = (*id, std::mem::take(made));
+        self.remove_tile(id);
+        let handles = made
+            .into_iter()
+            .map(|collider| self.physics.insert_collider(collider, None))
+            .collect();
+        if let Some(map) = &mut self.map {
+            map.tiles.insert(id, handles);
+        }
+        true
+    }
+
+    /// Takes a tile out again, also from the queue. Boxes on it wait until it comes back.
+    pub fn remove_tile(&mut self, id: TileId) {
+        let Some(map) = &mut self.map else { return };
+        map.queue.retain(|(queued, ..)| *queued != id);
+        for handle in map.tiles.remove(&id).into_iter().flatten() {
+            self.physics.remove_collider(handle);
+        }
+    }
+
+    pub fn has_tile(&self, id: TileId) -> bool {
+        self.map
+            .as_ref()
+            .is_some_and(|map| map.tiles.contains_key(&id))
+    }
+
+    pub fn tile_count(&self) -> usize {
+        self.map.as_ref().map_or(0, |map| map.tiles.len())
+    }
+
+    /// Height of the first solid thing below a point, after at least one step.
+    pub fn height_below(&self, [x, y, z]: [f32; 3]) -> Option<f32> {
+        // A ray that runs exactly along a grid line of the ground misses it, so a second one
+        // goes down a few millimetres beside the first. The higher hit counts.
+        let heights = [0.0, 0.004].map(|aside| {
+            let ray = Ray::new(Vector::new(x + aside, y, z + aside * 0.7), -Vector::Y);
+            let hit = self
+                .physics
+                .cast_ray(&ray, 1000.0, true, QueryFilter::only_fixed());
+            hit.map(|(_, distance)| y - distance)
+        });
+        heights.into_iter().flatten().reduce(f32::max)
+    }
+
+    /// Stacks every box above a point, at rest.
+    pub fn place_boxes(&mut self, [x, y, z]: [f32; 3]) {
+        if ![x, y, z].iter().all(|v| v.is_finite()) {
+            return;
+        }
+        for (i, &handle) in self.boxes.iter().enumerate() {
+            let position = Vector::new(
+                x + unit(&mut self.rng) * 4.0 - 2.0,
+                y + i as f32 * 0.7,
+                z + unit(&mut self.rng) * 4.0 - 2.0,
+            );
+            let body = &mut self.physics.bodies[handle];
+            body.set_translation(position, true);
+            body.set_linvel(Vector::ZERO, true);
+            body.set_angvel(Vector::ZERO, true);
+        }
+    }
+
+    /// Boxes over a tile that is not here would fall for ever, so they stand still.
+    fn hold_boxes_without_ground(&mut self) {
+        let Some(map) = &self.map else { return };
+        for &handle in &self.boxes {
+            let body = &mut self.physics.bodies[handle];
+            let at = body.translation();
+            let ready = map.tiles.contains_key(&map.tile_at(at.x, at.z));
+            if body.is_enabled() != ready {
+                body.set_enabled(ready);
+            }
         }
     }
 
@@ -104,6 +258,7 @@ impl World {
                 body.set_linvel(velocity, true);
             }
         }
+        self.hold_boxes_without_ground();
         self.physics.step();
         self.tick = self.tick.wrapping_add(1);
     }

@@ -1,0 +1,16 @@
+{
+  "$schema": "./schema/surfaces.schema.json",
+  "note": "Grip of everything solid on the map: 0 slides like ice, 1 is dry rubber on rough asphalt. Names come from SURFACES in tools/mapgen/mapgen/collision.py; ground is the open land between the streets. Starting values, to be tuned with the cars in Phase 2.",
+  "surfaces": {
+    "asphalt": { "friction": 0.9 },
+    "sidewalk": { "friction": 0.85 },
+    "kerb": { "friction": 0.8 },
+    "verge": { "friction": 0.6 },
+    "concrete": { "friction": 0.85 },
+    "building": { "friction": 0.6 },
+    "wall": { "friction": 0.6 },
+    "gate": { "friction": 0.4 },
+    "ballast": { "friction": 0.55 },
+    "ground": { "friction": 0.6 }
+  }
+}

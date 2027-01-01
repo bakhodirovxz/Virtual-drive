@@ -1,4 +1,11 @@
 import { defineConfig } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+// A small invented town. The real map is too large for the repo.
+const map = fileURLToPath(new URL('tools/mapgen/data/build/demo', import.meta.url));
+if (!existsSync(`${map}/manifest.json`))
+  throw new Error('No test map. In tools/mapgen run: python tests/make_demo.py data/build/demo');
 
 // Uses the installed Google Chrome, which GitHub's Ubuntu runners also have.
 export default defineConfig({
@@ -14,6 +21,7 @@ export default defineConfig({
   webServer: {
     command: 'pnpm --filter client preview',
     url: 'http://localhost:4173',
+    env: { TOSH_MAP: map },
     reuseExistingServer: false,
   },
 });

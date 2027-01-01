@@ -31,6 +31,8 @@ class Area:
     overture_release: str
     bbox: BBox  # the chosen one
     candidates: dict[str, BBox]  # all that the data report compares
+    # Where a visit starts: metres east and north of the origin, and degrees from north.
+    start: tuple[float, float, float]
 
     @property
     def search_bbox(self) -> BBox:

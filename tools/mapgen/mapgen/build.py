@@ -21,6 +21,7 @@ from mapgen import (
     graph_file,
     houses,
     markings,
+    outlines,
     profile,
     props,
     rails,
@@ -63,6 +64,7 @@ def run(area: Area, files: Files, osm: OsmData, extra: list[Outline], out: Path)
     print("Houses, yard walls, trees and street furniture ...", flush=True)
     standing, dropped = buildings.clear_roads(found, plan.asphalt)
     buildings.save(standing, fresh / "buildings.parquet")
+    (fresh / "outlines.bin").write_bytes(outlines.to_bytes(standing, ground))
     town, sides = houses.build(standing, roads, shaped, ground)
     extra_detail = houses.Textured()
     closed = _no_walls_here(area, osm, roads, shaped)
@@ -94,7 +96,7 @@ def run(area: Area, files: Files, osm: OsmData, extra: list[Outline], out: Path)
     for name, data in plain.items():
         (fresh / name).parent.mkdir(exist_ok=True)
         (fresh / name).write_bytes(data)
-    manifest = describe_files(area, ground, models, fresh)
+    manifest = describe_files(area, ground, fresh)
     text = json.dumps(manifest, indent=1, sort_keys=True) + "\n"
     (fresh / "manifest.json").write_text(text, encoding="utf-8", newline="\n")
 
@@ -120,15 +122,18 @@ def run(area: Area, files: Files, osm: OsmData, extra: list[Outline], out: Path)
     return manifest
 
 
-def describe_files(area: Area, ground: terrain.Terrain, models: dict, out: Path) -> dict:
+def describe_files(area: Area, ground: terrain.Terrain, out: Path) -> dict:
     """What the client and the server need to know before they load anything."""
-    west, south, east, north = area.local_bounds
+    north, east = np.array(ground.heights.shape) - 1
+    west, south = float(ground.west), float(ground.south)
+    east, north = west + float(east) * terrain.STEP, south + float(north) * terrain.STEP
     return {
         "version": 1,
         "area": area.key,
         "origin_epsg32642": area.origin,
         "base_height": ground.base,
         "bounds": {"west": west, "south": south, "east": east, "north": north},
+        "start": area.start,
         "tile": TILE,
         "tiles": {
             f"{x}_{y}": tiles.game_origin((x, y), ground)
@@ -139,6 +144,7 @@ def describe_files(area: Area, ground: terrain.Terrain, models: dict, out: Path)
         "ground_covers": COVERS,
         "props": shapes.KINDS,
         "surfaces": collision.SURFACES,
+        "height_rules": outlines.HEIGHT_RULES,
         "lod": {k: v for k, v in budget.RULES.items() if k != "note"},
         "files": {
             path.relative_to(out).as_posix(): {
@@ -161,7 +167,7 @@ def sizes(manifest: dict) -> None:
     for name, total in groups.most_common():
         print(f"{name}: {total / 1e6:.2f} MB in {count[name]} files")
     files = manifest["files"]
-    shared = ("town.ktx2", "props.ktx2", "models.glb", "roads.bin", "manifest.json")
+    shared = ("town.ktx2", "props.ktx2", "models.glb", "roads.bin", "outlines.bin")
     first = sum(files[name]["bytes"] for name in shared if name in files)
     places = [tuple(map(int, t.split("_"))) for t in manifest["tiles"]]
     for device, rule in manifest["lod"].items():

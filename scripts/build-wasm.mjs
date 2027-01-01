@@ -23,6 +23,8 @@ for (const [command, ...args] of [
   [
     'wasm-bindgen',
     '--target=web',
+    // Function names for debugging: 31 kB that the player would download.
+    '--remove-name-section',
     '--out-dir=crates/sim-wasm/pkg',
     `target/${target}/release/sim_wasm.wasm`,
   ],

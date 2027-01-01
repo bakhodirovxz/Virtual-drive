@@ -76,6 +76,44 @@
       "drawCalls": 10,
       "triangles": 66403,
       "textureBytes": 32330240
+    },
+    "1440x900 webgpu town": {
+      "frames": 842,
+      "frameMs": {
+        "median": 7.9,
+        "p95": 15.8
+      },
+      "cpuMs": {
+        "median": 7.5,
+        "p95": 14.6
+      },
+      "simMs": {
+        "median": 0.1,
+        "p95": 0.2
+      },
+      "backend": "webgpu",
+      "drawCalls": 232,
+      "triangles": 658795,
+      "textureBytes": 50506944
+    },
+    "1440x900 webgl2 town": {
+      "frames": 612,
+      "frameMs": {
+        "median": 12.3,
+        "p95": 31.4
+      },
+      "cpuMs": {
+        "median": 12.1,
+        "p95": 25
+      },
+      "simMs": {
+        "median": 0.1,
+        "p95": 0.2
+      },
+      "backend": "webgl2",
+      "drawCalls": 232,
+      "triangles": 658753,
+      "textureBytes": 50506944
     }
   }
 }

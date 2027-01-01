@@ -4,6 +4,7 @@ import init, { WasmWorld, type InitInput } from '../pkg/sim_wasm.js';
 export const FLOATS_PER_BODY = 7;
 
 export type Push = readonly [x: number, y: number, z: number];
+export type Point = readonly [x: number, y: number, z: number];
 
 const NO_PUSH: Push = [0, 0, 0];
 
@@ -23,6 +24,49 @@ export class Simulation {
   static async create(seed: number, bodies: number, source?: InitInput): Promise<Simulation> {
     const { memory } = await init(source === undefined ? undefined : { module_or_path: source });
     return new Simulation(memory, new WasmWorld(seed, bodies));
+  }
+
+  /** A world whose ground arrives later with `addTile`. `frictions` follows the surfaces in
+   * the map's manifest, with one more at the end for the open ground. */
+  static async createWithMap(
+    seed: number,
+    bodies: number,
+    tileSize: number,
+    frictions: readonly number[],
+    source?: InitInput,
+  ): Promise<Simulation> {
+    const { memory } = await init(source === undefined ? undefined : { module_or_path: source });
+    const world = WasmWorld.with_map(seed, bodies, tileSize, Float32Array.from(frictions));
+    return new Simulation(memory, world);
+  }
+
+  /** Hands over a `collision.bin`. Throws when it is broken. `buildTiles` does the work. */
+  queueTile(column: number, row: number, origin: Point, file: Uint8Array): void {
+    this.#world.queue_tile(column, row, ...origin, file);
+  }
+
+  /** Builds queued tiles until `milliseconds` have passed. A tile appears all at once. */
+  buildTiles(milliseconds: number): void {
+    const end = performance.now() + milliseconds;
+    while (this.#world.build_queued() && performance.now() < end);
+  }
+
+  hasTile(column: number, row: number): boolean {
+    return this.#world.has_tile(column, row);
+  }
+
+  removeTile(column: number, row: number): void {
+    this.#world.remove_tile(column, row);
+  }
+
+  /** Height of the first solid thing below a point, after at least one step. */
+  heightBelow(point: Point): number | undefined {
+    return this.#world.height_below(...point);
+  }
+
+  /** Stacks every box above a point. */
+  placeBoxes(point: Point): void {
+    this.#world.place_boxes(...point);
   }
 
   /** Advances by exactly 1/60 s. `push` is a velocity change in m/s. */
