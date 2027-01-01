@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { shapeCar, type Shape } from './car-shape';
+import { shapeCar } from './car-shape';
 import { CAR_NAMES, carFile } from './cars';
+import type { Shape } from './shape';
 
 type Vec = [number, number, number];
 
@@ -52,9 +53,22 @@ describe.each(CAR_NAMES)('%s', (name) => {
     expect(along(wheel, 1).at(-1)).toBeCloseTo(file.wheels.radius, 3);
   });
 
-  test('it stays light enough to have many of them', () => {
-    const count = (paint.indices.length + glass.indices.length + 4 * wheel.indices.length) / 3;
-    expect(count).toBeLessThan(4000);
+  test.each([
+    ['plain', false, 4000],
+    ['fine', true, 18_000],
+  ])('the %s one stays light enough', (_, fine, most) => {
+    const shape = shapeCar(file, fine);
+    const corners = [shape.paint, shape.parts, shape.glass].map(({ indices }) => indices.length);
+    const count = (corners.reduce((a, b) => a + b) + 4 * shape.wheel.indices.length) / 3;
+    expect(count).toBeLessThan(most);
+  });
+
+  test('every number in it is usable', () => {
+    for (const { positions, normals } of Object.values(shapeCar(file))) {
+      expect([...positions, ...normals].every(Number.isFinite)).toBe(true);
+      for (let i = 0; i < normals.length; i += 3)
+        expect(Math.hypot(...normals.slice(i, i + 3))).toBeCloseTo(1, 3);
+    }
   });
 });
 

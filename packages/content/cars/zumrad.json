@@ -78,15 +78,66 @@
     "ruinous": 22
   },
   "look": {
-    "colour": "#2f8f77",
-    "nose": 0.82,
-    "bonnet": 0.95,
-    "tail": 0.95,
-    "windscreen": [0.22, 0.8],
-    "rear_window": [3.42, 3.55],
-    "pillars": [1.55, 2.5],
-    "lamps": "square",
-    "badge": "gem"
+    "colours": [
+      "#2f8f77",
+      "#d9442f",
+      "#e9e8e3",
+      "#b9bec2",
+      "#3b4046",
+      "#15171a",
+      "#1f4f86",
+      "#d8b44a"
+    ],
+    "nose": 0.86,
+    "bonnet": 0.97,
+    "tail": 0.97,
+    "windscreen": [0.24, 0.82],
+    "rear_window": [3.38, 3.52],
+    "roof": 0.88,
+    "pillars": [1.5, 2.45],
+    "last_window": 1.95,
+    "corners": [0.3, 0.2],
+    "lean": [0.05, 0.02],
+    "side_strip": 0.56,
+    "headlamp": {
+      "at": 0.55,
+      "y": 0.66,
+      "half": 0.11,
+      "high": 0.095,
+      "power": 4.5,
+      "rise": 0,
+      "taper": 0,
+      "bulbs": 1
+    },
+    "tail_lamp": {
+      "at": 0.66,
+      "y": 0.72,
+      "half": 0.062,
+      "high": 0.17,
+      "power": 4.5,
+      "rise": 0,
+      "taper": 0
+    },
+    "grille": {
+      "y": 0.66,
+      "half": 0.36,
+      "high": 0.04,
+      "rise": 0,
+      "bars": 0,
+      "upright": 7
+    },
+    "intake": {
+      "y": 0.34,
+      "half": 0.36,
+      "high": 0.045,
+      "rise": 0
+    },
+    "rim": {
+      "spokes": 8,
+      "twin": false
+    },
+    "badge": "gem",
+    "emblem": [0.76, 0.84]
   },
   "expected": {
     "zero_to_100": [22, 28],

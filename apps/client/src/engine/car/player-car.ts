@@ -16,6 +16,8 @@ export interface DriveState {
   limit: number;
   /** -1 is reverse. */
   gear: number;
+  /** As in the car file, like #d9442f. */
+  colour: string;
 }
 
 /** Higher than anything in the town. */
@@ -34,6 +36,9 @@ export class PlayerCar {
   readonly #now = new Float32Array(FLOATS_PER_CAR);
   #name: CarName = CAR_NAMES[0];
   #model: CarModel | null = null;
+  /** The chosen paint of each car. */
+  readonly #paints = new Map<CarName, number>();
+  #braking = false;
   #id: number | null = null;
   #roads: readonly Road[] | null = null;
   /** Where the car should appear as soon as the ground there is solid. */
@@ -44,7 +49,8 @@ export class PlayerCar {
   constructor(
     private readonly simulation: Simulation,
     private readonly scene: Scene,
-    private readonly shadows: boolean,
+    /** More triangles, and shadows. */
+    private readonly fine: boolean,
   ) {
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     this.#camera.calm = calm.matches;
@@ -99,6 +105,17 @@ export class PlayerCar {
     this.reset();
   }
 
+  /** The next colour, for this car only. */
+  repaint(): void {
+    this.#paints.set(this.#name, (this.#paints.get(this.#name) ?? 0) + 1);
+    this.#model?.setColour(this.colour);
+  }
+
+  get colour(): string {
+    const { colours } = carFile(this.#name).look;
+    return colours[(this.#paints.get(this.#name) ?? 0) % colours.length] ?? '#ffffff';
+  }
+
   state(): DriveState | null {
     if (this.#id === null) return null;
     return {
@@ -107,6 +124,7 @@ export class PlayerCar {
       rpm: this.#now[CAR_LAYOUT.rpm] ?? 0,
       limit: carFile(this.#name).engine.limit,
       gear: this.#now[CAR_LAYOUT.gear] ?? 1,
+      colour: this.colour,
     };
   }
 
@@ -117,6 +135,9 @@ export class PlayerCar {
     const turning = { wheelbase: wheels.base, angle: steering.angle };
     const speed = this.#now[CAR_LAYOUT.speed] ?? 0;
     this.simulation.setControls(this.#id, this.#hands.update(held, speed, turning, seconds));
+    // Backwards, the brake pedal is the accelerator and the other one stops the car.
+    const backwards = (this.#now[CAR_LAYOUT.gear] ?? 1) < 0;
+    this.#braking = (backwards ? held.throttle : held.brake) > 0.05;
   }
 
   /** After every step. */
@@ -133,6 +154,8 @@ export class PlayerCar {
   /** Once a frame. `share` is how far the clock is on the way to the next step. */
   draw(share: number): void {
     this.#model?.show(this.#before, this.#now, share);
+    const reversing = (this.#now[CAR_LAYOUT.gear] ?? 1) < 0;
+    this.#model?.setLamps(this.#braking, reversing);
   }
 
   follow(
@@ -189,7 +212,8 @@ export class PlayerCar {
 
   #buildModel(): void {
     this.#model?.dispose();
-    this.#model = new CarModel(carFile(this.#name), this.shadows);
+    this.#model = new CarModel(carFile(this.#name), this.fine);
+    this.#model.setColour(this.colour);
     this.scene.add(this.#model.group);
   }
 }

@@ -1,370 +1,388 @@
+import { CarSkin } from './car-skin';
 import type { CarFile } from './cars';
-
-/** Triangles with a colour for each corner. Plain numbers, so that tests need no graphics. */
-export class Shape {
-  readonly positions: number[] = [];
-  readonly colours: number[] = [];
-  readonly indices: number[] = [];
-
-  /** A net of corners: rows of points, each joined to the next row. Lit smoothly. */
-  net(rows: readonly (readonly Point[])[], colour: Colour): void {
-    const first = this.positions.length / 3;
-    const width = rows[0]?.length ?? 0;
-    for (const point of rows.flat()) {
-      this.positions.push(...point);
-      this.colours.push(...colour);
-    }
-    for (let row = 0; row + 1 < rows.length; row++)
-      for (let i = 0; i + 1 < width; i++) {
-        const a = first + row * width + i;
-        this.indices.push(a, a + width, a + 1, a + 1, a + width, a + width + 1);
-      }
-  }
-
-  /** Around the middle of the front. Corners go counter-clockwise, seen from outside. */
-  face(points: readonly Point[], colour: Colour): void {
-    const first = this.positions.length / 3;
-    for (const point of points) {
-      this.positions.push(...point);
-      this.colours.push(...colour);
-    }
-    for (let i = 2; i < points.length; i++) this.indices.push(first, first + i - 1, first + i);
-  }
-
-  box([x, y, z]: Point, [w, h, l]: Point, colour: Colour): void {
-    const at = (i: number): Point => [
-      x + (i & 1 ? w : -w) / 2,
-      y + (i & 2 ? h : -h) / 2,
-      z + (i & 4 ? l : -l) / 2,
-    ];
-    for (const side of [
-      [0, 2, 3, 1],
-      [4, 5, 7, 6],
-      [0, 4, 6, 2],
-      [1, 3, 7, 5],
-      [2, 6, 7, 3],
-      [0, 1, 5, 4],
-    ])
-      this.face(side.map(at), colour);
-  }
-
-  /** A disc that looks along the z axis, or against it. */
-  disc([x, y, z]: Point, radius: number, towards: 1 | -1, colour: Colour, corners = 12): void {
-    const ring = Array.from({ length: corners }, (_, i): Point => {
-      const angle = (i / corners) * 2 * Math.PI * towards;
-      return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, z];
-    });
-    this.face(ring, colour);
-  }
-}
-
-export type Point = readonly [x: number, y: number, z: number];
-/** Red, green and blue from 0 to 1, in linear light. */
-export type Colour = readonly [number, number, number];
+import { drawNet, GLOW, mix, Shape, type Colour, type Look, type Point } from './shape';
+import { shapeWheel } from './wheel-shape';
 
 export interface CarShape {
+  /** Takes the colour that the player picks. */
   paint: Shape;
+  /** Lamps, grilles, seams and everything else with a colour of its own. */
+  parts: Shape;
   glass: Shape;
   /** One wheel around the origin. Its axle runs along x and its outside looks along +x. */
   wheel: Shape;
 }
 
-const linear = (value: number) => value ** 2.2;
-const DARK: Colour = [0.018, 0.019, 0.021];
-const TYRE: Colour = [0.012, 0.012, 0.013];
-const METAL: Colour = [0.42, 0.43, 0.45];
-const CHROME: Colour = [0.55, 0.56, 0.58];
-const GLASS: Colour = [0.014, 0.022, 0.028];
-const LAMP: Colour = [0.85, 0.86, 0.8];
-const AMBER: Colour = [0.75, 0.25, 0.02];
-const RED: Colour = [0.45, 0.012, 0.012];
-const PLATE: Colour = [0.75, 0.76, 0.76];
+const WHITE: Look = { colour: [1, 1, 1] };
+const DARK: Look = { colour: [0.014, 0.015, 0.017] };
+const SEAM: Look = { colour: [0.03, 0.03, 0.032] };
+const CHROME: Look = { colour: [0.62, 0.63, 0.65] };
+const GLASS: Look = { colour: [0.012, 0.018, 0.022] };
+const LENS: Look = { colour: [0.3, 0.32, 0.34] };
+const REFLECTOR: Look = { colour: [0.2, 0.21, 0.23] };
+const BULB: Look = { colour: [0.95, 0.95, 0.9] };
+const AMBER: Look = { colour: [0.8, 0.24, 0.02] };
+const PLATE: Look = { colour: [0.78, 0.79, 0.79] };
+const RED: Look = { colour: [0.42, 0.008, 0.01], glow: GLOW.braking };
+const DARK_RED: Look = { colour: [0.16, 0.006, 0.008] };
+const REVERSE: Look = { colour: [0.7, 0.7, 0.7], glow: GLOW.reversing };
 
-function paintOf(hex: string): Colour {
-  const part = (from: number) => linear(Number.parseInt(hex.slice(from, from + 2), 16) / 255);
-  return [part(1), part(3), part(5)];
+type End = 'front' | 'rear';
+/** A rounded patch on the skin, in metres along it from the middle of an end, and in height. */
+interface Patch {
+  at: number;
+  y: number;
+  half: number;
+  high: number;
+  /** 2 is an ellipse, and more is closer to a rectangle. */
+  power?: number;
+  /** Metres that its far end is higher than its middle. */
+  rise?: number;
+  /** Share by which its far end is thicker, or thinner if negative. */
+  taper?: number;
 }
 
-const mix = (from: number, to: number, share: number) => from + (to - from) * share;
+const evenly = (from: number, to: number, count: number) =>
+  Array.from({ length: count + 1 }, (_, i) => mix(from, to, i / count));
+/** The power of a patch with straight ends. */
+const SQUARE = Infinity;
+const SIDES = [1, -1] as const;
 
-/** Builds an original car from the measurements in its file. The body is a row of cross-sections
- * from bumper to bumper, and the cabin is a second row on top of it. */
-export function shapeCar({ body, wheels, look }: CarFile): CarShape {
-  const paint = new Shape();
-  const glass = new Shape();
-  const colour = paintOf(look.colour);
-  const front = -(wheels.base / 2 + body.front_overhang);
-  const half = body.width / 2;
-  const axles = [body.front_overhang, body.front_overhang + wheels.base];
-  const arch = wheels.radius * 1.18;
-  const [foot = 0, roofFront = 0] = look.windscreen;
-  const [roofRear = 0, tailFoot = 0] = look.rear_window;
+/** Builds an original car from the measurements in its file. `fine` is for a fast machine. */
+export function shapeCar(file: CarFile, fine = true): CarShape {
+  const { look, body, wheels } = file;
+  const skin = new CarSkin(file);
+  const [paint, parts, glass] = [new Shape(), new Shape(), new Shape()];
 
-  /** Top of the lower body, `s` metres behind the front bumper. */
-  const top = (s: number): number => {
-    if (s < foot) return mix(look.nose, look.bonnet, Math.sqrt(s / foot));
-    if (s < tailFoot) return mix(look.bonnet, look.tail, (s - foot) / (tailFoot - foot));
-    return look.tail - 0.04 * ((s - tailFoot) / Math.max(0.1, body.length - tailFoot));
-  };
-  const bottom = (s: number): number => {
-    const lifts = axles.map((axle) => {
-      const away = Math.abs(s - axle) / arch;
-      return away < 1 ? wheels.radius + arch * Math.sqrt(1 - away * away) : 0;
-    });
-    return Math.max(body.clearance, ...lifts);
-  };
-  /** Bumpers are rounded, seen from above. */
-  const wide = (s: number): number => {
-    const end = Math.min(1, Math.min(s, body.length - s) / 0.38);
-    return half * mix(0.84, 1, Math.sqrt(end * (2 - end)));
-  };
+  drawBody();
+  drawCabin();
+  drawFront();
+  drawRear();
+  drawSides();
+  return { paint, parts, glass, wheel: shapeWheel(wheels.radius, look.rim, fine) };
 
-  const cuts = new Set([0, 0.06, 0.16, 0.38, foot, tailFoot, body.length]);
-  for (const s of [0.06, 0.16, 0.38]) cuts.add(body.length - s);
-  for (const axle of axles)
-    for (let i = -8; i <= 8; i++) cuts.add(axle + arch * Math.sin((i / 16) * Math.PI));
-  const stations = [...cuts].filter((s) => s >= 0 && s <= body.length).sort((a, b) => a - b);
-
-  for (const side of [-1, 1] as const) {
-    // Going down the left side and up the right one keeps every face turned outwards.
-    const strip = (points: (s: number) => Point[], tint: Colour) =>
-      paint.net(
-        stations.map((s) => (side < 0 ? points(s) : points(s).reverse())),
-        tint,
-      );
-    const at = (s: number, x: number, y: number): Point => [side * x, y, front + s];
-    const shoulder = (s: number) => top(s) - 0.07;
-    const sill = (s: number) => Math.min(bottom(s) + 0.1, shoulder(s));
-    strip((s) => [at(s, wide(s) * 0.97, bottom(s)), at(s, wide(s) * 0.985, sill(s))], DARK);
-    strip(
-      (s) => [
-        at(s, wide(s) * 0.985, sill(s)),
-        at(s, wide(s), mix(sill(s), shoulder(s), 0.55)),
-        at(s, wide(s) * 0.97, shoulder(s)),
-      ],
-      colour,
-    );
-    strip(
-      (s) => [
-        at(s, wide(s) * 0.97, shoulder(s)),
-        at(s, wide(s) * 0.88, top(s)),
-        at(s, 0, top(s) + 0.02),
-      ],
-      colour,
-    );
-    // The inside of the wheel arches and the floor.
-    strip((s) => [at(s, 0, bottom(s)), at(s, wide(s) * 0.97, bottom(s))], DARK);
-    paint.box(
-      [side * (half + 0.07), look.bonnet + 0.1, front + foot + 0.42],
-      [0.16, 0.12, 0.1],
-      colour,
-    );
-    for (const seam of look.pillars)
-      paint.box(
-        [side * half * 0.995, look.bonnet - 0.13, front + seam - 0.14],
-        [0.03, 0.025, 0.15],
-        CHROME,
-      );
-  }
-
-  // Ends of the body: a painted wall with a dark bumper, lamps, a plate and the badge.
-  for (const [s, towards] of [
-    [0, -1],
-    [body.length, 1],
-  ] as const) {
-    const z = front + s;
-    const w = wide(s);
-    const [low, high] = [body.clearance, top(s)];
-    const wall = (y0: number, y1: number, tint: Colour, out = 0) => {
-      const points: Point[] = [
-        [-w * 0.97, y0, z + towards * out],
-        [w * 0.97, y0, z + towards * out],
-        [w * 0.97, y1, z + towards * out],
-        [-w * 0.97, y1, z + towards * out],
-      ];
-      paint.face(towards > 0 ? points : points.reverse(), tint);
-    };
-    wall(low, low + 0.16, DARK);
-    wall(low + 0.16, high, colour);
-    const isFront = towards < 0;
-    const lampY = isFront ? high - 0.13 : high - 0.16;
-    const out = z + towards * 0.012;
-    for (const side of [-1, 1]) {
-      const x = side * w * 0.72;
-      const bulb = isFront ? LAMP : RED;
-      if (look.lamps === 'round' && isFront) {
-        paint.disc([x, lampY, out], 0.105, towards, CHROME);
-        paint.disc([x, lampY, out + towards * 0.006], 0.085, towards, bulb);
-      } else {
-        const size: Point =
-          look.lamps === 'wide'
-            ? [0.36, 0.12, 0.03]
-            : look.lamps === 'square'
-              ? [0.2, 0.2, 0.03]
-              : [0.14, 0.24, 0.03];
-        paint.box([x, lampY, z], size, bulb);
-      }
-      paint.box([side * w * 0.9, lampY - 0.17, z], [0.12, 0.05, 0.03], AMBER);
-    }
-    if (isFront) {
-      const slats = { bolt: 1, caravan: 4, gem: 2 }[look.badge as Badge];
-      for (let i = 0; i < slats; i++)
-        paint.box([0, lampY + 0.03 - i * 0.045, z], [w * 0.8, 0.022, 0.025], DARK);
-    }
-    paint.box([0, low + 0.2, z], [0.52, 0.11, 0.03], PLATE);
-    badge(paint, look.badge as Badge, [0, lampY - 0.005, out + towards * 0.02], towards);
-  }
-
-  // The cabin: glass all round, and painted pillars and a roof a little outside of it.
-  const roofY = body.height;
-  const narrow = half * 0.8;
-  const edge = (s: number) => half * 0.9 * (wide(s) / half);
-  const cabin = (
-    into: Shape,
-    share: number,
-    from: number,
-    to: number,
-    out: number,
-    tint: Colour,
-  ) => {
-    // `from` and `to` are metres at the foot, and the same shares of the roof above.
-    const lean = (s: number) => {
-      const along = (s - foot) / (tailFoot - foot);
-      return mix(s, mix(roofFront, roofRear, along), share);
-    };
-    for (const side of [-1, 1] as const) {
-      const column = (s: number): Point[] => [
-        [side * (edge(s) + out), top(s) - 0.01, front + s],
-        [
-          side * (mix(edge(s), narrow, share) + out),
-          mix(top(s), roofY - 0.05, share),
-          front + lean(s),
-        ],
-      ];
-      const rows = [from, to].map((s) => (side < 0 ? column(s) : column(s).reverse()));
-      into.net(rows, tint);
-    }
-  };
-  cabin(glass, 1, foot, tailFoot, 0, GLASS);
-  const posts = [foot + 0.04, ...look.pillars, tailFoot - 0.05];
-  for (const post of posts) cabin(paint, 1, post - 0.045, post + 0.045, 0.012, colour);
-
-  const pane = (
-    s: number,
-    y: number,
-    x: number,
-    z: number,
-    towards: 1 | -1,
-    lift: number,
-  ): void => {
-    const points: Point[] = [
-      [-edge(s), top(s) - 0.01, front + s],
-      [edge(s), top(s) - 0.01, front + s],
-      [x, y, front + z],
-      [-x, y, front + z],
-    ];
-    glass.face(towards > 0 ? points : points.reverse(), GLASS);
-    // Painted posts at both edges of the pane.
-    for (const side of [-1, 1]) {
-      const post: Point[] = [
-        [side * edge(s), top(s), front + s + towards * lift],
-        [side * (edge(s) - 0.07), top(s), front + s + towards * lift],
-        [side * (x - 0.07), y, front + z + towards * lift],
-        [side * x, y, front + z + towards * lift],
-      ];
-      paint.face(side * towards < 0 ? post : post.reverse(), colour);
-    }
-  };
-  pane(foot, roofY - 0.05, narrow, roofFront, -1, 0.012);
-  pane(tailFoot, roofY - 0.05, narrow, roofRear, 1, 0.012);
-
-  const roof = [0, 0.12, 0.5, 0.88, 1].map((share): Point[] => {
-    const z = front + mix(roofFront - 0.03, roofRear + 0.03, share);
-    const high = roofY - 0.05 + 0.05 * Math.sin(Math.PI * Math.min(1, 0.25 + share * 0.6));
-    return [-1, -0.9, 0, 0.9, 1].map((x): Point => [
-      x * (narrow + 0.015),
-      Math.abs(x) === 1 ? roofY - 0.06 : Math.abs(x) === 0.9 ? roofY - 0.02 : high,
-      z,
+  function drawBody(): void {
+    // Close together where the corners bend and around the wheels.
+    const corner = fine
+      ? [0, 0.08, 0.17, 0.27, 0.38, 0.48, 0.58, 0.68, 0.78, 0.88]
+      : [0, 0.17, 0.4, 0.6, 0.8];
+    const steps = fine ? 9 : 3;
+    const side = skin.axles.flatMap((axle) => [
+      // Just outside, so that the sill is straight up to the arch.
+      axle - skin.arch - 0.004,
+      ...evenly(-steps, steps, 2 * steps).map(
+        (i) => axle + skin.arch * 0.999 * Math.sin((i / steps) * (Math.PI / 2)),
+      ),
+      axle + skin.arch + 0.004,
     ]);
-  });
-  paint.net(roof, colour);
-
-  return { paint, glass, wheel: shapeWheel(wheels.radius) };
-}
-
-type Badge = 'bolt' | 'caravan' | 'gem';
-
-/** Three invented emblems: a flash, two humps, and a cut stone. */
-function badge(shape: Shape, kind: Badge, [x, y, z]: Point, towards: 1 | -1): void {
-  const outline: [number, number][][] = {
-    bolt: [
-      [
-        [-0.2, 0],
-        [0.5, 1],
-        [0.1, 0.1],
-      ] as [number, number][],
-      [
-        [0.2, 0],
-        [-0.5, -1],
-        [-0.1, -0.1],
-      ] as [number, number][],
-    ],
-    caravan: [
-      [
-        [-1, -0.6],
-        [0, -0.6],
-        [-0.5, 0.6],
-      ] as [number, number][],
-      [
-        [0, -0.6],
-        [1, -0.6],
-        [0.5, 0.6],
-      ] as [number, number][],
-    ],
-    gem: [
-      [
-        [0, -1],
-        [0.8, 0.2],
-        [0.4, 0.8],
-        [-0.4, 0.8],
-        [-0.8, 0.2],
-      ] as [number, number][],
-    ],
-  }[kind];
-  for (const part of outline) {
-    const points = part.map(([u, v]): Point => [x + u * 0.055, y + v * 0.055, z]);
-    shape.face(towards > 0 ? points : points.reverse(), CHROME);
-  }
-}
-
-function shapeWheel(radius: number): Shape {
-  const wheel = new Shape();
-  const corners = 20;
-  const width = 0.17;
-  const ring = (share: number, x: number): Point[] =>
-    Array.from({ length: corners + 1 }, (_, i) => {
-      const angle = (i / corners) * 2 * Math.PI;
-      return [x, Math.cos(angle) * radius * share, Math.sin(angle) * radius * share];
-    });
-  const [inside, outside] = [-width / 2, width / 2];
-  const join = (a: Point[], b: Point[], colour: Colour) => wheel.net([a, b], colour);
-  join(ring(0.94, outside), ring(1, outside - 0.03), TYRE);
-  join(ring(1, outside - 0.03), ring(1, inside + 0.03), TYRE);
-  join(ring(1, inside + 0.03), ring(0.94, inside), TYRE);
-  join(ring(0.64, outside), ring(0.94, outside), TYRE);
-  join(ring(0.94, inside), ring(0.1, inside), DARK);
-  join(ring(0.6, outside - 0.035), ring(0.64, outside), METAL);
-  join(ring(0.02, outside - 0.05), ring(0.6, outside - 0.035), DARK);
-  // Five spokes make it visible that the wheel turns.
-  for (let i = 0; i < 5; i++) {
-    const angle = (i / 5) * 2 * Math.PI;
-    const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
-    const at = (along: number, aside: number): Point => [
-      outside - 0.015,
-      (cos * along - sin * aside) * radius,
-      (sin * along + cos * aside) * radius,
+    const gaps = evenly(0, body.length, fine ? 18 : 7).filter((s) =>
+      skin.axles.every((axle) => Math.abs(s - axle) > skin.arch + 0.04),
+    );
+    const [front = 0, rear = 0] = look.corners;
+    const inside = [...side, ...gaps].filter((s) => s > front && s < body.length - rear);
+    const places = [
+      ...corner,
+      1,
+      ...inside.toSorted((a, b) => a - b).map((s) => skin.sideAt(s)),
+      2,
+      ...corner.map((v) => 3 - v).toReversed(),
     ];
-    wheel.face([at(0, -0.1), at(0.61, -0.07), at(0.61, 0.07), at(0, 0.1)], METAL);
+    const rows = fine
+      ? [0, 0.1, 0.22, 0.36, 0.5, 0.6, 0.68, 0.74, 0.8, 0.88, 0.93, 0.965, 0.985, 1]
+      : [0, 0.3, 0.74, 0.9, 0.97, 1];
+    for (const hand of SIDES) {
+      const flip = hand < 0;
+      const wall = rows.map((share) =>
+        places.map((v) => {
+          const s = skin.along(v);
+          return skin.body(v, mix(skin.bottom(s), skin.top(s), share), hand);
+        }),
+      );
+      drawNet(wall, () => [paint, WHITE], { flip, half: true });
+      const lid = places.map((v) =>
+        evenly(0, 1, fine ? 4 : 2).map((inwards) => skin.cover(v, inwards, hand)),
+      );
+      drawNet(lid, () => [paint, WHITE], { flip: !flip, half: true });
+      const floor = places.map((_, i): Point[] => {
+        const [x, y, z] = wall[0]?.[i] ?? [0, 0, 0];
+        return [
+          [x, y, z],
+          [0, y, z],
+        ];
+      });
+      drawNet(floor, () => [parts, DARK], { flip, half: true });
+    }
   }
-  return wheel;
+
+  function drawCabin(): void {
+    const screen = 0.86; // where the windscreen ends and its post begins
+    const posts = look.pillars.map((s) => skin.postAt(s));
+    const width = 0.045 / ((look.rear_window[0] ?? 0) - (look.windscreen[1] ?? 0));
+    const frames = [1.03, ...posts.flatMap((v) => [v - width, v + width]), look.last_window];
+    const bends = fine ? [0, 0.15, 0.3, 0.45, 0.6, 0.73] : [0, 0.3, 0.6];
+    const places = [
+      ...bends,
+      screen,
+      0.93,
+      ...frames,
+      2,
+      ...bends.map((v) => 3 - v),
+      3 - screen,
+    ].toSorted((a, b) => a - b);
+    const rows = fine
+      ? [0, 0.1, 0.13, 0.35, 0.6, 0.8, 0.9, 0.94, 0.97, 0.99, 1]
+      : [0, 0.1, 0.13, 0.5, 0.9, 0.97, 1];
+    const isWindow = (v: number) => {
+      if (v < screen || v > 3 - screen) return true;
+      return frames.some((from, i) => i % 2 === 0 && v > from && v < (frames[i + 1] ?? 0));
+    };
+    const isPost = (v: number) => posts.some((post) => Math.abs(v - post) < width);
+    for (const hand of SIDES) {
+      const flip = hand < 0;
+      const wall = rows.map((rise) => places.map((v) => skin.cabin(v, rise, hand)));
+      drawNet(
+        wall,
+        (r, c) => {
+          const v = ((places[c] ?? 0) + (places[c + 1] ?? 0)) / 2;
+          const rise = ((rows[r] ?? 0) + (rows[r + 1] ?? 0)) / 2;
+          if (rise < 0.9 && isPost(v)) return [parts, DARK];
+          if (rise > 0.9 || !isWindow(v)) return [paint, WHITE];
+          return rise < 0.13 ? [parts, DARK] : [glass, GLASS];
+        },
+        { flip, half: true },
+      );
+      const lid = places.map((v) =>
+        evenly(0, 1, fine ? 5 : 2).map((inwards) => skin.roof(v, inwards, hand)),
+      );
+      drawNet(lid, () => [paint, WHITE], { flip: !flip, half: true });
+    }
+    // Wipers rest at the foot of the windscreen.
+    for (const [from, to] of [
+      [0.62, 0.05],
+      [0.02, -0.55],
+    ] as const) {
+      const line = evenly(from, to, fine ? 6 : 3);
+      const rows = [0, 0.022].map((thick) =>
+        line.map((v, i) =>
+          skin.cabin(Math.abs(v), 0.15 + (i / line.length) * 0.084 + thick, v < 0 ? -1 : 1),
+        ),
+      );
+      drawNet(rows, () => [parts, DARK], { flip: true, lift: 0.012 });
+    }
+  }
+
+  /** Lays a patch on both sides, or one across the middle when it starts there. */
+  function patch(end: End, what: Patch, tint: Look, lift: number): void {
+    const { at, y, half, high, power = 4, rise = 0, taper = 0 } = what;
+    const count = fine ? 12 : 6;
+    const centred = at === 0;
+    const across = evenly(centred ? 0 : -1, 1, count).map((u) => Math.sin((u * Math.PI) / 2));
+    for (const hand of SIDES) {
+      const net = evenly(-1, 1, fine ? 4 : 2).map((up) =>
+        across.map((u) => {
+          const bend = power === SQUARE ? 1 : (1 - Math.abs(u) ** power) ** (1 / power);
+          const reach = high * bend * (1 + taper * u);
+          return skin.body(skin.measured(end, at + u * half), y + rise * u + up * reach, hand);
+        }),
+      );
+      const flip = hand < 0 !== (end === 'rear');
+      drawNet(net, () => [parts, tint], { flip, lift, half: centred });
+    }
+  }
+
+  function plate(end: End, y: number): void {
+    const z = skin.body(end === 'front' ? 0 : 3, y, 1)[2];
+    parts.box([0, y, z], [0.54, 0.125, 0.035], DARK);
+    parts.box([0, y, z], [0.52, 0.108, 0.045], PLATE);
+  }
+
+  function drawFront(): void {
+    const { grille, intake, headlamp } = look;
+    const slot = { at: 0, power: 5, rise: grille.rise };
+    patch(
+      'front',
+      { ...slot, ...grille, half: grille.half + 0.018, high: grille.high + 0.012 },
+      CHROME,
+      0.003,
+    );
+    patch('front', { ...slot, ...grille }, DARK, 0.007);
+    for (let i = 1; i <= grille.bars; i++) {
+      const y = grille.y - grille.high + (2 * grille.high * i) / (grille.bars + 1);
+      patch('front', { ...slot, y, half: grille.half * 0.93, high: 0.005 }, CHROME, 0.011);
+    }
+    for (let i = 1; fine && i <= grille.upright; i++) {
+      const at = (grille.half * i) / (grille.upright + 1);
+      patch(
+        'front',
+        { at, y: grille.y, half: 0.008, high: grille.high * 0.8, power: SQUARE },
+        CHROME,
+        0.011,
+      );
+    }
+    patch('front', { at: 0, power: 4, ...intake }, DARK, 0.004);
+    patch(
+      'front',
+      { at: 0, power: 6, rise: intake.rise, y: intake.y, half: intake.half * 0.94, high: 0.006 },
+      SEAM,
+      0.008,
+    );
+    lamp('front', headlamp, [DARK, LENS]);
+    for (let i = 0; i < headlamp.bulbs; i++) {
+      const share = headlamp.bulbs === 1 ? -0.05 : i === 0 ? -0.42 : 0.16;
+      const size = headlamp.high * (headlamp.bulbs === 1 ? 0.74 : i === 0 ? 0.6 : 0.68);
+      const at = headlamp.at + share * headlamp.half;
+      const bulb = { at, y: headlamp.y + share * headlamp.rise, power: 2 };
+      patch('front', { ...bulb, half: size, high: size }, CHROME, 0.011);
+      if (fine) patch('front', { ...bulb, half: size * 0.84, high: size * 0.84 }, REFLECTOR, 0.013);
+      patch('front', { ...bulb, half: size * 0.45, high: size * 0.45 }, BULB, 0.015);
+    }
+    patch(
+      'front',
+      {
+        at: headlamp.at + headlamp.half * 0.74,
+        y: headlamp.y + headlamp.rise * 0.74,
+        half: headlamp.half * 0.13,
+        high: headlamp.high * 0.5,
+        power: 3,
+      },
+      AMBER,
+      0.012,
+    );
+    const fog = { at: intake.half + 0.13, y: intake.y, power: 2 };
+    patch('front', { ...fog, half: 0.055, high: 0.05 }, DARK, 0.004);
+    patch('front', { ...fog, half: 0.036, high: 0.036 }, BULB, 0.008);
+    plate('front', intake.y + intake.high * 0.2);
+    badge([0, look.emblem[0] ?? 0], 'front');
+  }
+
+  function drawRear(): void {
+    const lights = look.tail_lamp;
+    lamp('rear', lights, [DARK, DARK_RED]);
+    const inner = { power: 4, at: lights.at, half: lights.half * 0.84 };
+    const third = lights.high * 0.27;
+    patch('rear', { ...inner, y: lights.y + lights.high * 0.5, high: third }, RED, 0.011);
+    patch('rear', { ...inner, y: lights.y - lights.high * 0.08, high: third * 0.7 }, AMBER, 0.011);
+    patch(
+      'rear',
+      { ...inner, y: lights.y - lights.high * 0.58, high: third * 0.7 },
+      REVERSE,
+      0.011,
+    );
+    const low = body.clearance + 0.11;
+    patch('rear', { at: 0, y: low, half: 0.5, high: 0.045, power: 6 }, DARK, 0.004);
+    patch('rear', { at: 0, y: look.tail - 0.1, half: 0.16, high: 0.007, power: 8 }, RED, 0.006);
+    plate('rear', (look.tail + body.clearance) / 2 - 0.01);
+    badge([0, look.emblem[1] ?? 0], 'rear');
+    const z = skin.body(3, body.clearance, 1)[2];
+    parts.box([-body.width * 0.27, body.clearance + 0.01, z - 0.06], [0.05, 0.05, 0.16], CHROME);
+    // The lid of the boot.
+    const edge = (body.width / 2) * 0.66;
+    for (const hand of SIDES) {
+      const ys = evenly(body.clearance + 0.24, look.tail - 0.09, fine ? 6 : 2);
+      const v = skin.measured('rear', edge);
+      const near = skin.measured('rear', edge - 0.007);
+      const net = ys.map((y) => [skin.body(near, y, hand), skin.body(v, y, hand)]);
+      drawNet(net, () => [parts, SEAM], { flip: hand > 0, lift: 0.002 });
+    }
+  }
+
+  function lamp(end: End, what: Patch, [frame, lens]: readonly [Look, Look]): void {
+    const grown = { ...what, half: what.half + 0.014, high: what.high + 0.012 };
+    patch(end, grown, frame, 0.003);
+    patch(end, what, lens, 0.007);
+  }
+
+  function drawSides(): void {
+    const [front, rear] = skin.axles;
+    const first = Math.max(front + skin.arch + 0.07, (look.windscreen[0] ?? 0) + 0.06);
+    const last = Math.min(rear + skin.arch * 0.3, body.length - 0.5);
+    const doors = [first, ...look.pillars, last];
+    for (const hand of SIDES) {
+      const flip = hand < 0;
+      for (const s of doors) {
+        const top = skin.top(s) - 0.01;
+        const ys = evenly(skin.bottom(s) + 0.05, top, fine ? 9 : 4);
+        const net = ys.map((y) => [
+          skin.body(skin.sideAt(s), y, hand),
+          skin.body(skin.sideAt(s + 0.007), y, hand),
+        ]);
+        drawNet(net, () => [parts, SEAM], { flip, lift: 0.006 });
+      }
+      const strip = (
+        from: number,
+        to: number,
+        y: number,
+        high: number,
+        tint: Look,
+        lift: number,
+      ) => {
+        const places = evenly(from, to, fine ? 10 : 3);
+        const net = [y - high, y + high].map((height) =>
+          places.map((s) => skin.body(skin.sideAt(s), height, hand)),
+        );
+        drawNet(net, () => [parts, tint], { flip, lift });
+      };
+      const [start, stop] = [front + skin.arch + 0.02, rear - skin.arch - 0.02];
+      strip(start, stop, body.clearance + 0.035, 0.035, DARK, 0.004);
+      if (look.side_strip > 0)
+        strip(start + 0.03, stop - 0.03, look.side_strip, 0.018, SEAM, 0.008);
+      strip(first, last, skin.bottom((first + last) / 2) + 0.085, 0.003, SEAM, 0.002);
+      for (const s of doors.slice(1, 3)) {
+        const handle = s - 0.14;
+        const [x, y, z] = skin.body(skin.sideAt(handle), skin.top(handle) - 0.16, hand);
+        parts.box([x, y, z], [0.012, 0.04, 0.17], SEAM);
+        const grip: Point = [x + hand * 0.016, y + 0.004, z];
+        if (fine) blob(paint, grip, [0.016, 0.014, 0.08], WHITE);
+        else paint.box(grip, [0.03, 0.028, 0.16], WHITE);
+      }
+      // Side lamp for the indicator, and the mirror on its foot.
+      strip(first - 0.13, first - 0.08, skin.top(first) - 0.2, 0.014, AMBER, 0.006);
+      const [x, y, z] = skin.cabin(1.02, 0.16, hand);
+      parts.box([x + hand * 0.05, y - 0.005, z - 0.02], [0.12, 0.03, 0.05], DARK);
+      blob(paint, [x + hand * 0.13, y + 0.04, z - 0.03], [0.095, 0.066, 0.05], WHITE);
+      parts.box([x + hand * 0.13, y + 0.04, z + 0.012], [0.13, 0.085, 0.02], GLASS);
+    }
+  }
+
+  function blob(into: Shape, [x, y, z]: Point, [a, b, c]: Point, tint: Look): void {
+    const net = evenly(0, Math.PI, fine ? 6 : 4).map((up) =>
+      evenly(0, 2 * Math.PI, fine ? 10 : 6).map((turn): Point => {
+        // Fuller than an ellipsoid, like a moulded case.
+        const full = (v: number) => Math.sign(v) * Math.abs(v) ** 0.7;
+        return [
+          x + a * full(Math.sin(up) * Math.cos(turn)),
+          y - b * full(Math.cos(up)),
+          z + c * full(Math.sin(up) * Math.sin(turn)),
+        ];
+      }),
+    );
+    drawNet(net, () => [into, tint], { closed: true });
+  }
+
+  /** Three invented emblems: a flash, two humps, and a cut stone. */
+  function badge([x, y]: [number, number], end: End): void {
+    const outlines: Record<string, [number, number][][]> = {
+      bolt: [
+        [[-0.2, 0], [0.5, 1], [0.1, 0.1]], // prettier-ignore
+        [[0.2, 0], [-0.5, -1], [-0.1, -0.1]], // prettier-ignore
+      ],
+      caravan: [
+        [[-1, -0.6], [0, -0.6], [-0.5, 0.6]], // prettier-ignore
+        [[0, -0.6], [1, -0.6], [0.5, 0.6]], // prettier-ignore
+      ],
+      gem: [[[0, -1], [0.8, 0.2], [0.4, 0.8], [-0.4, 0.8], [-0.8, 0.2]]], // prettier-ignore
+    };
+    const towards = end === 'front' ? -1 : 1;
+    const z = skin.body(end === 'front' ? 0 : 3, y, 1)[2] + towards * 0.016;
+    for (const part of outlines[look.badge] ?? []) {
+      const points = part.map(([u, v]): Point => [x + u * 0.05, y + v * 0.045, z]);
+      parts.face(towards > 0 ? points : points.reverse(), CHROME);
+    }
+  }
+}
+
+/** A colour of the car files in linear light. */
+export function linear(hex: string): Colour {
+  const part = (from: number) => (Number.parseInt(hex.slice(from, from + 2), 16) / 255) ** 2.2;
+  return [part(1), part(3), part(5)];
 }

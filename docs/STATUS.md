@@ -7,7 +7,8 @@ Hozirgi faza: **Phase 2**, reja: [plans/phase-2.md](plans/phase-2.md).
 | M1 mashina fizikasi, uch mashina | `main` da (pull request #13) |
 | Xarita: Katak mahalla, ulangan uylar, trassa to'sig'i | `main` da (pull request #14) |
 | M2 brauzerda haydash | `main` da (pull request #15) |
-| M2b batafsil mashinalar, o'yin oldidan menyu, haydash ekrani | Navbatda |
+| M2b batafsil mashinalar, rang tanlash | Tayyor (pull request #16) |
+| M2c o'yin oldidan menyu, keyin haydash ekrani | Navbatda |
 | M3 odam, M4 ovoz, M5 sozlamalar va sensor | Keyin |
 
 ## Phase 1
