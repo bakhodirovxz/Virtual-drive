@@ -37,6 +37,12 @@ O'yin boshlanishidan oldingi ekran (2027-01-01 da so'ralgan, Phase 3 ga mos kela
 Mashinalar (2027-01-02): egasi "real modellardan olish kerak" dedi. Real marka, logotip va taniladigan nusxa 3-qoidaga
 zid. Internetdagi CC0 modellar multfilmga o'xshash, pullik brendsiz modellarni esa ochiq repoga qo'yib bo'lmaydi. Hozircha
 o'z shaklimiz batafsilroq qilinadi.
+Egasi namuna sifatida boshqa o'yinning bosh sahifasi va menyusini ko'rsatdi. Undan faqat g'oya olinadi, rasm, model,
+nom, logotip yoki sahifa dizayni ko'chirilmaydi:
+
+- Mashinalar: silliq kuzov, panjara, faralar ichi, eshik choklari, quyma disk, bo'yoq rangini tanlash, 360 daraja aylantirish.
+- O'yin oldidan menyu: mashina sahnada turadi, yonida garaj, sozlamalar (ovoz, grafika, til), joy tanlash va katta
+  "Davom etish" tugmasi. Akkaunt Phase 3 da ulanadi, ungacha oxirgi joy brauzerning o'zida saqlanadi.
 
 ## Phase 0
 
