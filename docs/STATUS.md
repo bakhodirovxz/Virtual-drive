@@ -1,16 +1,16 @@
 # Holat
 
 Hozirgi faza: **Phase 0**, reja: [plans/phase-0.md](plans/phase-0.md).
+Keyingi faza: Phase 1, reja tasdiq kutmoqda: [plans/phase-1.md](plans/phase-1.md).
 
 | Bosqich | Holat |
 | --- | --- |
-| M1 repo, `pnpm dev`, CI | Kod tayyor. CI GitHub'da hali ishga tushmagan: remote yo'q |
-| M2 simulyatsiya va WASM | Kod tayyor. Native va WASM xeshlari Windows'da mos; Linux CI'da tekshiriladi |
-| M3 klient va uch til | Kod tayyor. Brauzer testlari Windows'dagi Chrome'da o'tdi |
-| M4 bench va telefon | Kod tayyor. Haqiqiy telefonda FPS hali o'lchanmagan |
+| M1 repo, `pnpm dev`, CI | Pull request #1, CI o'tdi |
+| M2 simulyatsiya va WASM | Pull request #2, CI o'tdi. Xeshlar Windows va Linux'da mos |
+| M3 klient va uch til | Pull request #3, CI o'tdi |
+| M4 bench va telefon | Pull request #4, CI o'tdi |
 
-Phase 0 yopilishi uchun qolgani:
+Phase 0 yopilishi uchun qolgani: egasi bitta Android va bitta iPhone'da FPS o'lchashi kerak: [phone-fps.md](phone-fps.md).
 
-- GitHub repozitoriysi ochiq (public) bo'lib chiqdi. Egasi uni yopishi yoki ochiq yuborishga rozi bo'lishi kerak.
-- CI'da barcha tekshiruvlar, shu jumladan Linux'dagi native va WASM xeshlari o'tishi kerak.
-- Egasi bitta Android va bitta iPhone'da FPS o'lchashi kerak: [phone-fps.md](phone-fps.md).
+Ma'lum cheklov: CI mashinasida GPU yo'q. WebGPU qurilmasi yo'qolishi testi u yerda o'tkazib yuboriladi va faqat
+GPU'li kompyuterda `pnpm test:e2e` bilan tekshiriladi.
