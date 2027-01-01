@@ -1,0 +1,17 @@
+{
+  "bodies": 100,
+  "pushEvery": 30,
+  "pushes": [
+    [3, 5, -2],
+    [-3, 2, 3],
+    [2, 6, 2.5],
+    [-2.5, 1, -3.5],
+    [0.5, 4, 0.1]
+  ],
+  "cases": [
+    { "seed": 1, "steps": 0, "hash": "65b54f30198fa3fd" },
+    { "seed": 1, "steps": 600, "hash": "f8c7669c03e9ae54" },
+    { "seed": 1, "steps": 10000, "hash": "293f984eeaa07223" },
+    { "seed": 2, "steps": 10000, "hash": "1d577c618fe959ff" }
+  ]
+}

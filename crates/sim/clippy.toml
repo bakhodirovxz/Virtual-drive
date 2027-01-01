@@ -1,0 +1,25 @@
+# The simulation must give the same result on every machine.
+disallowed-types = [
+  { path = "std::time::Instant", reason = "sim must not read the clock" },
+  { path = "std::time::SystemTime", reason = "sim must not read the clock" },
+  { path = "std::collections::HashMap", reason = "iteration order is random; use BTreeMap or Vec" },
+  { path = "std::collections::HashSet", reason = "iteration order is random; use BTreeSet or Vec" },
+  { path = "std::fs::File", reason = "sim does no I/O" },
+]
+disallowed-methods = [
+  { path = "f32::sin", reason = "differs by platform; use rapier3d::na::ComplexField" },
+  { path = "f32::cos", reason = "differs by platform; use rapier3d::na::ComplexField" },
+  { path = "f32::tan", reason = "differs by platform; use rapier3d::na::ComplexField" },
+  { path = "f32::sin_cos", reason = "differs by platform; use rapier3d::na::ComplexField" },
+  { path = "f32::asin", reason = "differs by platform; use rapier3d::na::ComplexField" },
+  { path = "f32::acos", reason = "differs by platform; use rapier3d::na::ComplexField" },
+  { path = "f32::atan", reason = "differs by platform; use rapier3d::na::ComplexField" },
+  { path = "f32::atan2", reason = "differs by platform; use rapier3d::na::RealField" },
+  { path = "f32::exp", reason = "differs by platform; use rapier3d::na::ComplexField" },
+  { path = "f32::ln", reason = "differs by platform; use rapier3d::na::ComplexField" },
+  { path = "f32::powf", reason = "differs by platform; use rapier3d::na::ComplexField" },
+  { path = "f32::powi", reason = "differs by platform; use rapier3d::na::ComplexField" },
+  { path = "f32::sqrt", reason = "use rapier3d::na::ComplexField" },
+  { path = "f32::mul_add", reason = "differs by platform" },
+  { path = "std::thread::sleep", reason = "sim must not wait" },
+]
