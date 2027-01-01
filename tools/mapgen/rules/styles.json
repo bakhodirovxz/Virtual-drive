@@ -41,6 +41,36 @@
       "roof_layer": "slate",
       "tints": ["#f1ead9", "#e8dcc0", "#dfe6e4", "#e9d2b4", "#ece8e0"]
     },
+    "cement": {
+      "floor": 3.3,
+      "bay": 3.4,
+      "ground": "window_grille",
+      "body": "window_grille",
+      "side": "blank_plaster",
+      "roof": "pitched",
+      "roof_layer": "slate",
+      "tints": ["#a8a092", "#b4ac9c", "#9c968a", "#cda46c", "#d8bd92"]
+    },
+    "renovated": {
+      "floor": 3,
+      "bay": 3,
+      "ground": "window_flat",
+      "body": "window_flat",
+      "side": "blank_plaster",
+      "roof": "pitched",
+      "roof_layer": "metal",
+      "tints": ["#f2eee4", "#efe4cc", "#f0d9c4"]
+    },
+    "hall": {
+      "floor": 4.2,
+      "bay": 3.6,
+      "ground": "stalls",
+      "body": "blank_plaster",
+      "side": "blank_plaster",
+      "roof": "flat",
+      "roof_layer": "metal",
+      "tints": ["#f0ead8", "#e6ecee"]
+    },
     "shed": {
       "floor": 2.6,
       "bay": 3,
@@ -103,7 +133,7 @@
     }
   },
   "by_kind": {
-    "house": ["courtyard"],
+    "house": ["cement", "courtyard", "cement"],
     "shed": ["shed"],
     "commercial": ["shop"],
     "market": ["bazaar"],
@@ -111,8 +141,9 @@
     "public": ["school", "school", "heritage"],
     "industrial": ["factory"]
   },
+  "large": { "market": { "from_m2": 1200, "styles": ["hall"] } },
   "apartments_by_levels": [
-    { "below": 6, "styles": ["brick", "brick", "panel"] },
+    { "below": 6, "styles": ["renovated", "brick", "renovated", "brick", "panel"] },
     { "below": 9, "styles": ["newbuild"] },
     { "styles": ["panel"] }
   ],
@@ -143,7 +174,13 @@
     "from_road": 0.4,
     "house_within": 22,
     "longest_gap": 24,
-    "tints": ["#e6dcc6", "#d3c3a5", "#dcd8cf", "#c9a98a"],
-    "gate_tints": ["#3f6b57", "#5a4634", "#3d5a78", "#6c6f70"]
+    "pipe_over_wall": 1.3,
+    "kinds": [
+      { "layer": "blank_plaster", "tints": ["#aaa294", "#b6ae9e", "#d2aa72", "#e4dccb"] },
+      { "layer": "blank_block", "tints": ["#b8b4aa", "#c4c0b6"] },
+      { "layer": "blank_brick", "tints": ["#dcc79a", "#d3b98c"] },
+      { "layer": "blank_plaster", "tints": ["#aaa294", "#ece6d8", "#d2aa72"] }
+    ],
+    "gate_tints": ["#8fb4cc", "#8a9298", "#4a4e52", "#5f8f9c", "#6a4a38", "#a8b0b4"]
   }
 }

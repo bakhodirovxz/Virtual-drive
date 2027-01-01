@@ -5,7 +5,21 @@ from dataclasses import dataclass, field
 import numpy as np
 import shapely
 
-MATERIALS = ("asphalt", "sidewalk", "kerb", "verge", "marking", "concrete", "patch", "manhole")
+MATERIALS = (
+    "asphalt",
+    "sidewalk",
+    "kerb",
+    "verge",
+    "marking",
+    "concrete",
+    "patch",
+    "manhole",
+    "ditch",
+    "lip",
+    "ballast",
+    "sleeper",
+    "rail",
+)
 
 
 @dataclass
@@ -34,6 +48,15 @@ class Mesh:
     def of(self, material: str) -> np.ndarray:
         corners, materials = self.joined()
         return corners[materials == MATERIALS.index(material)]
+
+
+def merged(*meshes: Mesh) -> Mesh:
+    """All triangles of several meshes."""
+    result = Mesh()
+    for mesh in meshes:
+        result.corners += mesh.corners
+        result.materials += mesh.materials
+    return result
 
 
 def triangulate(polygons: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

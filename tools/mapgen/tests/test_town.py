@@ -66,8 +66,8 @@ def test_walls_go_into_the_ground_and_roofs_cover_the_house():
 def test_wall_between_two_houses_has_no_windows():
     mesh, _ = built(street(), house("a", 0, 30, 12, 8), house("b", 12.2, 30, 12, 8))
     parts = mesh.joined()
-    corners, window = parts["corners"], houses.LAYER["window_house"]
-    with_window = corners[parts["layers"] == window]
+    windows = [number for name, number in houses.LAYER.items() if name.startswith("window_")]
+    with_window = parts["corners"][np.isin(parts["layers"], windows)]
     shared = np.abs(with_window[..., 0] - (MIDDLE.x + 12)).max(axis=1) < 0.01
     assert len(with_window) > 0
     assert not shared.any()
@@ -95,7 +95,16 @@ def test_apartment_style_follows_its_levels():
     assert {houses.style_of(house(str(i), 0, 0, 40, 12, "apartments", 12)) for i in range(40)} == {
         "brick",
         "panel",
+        "renovated",
     }
+
+
+def test_big_market_is_a_hall():
+    def style(area: float) -> str:
+        return houses.style_of(house("x", 0, 0, area / 20, 20, "market", 6))
+
+    assert style(300) != "hall"
+    assert style(2000) == "hall"
 
 
 def test_style_depends_on_the_id_only():

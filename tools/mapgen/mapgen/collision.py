@@ -26,7 +26,18 @@ from mapgen.props import Props
 from mapgen.terrain import STEP, Terrain
 from mapgen.tiles import STEPS, _groups, _name, _origin
 
-SURFACES = ("asphalt", "sidewalk", "kerb", "verge", "concrete", "building", "wall", "gate")
+SURFACES = (
+    "asphalt",
+    "sidewalk",
+    "kerb",
+    "verge",
+    "concrete",
+    "building",
+    "wall",
+    "gate",
+    "ballast",
+)
+FROM_ROADS = ("asphalt", "sidewalk", "kerb", "verge", "concrete", "ballast")
 # Radius and height in metres of what does not give way.
 POSTS = {
     "plane": (0.27, 4.6),
@@ -35,6 +46,7 @@ POSTS = {
     "fruit": (0.12, 1.5),
     "lamp": (0.1, 8.0),
     "pole": (0.16, 8.2),
+    "mast": (0.17, 8.0),
     "signal": (0.08, 3.5),
     "shelter": (0.7, 2.4),
     "bench": (0.35, 0.9),
@@ -47,7 +59,7 @@ POSTS = {
 
 def files(town: Textured, roads: Mesh, things: Props, ground: Terrain) -> dict[str, bytes]:
     pieces = defaultdict(list)
-    for name in SURFACES[:5]:
+    for name in FROM_ROADS:
         corners = roads.of(name)
         for tile, rows in _groups(corners, TILE) if len(corners) else ():
             pieces[tile].append((corners[rows], np.full(len(rows), SURFACES.index(name))))

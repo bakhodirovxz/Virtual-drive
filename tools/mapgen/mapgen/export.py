@@ -7,12 +7,12 @@ from pathlib import Path
 
 import numpy as np
 
-from mapgen import details, facades, ground, houses, props, shapes, streets, tiles
+from mapgen import details, facades, ground, houses, props, rails, shapes, streets, tiles
 from mapgen.area import QUARTER, TILE, Area
 from mapgen.buildings import Building
 from mapgen.graph import Graph
 from mapgen.houses import Textured, Walls
-from mapgen.mesh import Mesh
+from mapgen.mesh import Mesh, merged
 from mapgen.osm import OsmData
 from mapgen.profile import Shaped
 from mapgen.props import Props
@@ -36,15 +36,17 @@ def models(
     extra: Textured,
     things: Props,
     floor: Terrain,
+    tracks: rails.Tracks,
 ) -> tiles.Files:
     """Every model file, as parts that the packer compresses."""
     fine = houses.joined(extra, details.build(standing, walls))
     props.wires(fine, things)
+    rails.wires(fine, tracks)
     cover = ground.cover(area, osm, standing, floor)
     lake = tiles.water(ground.water(area, osm, shaped))
     owners = town.joined()["owners"] if town.corners else None
     light = [(tiles.town(town), owners), (lake, None)]
-    full = [*light, (tiles.roads(surfaces), None)]
+    full = [*light, (tiles.roads(merged(surfaces, tracks.mesh)), None)]
     if fine.corners:
         full.append((tiles.town(fine), fine.joined()["owners"]))
     points = tiles.land(floor.heights, cover, floor, 1)
@@ -53,8 +55,10 @@ def models(
     bridges = streets.bridges(graph, shaped)
     marks = Mesh()
     marks.add(surfaces.of("marking"), "marking")
+    bed = Mesh()
+    bed.add(tracks.mesh.of("ballast"), "ballast")
     light += [
-        (tiles.roads(streets.light(plan, shaped, QUARTER, 0.35), bridges), None),
+        (tiles.roads(streets.light(plan, shaped, QUARTER, 0.35), bridges, bed), None),
         (tiles.roads(marks, lift_marks=0.06), None),
     ]
     points = tiles.land(ground.lighter(floor, plan, LIGHT), cover, floor, LIGHT)

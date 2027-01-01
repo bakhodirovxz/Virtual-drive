@@ -17,6 +17,7 @@ from mapgen import (
     markings,
     profile,
     props,
+    rails,
     shapes,
     streets,
     tiles,
@@ -47,7 +48,7 @@ def street_town() -> tuple[tiles.Files, Town]:
     )
     files = export.models(
         AREA, here.osm, here.graph, here.shaped, here.plan, here.mesh, homes, mesh, sides, extra,
-        things, floor,
+        things, floor, rails.Tracks(),
     )  # fmt: skip
     return files, here
 

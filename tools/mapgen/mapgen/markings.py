@@ -209,6 +209,32 @@ def wear(mesh: Mesh, graph: Graph, shaped: Shaped) -> None:
             mesh.add([p[[0, 1, 2]], p[[0, 2, 3]]], "manhole")
 
 
+def ditches(mesh: Mesh, graph: Graph, shaped: Shaped) -> None:
+    """The narrow concrete ditch for water beside many small streets, open between the gates."""
+    rule = ROAD_RULES["ditch"]
+    wide, lip = rule["width"], rule["lip"]
+    for number, (edge, track) in enumerate(zip(graph.edges, shaped.tracks, strict=True)):
+        random = np.random.default_rng([edge.way % 2**32, number, 2])
+        if edge.road_class not in rule["classes"] or random.random() > rule["chance"]:
+            continue
+        side = -1 if random.random() < 0.5 else 1
+        middle = side * (edge.half_width + edge.side[1] / 2)
+        stop = track.along[-1] - rule["from_junction"]
+        for a in np.arange(rule["from_junction"], stop, rule["piece"] + rule["gap"]):
+            b = min(a + rule["piece"], stop)
+            if b - a < 3 or _on_deck(track, a, b):
+                continue
+            _ribbon(mesh, shaped, track, a, b, middle, wide, "ditch", 0.02)
+            for s in (-1, 1):
+                offset = middle + s * (wide + lip) / 2
+                _ribbon(mesh, shaped, track, a, b, offset, lip, "lip", 0.05)
+
+
+def _on_deck(track: Track, a: float, b: float) -> bool:
+    first, last = np.searchsorted(track.along, (a, b))
+    return bool(track.deck[max(first - 1, 0) : last + 1].any())
+
+
 def _ribbon(
     mesh: Mesh,
     shaped: Shaped,
