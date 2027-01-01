@@ -224,10 +224,15 @@ def test_zebra_and_stop_line():
     ]
     main = way(1, {1: (-200, 0), 5: (0, 0), 6: (100, 0), 2: (200, 0)}, highway="primary")
     cross = way(2, {3: (100, -200), 6: (100, 0), 4: (100, 200)}, highway="primary")
-    with_points, without = town(main, cross, points=points), town(main, cross)
-    extra = area_of(with_points.mesh.of("marking")) - area_of(without.mesh.of("marking"))
-    # 15 m of road has 15 stripes of 4 x 0.4 m, and four stop lines are 7 x 0.4 m.
-    assert extra == pytest.approx(15 * 1.6 + 4 * 2.8, abs=6)
+    built = town(main, cross, points=points)
+    paint = shapely.polygons(built.mesh.of("marking")[:, :, :2])
+    middle = AREA.to_local(shapely.Point(69.061, 41.1125))
+    zebra = paint[shapely.within(paint, shapely.box(*middle.buffer(8).bounds))]
+    zebra = zebra[shapely.distance(zebra, shapely.LineString([(middle.x, 0), (middle.x, 999)])) < 2]
+    # 15 m of road has 15 stripes of 4 x 0.4 m.
+    assert shapely.area(zebra).sum() == pytest.approx(15 * 1.6, rel=0.02)
+    # A stop line is 7 x 0.4 m, in two triangles, on each of the four arms.
+    assert np.isclose(shapely.area(paint), 1.4, atol=0.01).sum() == 8
 
 
 def test_same_bytes_every_time(tmp_path):

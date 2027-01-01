@@ -1,0 +1,22 @@
+{
+  "needs_review": "Spacing and tree kinds are assumptions. OpenStreetMap has 108 trees and 24 street lamps here.",
+  "street_trees": {
+    "main": { "every": 9, "chance": 0.8, "beyond_side": 1.3 },
+    "small": { "every": 13, "chance": 0.5, "beyond_side": -0.35 }
+  },
+  "yard_tree_chance": 0.65,
+  "groves": { "park": 9, "forest": 7, "cemetery": 12, "orchard": 6 },
+  "lamps_every": 35,
+  "poles_every": 42,
+  "park_bench_every": 900,
+  "kinds": {
+    "main": ["plane", "plane", "poplar"],
+    "small": ["mulberry", "mulberry", "poplar"],
+    "yard": ["fruit", "fruit", "mulberry"],
+    "park": ["plane", "mulberry", "poplar"],
+    "forest": ["poplar", "mulberry"],
+    "cemetery": ["mulberry"],
+    "orchard": ["fruit"],
+    "osm": ["plane", "mulberry"]
+  }
+}

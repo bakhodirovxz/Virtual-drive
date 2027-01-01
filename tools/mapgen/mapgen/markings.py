@@ -9,6 +9,7 @@ import shapely.ops
 from mapgen.graph import ROAD_RULES, RULES, Edge, Graph, NodeFlag
 from mapgen.mesh import Mesh
 from mapgen.profile import Shaped, Track
+from mapgen.streets import CORNER
 
 PAINT = ROAD_RULES["markings"]
 ABOVE = 0.02  # metres over the road
@@ -20,7 +21,10 @@ STOP_BEFORE = 1.0
 DETAIL = 5.0
 
 
-def build(mesh: Mesh, graph: Graph, shaped: Shaped) -> None:
+def build(mesh: Mesh, graph: Graph, shaped: Shaped) -> list[tuple[float, float, float]]:
+    """Paints everything. Returns where drivers stop for a light: a point beside the right
+    kerb and the direction of travel there."""
+    stops = []
     ends = defaultdict(list)
     for number, edge in enumerate(graph.edges):
         ends[edge.start].append((number, False))
@@ -51,6 +55,8 @@ def build(mesh: Mesh, graph: Graph, shaped: Shaped) -> None:
             reach = junction_reach(graph, lines, ends[node], (number, at_end), False)
             if flags[node] & NodeFlag.CROSSING and len(ends[node]) == 2:
                 reach = zebra
+            else:
+                reach += CORNER  # behind the rounded kerb, where people cross
             reach += STOP_BEFORE
             deep = PAINT["stop_line_width"]
             if length < 2 * reach + 10:
@@ -62,6 +68,7 @@ def build(mesh: Mesh, graph: Graph, shaped: Shaped) -> None:
             # Traffic keeps right: towards the end that is the right of the line.
             middle = -(kerb - width / 2) if at_end else kerb - width / 2
             _ribbon(mesh, shaped, track, a, a + deep, middle, width)
+            stops.append(_beside(track, a, -1 if at_end else 1, edge.half_width + 0.6))
             if at_end:
                 stop = min(stop, a)
             else:
@@ -71,6 +78,17 @@ def build(mesh: Mesh, graph: Graph, shaped: Shaped) -> None:
     for node, flag in enumerate(flags):
         if flag & NodeFlag.CROSSING and len(ends[node]) == 2:
             _zebra(mesh, graph, shaped, ends[node])
+    return stops
+
+
+def _beside(track: Track, at: float, side: int, away: float) -> tuple[float, float, float]:
+    """A point left (1) or right (-1) of the road, for traffic that has it on its right."""
+    i = min(int(np.searchsorted(track.along, at, side="right")), len(track.along) - 1)
+    ahead = track.points[i, :2] - track.points[i - 1, :2]
+    ahead = ahead / np.linalg.norm(ahead)
+    x, y = (np.interp(at, track.along, track.points[:, k]) for k in (0, 1))
+    heading = np.arctan2(ahead[1], ahead[0]) + (0 if side == -1 else np.pi)
+    return float(x - ahead[1] * side * away), float(y + ahead[0] * side * away), float(heading)
 
 
 def _stops_here(graph: Graph, ends, lines, number: int, at_end: bool) -> bool:

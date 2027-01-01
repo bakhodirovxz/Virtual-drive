@@ -1,13 +1,14 @@
 {
   "metres_per_level": 3,
   "height_by_kind": {
-    "apartments": 13.5,
-    "school": 7.5,
-    "public": 7.5,
-    "commercial": 5,
-    "industrial": 8,
+    "apartments": 12,
+    "school": 6.6,
+    "public": 7,
+    "commercial": 4.5,
+    "industrial": 7,
     "shed": 2.6,
-    "house": 4.2
+    "house": 3.3,
+    "market": 3.6
   },
   "kind_by_type": {
     "apartments": "apartments",
@@ -44,9 +45,103 @@
     "terrace": "house"
   },
   "kind_by_area": [
-    { "below_m2": 25, "kind": "shed" },
-    { "below_m2": 500, "kind": "house" },
-    { "below_m2": 1500, "kind": "commercial" },
-    { "kind": "industrial" }
+    {
+      "below_m2": 25,
+      "kind": "shed"
+    },
+    {
+      "below_m2": 500,
+      "kind": "house"
+    },
+    {
+      "below_m2": 1500,
+      "kind": "commercial"
+    },
+    {
+      "kind": "industrial"
+    }
+  ],
+  "kind_by_place": [
+    {
+      "key": "amenity",
+      "values": ["marketplace"],
+      "kind": "market"
+    },
+    {
+      "key": "amenity",
+      "values": ["school", "kindergarten", "college"],
+      "kind": "school",
+      "from_m2": 250,
+      "reach": 30
+    },
+    {
+      "key": "amenity",
+      "values": [
+        "hospital",
+        "clinic",
+        "townhall",
+        "theatre",
+        "courthouse",
+        "police",
+        "place_of_worship",
+        "post_office"
+      ],
+      "kind": "public",
+      "from_m2": 80,
+      "reach": 5
+    },
+    {
+      "key": "office",
+      "values": ["government"],
+      "kind": "public",
+      "from_m2": 80,
+      "reach": 5
+    },
+    {
+      "key": "amenity",
+      "values": ["cafe", "restaurant", "fast_food", "pharmacy", "bank"],
+      "kind": "commercial",
+      "reach": 5
+    },
+    {
+      "key": "shop",
+      "values": [
+        "convenience",
+        "supermarket",
+        "bakery",
+        "butcher",
+        "clothes",
+        "hardware",
+        "furniture",
+        "mobile_phone",
+        "electronics",
+        "cosmetics",
+        "department_store",
+        "alcohol",
+        "car_parts",
+        "hairdresser",
+        "beauty",
+        "florist",
+        "gift",
+        "confectionery",
+        "greengrocer",
+        "car_repair",
+        "tyres"
+      ],
+      "kind": "commercial",
+      "reach": 5
+    },
+    {
+      "key": "landuse",
+      "values": ["industrial", "railway"],
+      "kind": "industrial",
+      "from_m2": 120
+    },
+    {
+      "key": "landuse",
+      "values": ["commercial", "retail"],
+      "kind": "commercial",
+      "from_m2": 40
+    }
   ]
 }

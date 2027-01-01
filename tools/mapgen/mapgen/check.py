@@ -7,9 +7,10 @@ import shapely
 
 from mapgen.area import Area
 from mapgen.graph import Graph
-from mapgen.mesh import Mesh
+from mapgen.mesh import Mesh, squares
 from mapgen.osm import OsmData
 from mapgen.profile import Shaped, surface_samples
+from mapgen.props import Props
 from mapgen.roads import is_drivable
 from mapgen.terrain import Terrain
 
@@ -107,9 +108,29 @@ def ground_above_road(mesh: Mesh, terrain: Terrain) -> float:
 
 def buildings_on_road(buildings: list[shapely.Polygon], asphalt: shapely.Geometry) -> int:
     """Outlines with more than 2 m² on the road: our width is a guess, or the outline is off."""
-    shapes, parts = np.array(buildings), shapely.get_parts(asphalt)
+    shapes, parts = np.array(buildings), squares(asphalt)
     building, part = shapely.STRtree(parts).query(shapes, predicate="intersects")
-    shapely.prepare(parts)
     covered = np.zeros(len(shapes))
     np.add.at(covered, building, shapely.area(shapely.intersection(shapes[building], parts[part])))
     return int((covered > 2).sum())
+
+
+def town_problems(
+    buildings: list[shapely.Polygon],
+    walls: list[shapely.LineString],
+    props: Props,
+    asphalt: shapely.Geometry,
+) -> list[str]:
+    """Things that stand where a car drives, or inside each other."""
+    found = []
+    if count := buildings_on_road(buildings, asphalt):
+        found.append(f"{count} buildings stand on a road")
+    road = shapely.STRtree(squares(asphalt))
+    if len(walls) and (count := len(np.unique(road.query(walls, predicate="crosses")[0]))):
+        found.append(f"{count} yard walls cross a road")
+    if len(props.points):
+        points = shapely.points(props.points[:, :2])
+        for name, tree in (("on a road", road), ("in a building", shapely.STRtree(buildings))):
+            if count := len(np.unique(tree.query(points, predicate="intersects")[0])):
+                found.append(f"{count} trees or poles stand {name}")
+    return found

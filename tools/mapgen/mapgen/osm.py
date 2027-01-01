@@ -12,7 +12,8 @@ from osmium.filter import KeyFilter
 from mapgen.area import BBox
 
 POI_KEYS = ("amenity", "shop", "leisure", "tourism", "office", "healthcare", "craft")
-KEYS = ("building", "highway", "restriction", "railway", "waterway", *POI_KEYS)
+PLACE_KEYS = ("natural", "landuse", "barrier", "man_made", "power")
+KEYS = ("building", "highway", "restriction", "railway", "waterway", *POI_KEYS, *PLACE_KEYS)
 
 
 FAR = 0.05  # degrees, about 5 km: wider than any building, school or market
@@ -50,6 +51,7 @@ class OsmData:
     lines: list[Way] = field(default_factory=list)  # railways and waterways
     road_points: list[Feature] = field(default_factory=list)  # signals, crossings, stops
     pois: list[Feature] = field(default_factory=list)
+    places: list[Feature] = field(default_factory=list)  # land use, water, trees, fences
     restrictions: list[Restriction] = field(default_factory=list)
     broken: int = 0  # objects whose geometry could not be built
 
@@ -145,6 +147,8 @@ def _sort_in(data: OsmData, item, tags: dict[str, str], geometry: shapely.Geomet
             data.roads.append(way)
         elif "railway" in tags or "waterway" in tags:
             data.lines.append(way)
+        elif any(key in tags for key in PLACE_KEYS):
+            data.places.append(way)
         return
     if item.is_node():
         feature = Feature(f"n{item.id}", tags, geometry)
@@ -154,5 +158,7 @@ def _sort_in(data: OsmData, item, tags: dict[str, str], geometry: shapely.Geomet
         feature = Feature(f"{'w' if item.from_way() else 'r'}{item.orig_id()}", tags, geometry)
         if tags.get("building", "no") != "no":
             data.buildings.append(feature)
+    if any(key in tags for key in PLACE_KEYS):
+        data.places.append(feature)
     if any(key in tags for key in POI_KEYS):
         data.pois.append(feature)

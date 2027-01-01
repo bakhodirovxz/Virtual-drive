@@ -2,7 +2,7 @@
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +11,8 @@ import pyarrow.parquet as pq
 import shapely
 
 from mapgen.area import Area
-from mapgen.osm import Feature
+from mapgen.mesh import squares
+from mapgen.osm import Feature, OsmData
 from mapgen.overture import OSM, missing_from_osm
 from mapgen.overture import Building as Outline
 
@@ -23,6 +24,7 @@ SIMPLIFY = 0.15  # metres
 GRID = 0.01  # metres. Rounding makes two builds on different machines equal.
 SANE_HEIGHT = (2.0, 120.0)
 MAX_LEVELS = 40
+ROAD_GAP = 0.3  # metres kept free beside a road
 
 
 @dataclass(frozen=True)
@@ -31,7 +33,8 @@ class Building:
     source: str
     licence: str
     kind: str
-    height: float
+    kind_rule: str  # tag, place (what stands there or around it) or area
+    height: float  # from the ground to the eaves
     height_rule: str  # osm_height, osm_levels, overture_height, overture_levels or estimate
     polygon: shapely.Polygon  # metres east and north of the area's origin
 
@@ -42,10 +45,12 @@ def build(area: Area, osm: list[Feature], extra: list[Outline]) -> list[Building
 
     for feature in sorted(osm, key=lambda f: f.id):
         for index, polygon in enumerate(_polygons(area.to_local(feature.geometry))):
-            kind = kind_of(feature.tags.get("building", ""), polygon.area)
+            kind, kind_rule = kind_of(feature.tags.get("building", ""), polygon.area)
             height, rule = height_of(feature.tags, kind)
             name = feature.id if index == 0 else f"{feature.id}-{index}"
-            found.append(Building(f"osm/{name}", OSM, "ODbL-1.0", kind, height, rule, polygon))
+            found.append(
+                Building(f"osm/{name}", OSM, "ODbL-1.0", kind, kind_rule, height, rule, polygon)
+            )
 
     others = [b for b in extra if b.dataset != OSM]
     if others:
@@ -57,7 +62,7 @@ def build(area: Area, osm: list[Feature], extra: list[Outline]) -> list[Building
             if not is_new:
                 continue
             for index, polygon in enumerate(_polygons(outline)):
-                kind = kind_of("", polygon.area)
+                kind, kind_rule = kind_of("", polygon.area)
                 height, rule = _overture_height(other, kind)
                 name = other.id if index == 0 else f"{other.id}-{index}"
                 found.append(
@@ -66,6 +71,7 @@ def build(area: Area, osm: list[Feature], extra: list[Outline]) -> list[Building
                         other.dataset,
                         other.licence,
                         kind,
+                        kind_rule,
                         height,
                         rule,
                         polygon,
@@ -95,7 +101,7 @@ def separate(buildings: list[Building]) -> list[Building]:
         keep = rest and rest[0].area > 0.5 * buildings[later].polygon.area
         shapes[later] = rest[0] if keep else None
     return [
-        b if shape is b.polygon else Building(**{**b.__dict__, "polygon": shape})
+        b if shape is b.polygon else replace(b, polygon=shape)
         for b, shape in zip(buildings, shapes, strict=True)
         if shape is not None
     ]
@@ -116,12 +122,66 @@ def _polygons(geometry: shapely.Geometry) -> list[shapely.Polygon]:
     return sorted(parts, key=lambda p: (-p.area, p.wkb))
 
 
-def kind_of(building_type: str, area: float) -> str:
+def kind_of(building_type: str, area: float) -> tuple[str, str]:
     if kind := RULES["kind_by_type"].get(building_type):
-        return kind
-    return next(
-        step["kind"] for step in RULES["kind_by_area"] if area < step.get("below_m2", float("inf"))
-    )
+        return kind, "tag"
+    steps = RULES["kind_by_area"]
+    return next(s["kind"] for s in steps if area < s.get("below_m2", float("inf"))), "area"
+
+
+def refine(area: Area, buildings: list[Building], osm: OsmData) -> list[Building]:
+    """Replaces kinds guessed from size by what OSM says stands there, such as a shop or a
+    school yard, and updates the heights that depended on them."""
+    shapes = np.array([b.polygon for b in buildings])
+    tree = shapely.STRtree(shapes)
+    found: dict[int, str] = {}
+    places = sorted([*osm.pois, *osm.places], key=lambda p: p.id)
+    for rule in RULES["kind_by_place"]:  # strongest first
+        for place in places:
+            if place.tags.get(rule["key"]) not in rule["values"]:
+                continue
+            shape = area.to_local(place.geometry)
+            if shape.geom_type == "Point":
+                near = tree.query_nearest(shape, max_distance=rule.get("reach", 1))
+                hits = near[:1]
+            elif shape.area > 0:
+                hits = tree.query(shape, predicate="intersects")
+                centres = shapely.centroid(shapes[hits])
+                hits = hits[shapely.contains(shape, centres) | (shapes[hits] == shape)]
+            else:
+                continue
+            for hit in hits:
+                size = shapes[hit].area
+                if rule.get("from_m2", 0) <= size < rule.get("below_m2", np.inf):
+                    found.setdefault(int(hit), rule["kind"])
+    result = []
+    for number, b in enumerate(buildings):
+        if b.kind_rule == "area" and number in found:
+            kind = found[number]
+            height = RULES["height_by_kind"][kind] if b.height_rule == "estimate" else b.height
+            b = replace(b, kind=kind, kind_rule="place", height=height)
+        result.append(b)
+    return result
+
+
+def clear_roads(buildings: list[Building], roads: shapely.Geometry) -> tuple[list[Building], int]:
+    """Cuts away what stands on a road, and drops a building that mostly does."""
+    shapes, parts = np.array([b.polygon for b in buildings]), squares(roads)
+    hit, part = shapely.STRtree(parts).query(shapes, predicate="dwithin", distance=ROAD_GAP)
+    on_road: dict[int, list[int]] = {}
+    for number, other in zip(hit.tolist(), part.tolist(), strict=True):
+        on_road.setdefault(number, []).append(other)
+    result, dropped = [], 0
+    for number, b in enumerate(buildings):
+        if number in on_road:
+            road = shapely.union_all(parts[on_road[number]])
+            rest = _polygons(shapely.difference(b.polygon, road.buffer(ROAD_GAP, quad_segs=2)))
+            if not rest or rest[0].area < 0.5 * b.polygon.area:
+                dropped += 1
+                continue
+            b = replace(b, polygon=rest[0])
+        result.append(b)
+    return result, dropped
 
 
 def height_of(tags: dict[str, str], kind: str) -> tuple[float, str]:
@@ -155,7 +215,7 @@ def parse_metres(text: str) -> float | None:
 def save(buildings: list[Building], path: Path) -> None:
     columns = {
         name: [getattr(b, name) for b in buildings]
-        for name in ("id", "source", "licence", "kind", "height", "height_rule")
+        for name in ("id", "source", "licence", "kind", "kind_rule", "height", "height_rule")
     }
     columns["polygon"] = [shapely.to_wkb(b.polygon, byte_order=1) for b in buildings]
     pq.write_table(pa.table(columns), path)
