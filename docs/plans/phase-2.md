@@ -1,6 +1,6 @@
 # Phase 2 rejasi: haydash va yurish
 
-Holat: M1 bajarildi, M2 navbatda. Egasi 2027-01-01 da "so'ramasdan birlashtirib davom etaver" dedi, shuning uchun ish
+Holat: M1 va M2 bajarildi, M3 navbatda. Egasi 2027-01-01 da "so'ramasdan birlashtirib davom etaver" dedi, shuning uchun ish
 alohida tasdiq kutmasdan boshlandi. E'tiroz bo'lsa, reja o'zgaradi. To'liq talablar: [PROMPTS.md](../PROMPTS.md), Phase 2.
 
 Maqsad: o'yinchi mashinaga yurib boradi, o'tiradi, Yangiyo'l bo'ylab haydaydi, to'xtatadi va tushadi. Veb ustuvor:
@@ -39,7 +39,24 @@ Quruq tekis asfaltda test o'lchagan sonlar. Ruxsat etilgan oraliq har mashinanin
 
 Sonlarni ko'rish: `cargo run --release -p sim --example car_numbers`.
 
-Hali yo'q: mashina brauzerda ko'rinmaydi va haydalmaydi (M2), haqiqiy shahar yo'llarida bot sinovi ham M2 da.
+## M2 natijasi
+
+O'yin endi mashina bilan eng yaqin yo'l bo'lagida ochiladi. `?at=` va `?tour=` avvalgidek erkin kamera bilan ochiladi.
+
+| Amal | Klaviatura | Gamepad |
+| --- | --- | --- |
+| Gaz, tormoz va orqaga, burish | WASD yoki strelkalar | triggerlar, chap stik |
+| Qo'l tormozi | probel | pastki tugma |
+| Kamera: orqadan, kapotdan, erkin | C | yuqori tugma |
+| Yo'lga qaytish (mashina tuzaladi) | R | View |
+| Boshqa mashina | V | o'ng tugma |
+
+- Boshqaruv va kamera sonlari: [driving.json](../../packages/content/driving.json). Mashina fayli `pnpm dev` paytida
+  saqlansa, mashina o'yinni qayta ochmasdan o'zgaradi.
+- Kuzov shakli har mashinaning JSON faylidagi o'lcham va `look` bo'limidan chiziladi. Real marka nusxasi emas.
+- Haqiqiy yo'llardagi bot: `cargo run --release -p sim --example drive_roads -- tools/mapgen/data/build/yangiyol 10`
+
+Hali yo'q: ovoz (M4), sensorli boshqaruv va tugmalarni almashtirish (M5), salon ichidan ko'rinish.
 
 ## Ochiq savol
 

@@ -129,7 +129,7 @@ export function shapeCar({ body, wheels, look }: CarFile): CarShape {
     // Going down the left side and up the right one keeps every face turned outwards.
     const strip = (points: (s: number) => Point[], tint: Colour) =>
       paint.net(
-        stations.map((s) => (side > 0 ? points(s) : points(s).reverse())),
+        stations.map((s) => (side < 0 ? points(s) : points(s).reverse())),
         tint,
       );
     const at = (s: number, x: number, y: number): Point => [side * x, y, front + s];
@@ -241,7 +241,7 @@ export function shapeCar({ body, wheels, look }: CarFile): CarShape {
           front + lean(s),
         ],
       ];
-      const rows = [from, to].map((s) => (side > 0 ? column(s) : column(s).reverse()));
+      const rows = [from, to].map((s) => (side < 0 ? column(s) : column(s).reverse()));
       into.net(rows, tint);
     }
   };

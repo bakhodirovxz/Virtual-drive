@@ -56,8 +56,8 @@ body {
   justify-content: flex-end;
 }
 
-.bottom p {
-  max-width: 28rem;
+.bottom .help {
+  max-width: 24rem;
   margin-right: auto;
 }
 
@@ -150,6 +150,45 @@ button[aria-pressed='true'] {
   font-weight: 400;
   text-decoration: underline;
   text-shadow: 0 0 3px #000;
+}
+
+.drive {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.dashboard {
+  flex: none;
+  width: 9.5rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.dashboard p {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.dashboard strong {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.dashboard meter {
+  width: 100%;
+  height: 0.5rem;
+}
+
+.dashboard abbr {
+  display: inline-block;
+  min-width: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .legend {
@@ -245,12 +284,14 @@ dialog::backdrop {
   color: #f2b632;
 }
 
-/* A phone on its side has no keyboard and no room for the keyboard help. */
-@media (max-height: 30rem) {
+/* A phone has no keyboard and no room for the keyboard help. */
+@media (max-height: 30rem), (max-width: 30rem) {
   .help {
     display: none;
   }
+}
 
+@media (max-height: 30rem) {
   /* A second row of buttons would push the map into the panel above it. */
   .bottom {
     flex-wrap: nowrap;

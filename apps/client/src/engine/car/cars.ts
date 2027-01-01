@@ -20,7 +20,7 @@ export function onCarChange(tell: (name: CarName) => void): () => void {
 }
 
 if (import.meta.hot) {
-  const take = (name: CarName) => (module: { default?: unknown } | undefined) => {
+  const take = (name: CarName) => (module: Record<string, unknown> | undefined) => {
     if (!module?.default) return;
     cars[name] = module.default as CarFile;
     for (const tell of waiting) tell(name);

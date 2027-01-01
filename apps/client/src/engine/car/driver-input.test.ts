@@ -1,0 +1,68 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { DriverInput, type Action } from './driver-input';
+
+let page: EventTarget;
+let input: DriverInput;
+let actions: Action[];
+let pads: unknown[];
+
+beforeEach(() => {
+  page = new EventTarget();
+  pads = [];
+  actions = [];
+  vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
+  vi.stubGlobal('document', new EventTarget());
+  vi.stubGlobal('navigator', { getGamepads: () => pads });
+  vi.stubGlobal('Element', Map); // any class that no target here belongs to
+  input = new DriverInput(new EventTarget() as HTMLElement, (action) => actions.push(action));
+  input.driving = true;
+});
+afterEach(() => {
+  input.dispose();
+  vi.unstubAllGlobals();
+});
+
+const key = (type: 'keydown' | 'keyup', code: string, more = {}) =>
+  page.dispatchEvent(Object.assign(new Event(type), { code, ...more }));
+
+test('keys drive, and opposite keys cancel each other', () => {
+  key('keydown', 'KeyW');
+  key('keydown', 'ArrowLeft');
+  expect(input.read(0)).toMatchObject({ throttle: 1, steer: -1, brake: 0, device: 'keyboard' });
+  key('keydown', 'KeyD');
+  expect(input.read(0).steer).toBe(0);
+  key('keyup', 'KeyW');
+  expect(input.read(0).throttle).toBe(0);
+});
+
+test('leaving the window lets go of everything', () => {
+  key('keydown', 'KeyW');
+  page.dispatchEvent(new Event('blur'));
+  expect(input.read(0).throttle).toBe(0);
+});
+
+test('a shortcut acts once, and browser shortcuts stay free', () => {
+  key('keydown', 'KeyR');
+  key('keydown', 'KeyR', { repeat: true });
+  key('keydown', 'KeyR', { ctrlKey: true });
+  expect(actions).toEqual(['reset']);
+});
+
+test('the free camera keeps the car still', () => {
+  input.driving = false;
+  key('keydown', 'KeyW');
+  expect(input.read(0).throttle).toBe(0);
+  key('keydown', 'KeyC');
+  expect(actions).toEqual(['camera']);
+});
+
+test('a gamepad drives with its stick and triggers', () => {
+  const buttons = Array.from({ length: 17 }, () => ({ value: 0 }));
+  buttons[7] = { value: 0.6 };
+  buttons[3] = { value: 1 };
+  pads = [{ connected: true, mapping: 'standard', axes: [-1, 0, 0.05, 0], buttons }];
+  expect(input.read(0.1)).toMatchObject({ steer: -1, throttle: 0.6, device: 'gamepad' });
+  input.read(0.1);
+  expect(actions).toEqual(['camera']);
+  expect(input.takeLook()).toEqual([0, 0]); // the resting stick is never quite in the middle
+});

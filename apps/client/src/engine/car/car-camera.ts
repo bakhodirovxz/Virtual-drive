@@ -28,7 +28,7 @@ export function shortWay(angle: number): number {
 
 /** Follows the car from behind, or sits on its bonnet. */
 export class CarCamera {
-  view: CarView = 'chase';
+  #view: CarView = 'chase';
   /** Fewer swings and no change of the field of view. */
   calm = false;
   #yaw = 0;
@@ -38,6 +38,11 @@ export class CarCamera {
   #near = 1;
   readonly #eye = new Vector3();
   readonly #target = new Vector3();
+
+  set view(view: CarView) {
+    this.#view = view;
+    this.#around = this.#up = 0;
+  }
 
   /** Straight behind the car at once, after it was put somewhere else. */
   jump(yaw: number): void {
@@ -56,7 +61,7 @@ export class CarCamera {
   update(
     camera: PerspectiveCamera,
     { position, yaw, speed }: Followed,
-    { body, wheels }: CarFile,
+    { body, wheels, look }: CarFile,
     clearWay: ClearWay,
     seconds: number,
   ): void {
@@ -71,7 +76,7 @@ export class CarCamera {
     const follow = 1 - Math.exp(-rate * seconds);
     this.#yaw += shortWay(yaw - this.#yaw) * follow;
 
-    const rules = this.view === 'chase' ? chase : bonnet;
+    const rules = this.#view === 'chase' ? chase : bonnet;
     const quick = this.calm ? 0 : Math.min(1, Math.abs(speed) / fast);
     const fov = mix(rules.fov, rules.fov_fast, quick * quick);
     if (Math.abs(camera.fov - fov) > 0.01) {
@@ -79,12 +84,13 @@ export class CarCamera {
       camera.updateProjectionMatrix();
     }
 
-    if (this.view === 'bonnet') {
-      const ahead = wheels.base / 2 - 0.35;
+    if (this.#view === 'bonnet') {
+      // Just before the foot of the windscreen, whatever the shape of the car.
+      const ahead = wheels.base / 2 + body.front_overhang - (look.windscreen[0] ?? 0) * 0.8;
       const direction = yaw + this.#around;
       this.#eye.set(
         position.x - Math.sin(yaw) * ahead,
-        position.y + body.waist + 0.28,
+        position.y + look.bonnet + 0.3,
         position.z - Math.cos(yaw) * ahead,
       );
       camera.position.copy(this.#eye);

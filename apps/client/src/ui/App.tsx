@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { backendAfterLoss, requestedBackend } from '../engine/backend';
 import { Engine, type Stats } from '../engine/engine';
 import { readRequest } from '../engine/request';
+import { DrivePanel } from './DrivePanel';
 import { HeightLegend } from './HeightLegend';
 import { StatsPanel } from './StatsPanel';
 import { TownMap } from './TownMap';
@@ -110,8 +111,7 @@ export function App() {
                 {t('notice.fallback')}
               </p>
             )}
-            <p className="panel help">{t(engine.hasMap ? 'help.town' : 'help.camera')}</p>
-            {engine.hasMap && (
+            {engine.hasMap ? (
               <>
                 <button
                   type="button"
@@ -120,14 +120,16 @@ export function App() {
                 >
                   {t('heights.title')}
                 </button>
-                <button type="button" onClick={() => engine.dropBoxes()}>
-                  {t('boxes.drop')}
+                <DrivePanel engine={engine} locale={locale} t={t} />
+              </>
+            ) : (
+              <>
+                <p className="panel help">{t('help.camera')}</p>
+                <button type="button" onClick={() => engine.push()}>
+                  {t('boxes.push')}
                 </button>
               </>
             )}
-            <button type="button" onClick={() => engine.push()}>
-              {t('boxes.push')}
-            </button>
           </div>
         )}
       </div>

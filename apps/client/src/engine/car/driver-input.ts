@@ -109,9 +109,16 @@ export class DriverInput {
   }
 
   #keyDown(event: KeyboardEvent): void {
-    const busy =
-      event.target instanceof Element && event.target.closest('select, input, button, dialog');
-    if (busy || event.ctrlKey || event.metaKey || event.altKey) return;
+    const on = event.target instanceof Element ? event.target : null;
+    const presses = event.code === 'Space' && on?.closest('button');
+    if (
+      presses ||
+      on?.closest('select, input, dialog') ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    )
+      return;
     const action = ACTION_KEYS[event.code];
     if (action && !event.repeat) this.onAction(action);
     if (!(event.code in HELD_KEYS) || !this.driving) return;
