@@ -14,7 +14,8 @@ AREAS = Path(__file__).resolve().parents[1] / "areas"
 # that meet just outside the border would look disconnected.
 MARGIN = 0.02
 
-TILE = 500  # metres
+TILE = 500  # metres, one set of files
+QUARTER = 250  # metres, one piece that is drawn in full or in light detail
 
 type BBox = tuple[float, float, float, float]  # west, south, east, north
 

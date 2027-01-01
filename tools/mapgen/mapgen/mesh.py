@@ -1,14 +1,11 @@
 """Triangles with a material, collected piece by piece."""
 
 from dataclasses import dataclass, field
-from pathlib import Path
 
 import numpy as np
 import shapely
 
-from mapgen.area import TILE
-
-MATERIALS = ("asphalt", "sidewalk", "kerb", "verge", "marking", "concrete")
+MATERIALS = ("asphalt", "sidewalk", "kerb", "verge", "marking", "concrete", "patch", "manhole")
 
 
 @dataclass
@@ -79,19 +76,3 @@ def to_game(points: np.ndarray) -> np.ndarray:
     """East, north, up becomes the game's x east, y up, z south."""
     game = np.stack([points[..., 0], points[..., 2], -points[..., 1]], axis=-1)
     return (game + 0.0).astype("<f4")  # adding zero turns -0.0 into 0.0
-
-
-def save(mesh: Mesh, path: Path) -> dict[str, int]:
-    """Writes game axes, grouped by 500 m tile and material. Returns triangles by material."""
-    corners, materials = mesh.joined()
-    tiles = np.floor(corners[:, :, :2].mean(axis=1) / TILE).astype(np.int16)
-    order = np.lexsort((materials, tiles[:, 0], tiles[:, 1]))  # stable
-    corners, materials, tiles = corners[order], materials[order], tiles[order]
-    np.savez(
-        path,
-        positions=to_game(corners),
-        materials=materials,
-        tiles=tiles,
-        names=np.array(MATERIALS),
-    )
-    return {name: int((materials == i).sum()) for i, name in enumerate(MATERIALS)}

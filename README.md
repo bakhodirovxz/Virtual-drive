@@ -68,7 +68,7 @@ natijani `bench/results/latest.json` ga yozadi va [bench/baseline.json](bench/ba
 
 ## Xarita quvuri
 
-`tools/mapgen` ochiq xarita ma'lumotidan o'yin xaritasini yasaydi. Python 3.13 kerak. Hozircha yuklaydi, hisobot yozadi va shaharning 3D geometriyasini (yo'llar, binolar, daraxtlar) yig'adi. Tile'larga bo'lish keyingi bosqichda.
+`tools/mapgen` ochiq xarita ma'lumotidan o'yin xaritasini yasaydi. Python 3.13 kerak. Hozircha yuklaydi, hisobot yozadi va shaharni (yo'llar, binolar, daraxtlar) 500 m li tile'larga bo'lib yig'adi. Tekstura va modellarni siqish uchun Node ham kerak: avval repo ildizida `pnpm install`.
 
 ```bash
 cd tools/mapgen
@@ -85,20 +85,23 @@ python -m venv .venv
 | Fayl | Ichida |
 | --- | --- |
 | `buildings.parquet` | Binolar: shakl, tur, balandlik va balandlik qayerdan olingani |
-| `terrain.npy` | Yer balandligi, har 5 metrda. Yo'l ostida biroz pastroq, ko'tarma va kanallar bilan |
 | `roads.bin` | Yo'l grafi: chorrahalar, polosalar, kenglik, tezlik, burilish qoidalari. Format: [graph_file.py](tools/mapgen/mapgen/graph_file.py) |
-| `road_mesh.npz` | Yo'l, trotuar, bordyur, chiziq va ko'priklar uchburchaklari, 500 m tile bo'yicha tartiblangan |
-| `town_mesh.npz` | Binolar va hovli devorlari: uchburchaklar, tekstura raqami va rangi |
-| `facades.png` | Devor va tom teksturalari, kod chizadi |
-| `props.npz` | Daraxt, chiroq, ustun, svetofor va bekatlar joyi hamda modellari |
+| `<x>_<y>/full.glb` | Yaqindan ko'rinadigan to'liq tile: yo'l, bino, yer, eshik, balkon, sim va h.k. |
+| `<x>_<y>/light.glb` | O'rta masofa uchun yengil tile |
+| `<x>_<y>/far.glb` | Uzoq masofa uchun eng yengil, birlashtirilgan tile |
+| `<x>_<y>/collision.bin` | To'qnashuv shakli, ko'rinadigan modeldan alohida. Format: [collision.py](tools/mapgen/mapgen/collision.py) |
+| `<x>_<y>/props.bin` | Daraxt va jihozlar qayerda turishi |
+| `models.glb` | Daraxt, chiroq, belgi va boshqa jihozlar modeli, har biri to'liq va yengil |
+| `town.ktx2`, `props.ktx2` | Umumiy teksturalar, videokarta xotirasida ham siqilgan holda turadi |
 | `manifest.json` | Hajm va xeshlar. Bir xil ma'lumotdan bir xil xesh chiqadi |
 
 `build` oxirida o'zini tekshiradi va quyidagilardan biri buzilsa xato bilan to'xtaydi: yo'llar OSM'dan 1 m dan ko'p
 siljimagan, yer yo'ldan chiqib qolmagan, ko'prik ostida poyezd va mashina uchun joy bor, yo'l ustida bino, devor yoki
-daraxt yo'q.
+daraxt yo'q, telefon va kompyuter byudjetlari eng og'ir ko'rinishda ham saqlanadi.
 
 Taxmin qoidalari: [rules/buildings.json](tools/mapgen/rules/buildings.json) va [rules/roads.json](tools/mapgen/rules/roads.json), bino uslublari: [rules/styles.json](tools/mapgen/rules/styles.json), daraxt va jihozlar:
-[rules/props.json](tools/mapgen/rules/props.json).
+[rules/props.json](tools/mapgen/rules/props.json), yer qoplami: [rules/ground.json](tools/mapgen/rules/ground.json), qaysi masofada qaysi tile
+ko'rinishi: [rules/lod.json](tools/mapgen/rules/lod.json).
 
 Hisobot: [reports/yangiyol.md](reports/yangiyol.md). Hudud sozlamasi: [tools/mapgen/areas/yangiyol.json](tools/mapgen/areas/yangiyol.json).
 

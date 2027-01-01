@@ -80,7 +80,28 @@ Meshopt va KTX2 uchun alohida dasturlar kerak bo'ladi, ular M5 da tanlanadi.
 - Eng zich tile LOD'siz 107 828 uchburchak. Telefon byudjeti ko'rinishda 400 ming, demak M5 dagi LOD shart.
 - Yer hozircha bir xil yashil. Hovli, dala va maydon rangi M5 da yer materiali bilan qo'shiladi.
 
+## M5 da qabul qilingan qarorlar
+
+- Har tile uch xil aniqlikda: to'liq, yengil va uzoq. To'liq va yengil tile 250 m li to'rt bo'lakka bo'lingan, shunda
+  ekranga kirmagan bo'lak chizilmaydi.
+- Siqish uchun `meshoptimizer` va `ktx2-encoder` tanlandi. Ikkalasi WASM, shuning uchun Windows va Linux'da alohida
+  dastur o'rnatilmaydi. Ular `tools/mapgen/pack` da, versiyasi qotirilgan.
+- To'qnashuv shakli o'zimizning kichik formatda, chunki uni Rust server ham o'qiydi.
+- Detallar (eshik, balkon, konditsioner, gaz quvuri, yamoq, lyuk, sim, belgi) OSM'da yo'q, hammasi taxmin. Ular faqat
+  to'liq tile'da bor, joyi bino yoki yo'l raqamidan olinadi va har yig'ishda bir xil chiqadi.
+- Plaster, g'isht, asfalt va yer teksturalari Poly Haven'dan (CC0), manbasi `assets-src/LICENSES.md` da.
+- Ko'rinishni o'xshatish uchun Wikimedia Commons'dagi Yangiyo'l suratlariga faqat qaraldi, hech biri repo'ga yoki
+  teksturaga kirmagan. Ulardan olingani: tanasi oqlangan daraxtlar, qarag'aylar, sariq g'isht va cho'qqi ravoqli eski
+  binolar, sariq va ko'k bozor soyabonlari, jigarrang va to'q qizil tomlar.
+
+## Keyingi fazalar uchun
+
+- Shahar markazidagi soat minorasi (Kurant, OSM tuguni 4464519000) shaharning eng taniqli belgisi. Qo'lda yasaladigan
+  modellar Phase 1 ga kirmaydi, shuning uchun u taniqli joylar ro'yxatiga birinchi nomzod.
+- Katta yo'l chetidagi beton to'siqlar va o'rtadagi metall to'siq suratlarda bor, xaritada hali yo'q.
+
 ## Egasidan kerak
 
-1. Taniqli 10 joy nomi (M4 gacha).
-2. Telefonlarda FPS. M3 usiz boshlandi, lekin tile og'irligini belgilash uchun M5 gacha shart.
+1. 12 joyning rasmini ko'rib, tanish yoki notanishligini aytish.
+2. Telefonlarda FPS. U M5 gacha kerak edi, lekin kelmadi, shuning uchun M5 dagi masofalar (`rules/lod.json`) taxmin.
+   O'lchov kelgach ular qayta ko'riladi.

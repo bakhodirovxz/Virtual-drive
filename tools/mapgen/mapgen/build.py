@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import math
+import shutil
 from collections import Counter
 from pathlib import Path
 
@@ -9,28 +11,36 @@ import numpy as np
 import shapely
 
 from mapgen import (
+    budget,
     buildings,
     check,
+    collision,
+    export,
     facades,
     graph,
     graph_file,
     houses,
     markings,
-    mesh,
     profile,
     props,
     shapes,
     streets,
     terrain,
+    tiles,
 )
 from mapgen.area import TILE, Area
 from mapgen.fetch import Files
+from mapgen.ground import COVERS
 from mapgen.osm import OsmData
 from mapgen.overture import Building as Outline
 
 
 def run(area: Area, files: Files, osm: OsmData, extra: list[Outline], out: Path) -> dict:
-    out.mkdir(parents=True, exist_ok=True)
+    """Builds into a new folder, and replaces the old result only when every check passes."""
+    fresh = out.with_name(out.name + "-new")
+    if fresh.exists():
+        shutil.rmtree(fresh)
+    fresh.mkdir(parents=True)
     print("Buildings ...", flush=True)
     found = buildings.refine(area, buildings.build(area, osm.buildings, extra), osm)
     print("Terrain ...", flush=True)
@@ -39,60 +49,125 @@ def run(area: Area, files: Files, osm: OsmData, extra: list[Outline], out: Path)
     roads = graph.build(area, osm, bare)
     graph.fit_between_buildings(roads, [b.polygon for b in found])
     shaped = profile.shape(area, roads, osm, bare)
-    (out / "roads.bin").write_bytes(graph_file.to_bytes(roads))
+    (fresh / "roads.bin").write_bytes(graph_file.to_bytes(roads))
     print("Road surfaces ...", flush=True)
     surfaces, plan = streets.build(roads, shaped)
     stops = markings.build(surfaces, roads, shaped)
-    triangles = mesh.save(surfaces, out / "road_mesh.npz")
+    markings.wear(surfaces, roads, shaped)
     ground = profile.lower_under_roads(roads, shaped, surfaces)
-    np.save(out / "terrain.npy", ground.heights)
 
     print("Houses, yard walls, trees and street furniture ...", flush=True)
     standing, dropped = buildings.clear_roads(found, plan.asphalt)
-    buildings.save(standing, out / "buildings.parquet")
-    town = houses.build(standing, roads, shaped, ground)
+    buildings.save(standing, fresh / "buildings.parquet")
+    town, sides = houses.build(standing, roads, shaped, ground)
+    extra_detail = houses.Textured()
     closed = _no_walls_here(area, osm, roads, shaped)
-    walls = houses.yard_walls(town, standing, roads, shaped, plan, ground, closed)
-    town_triangles = houses.save(town, out / "town_mesh.npz")
-    facades.save(out / "facades.png")
+    walls = houses.yard_walls(town, extra_detail, standing, roads, shaped, plan, ground, closed)
     things = props.place(area, osm, roads, shaped, plan, standing, walls, stops, ground)
-    props.save(things, out / "props.npz")
+
+    print("Tiles ...", flush=True)
+    models = export.models(
+        area,
+        osm,
+        roads,
+        shaped,
+        plan,
+        surfaces,
+        standing,
+        town,
+        sides,
+        extra_detail,
+        things,
+        ground,
+    )
+    export.write(models, fresh)
+    plain = collision.files(town, surfaces, things, ground) | tiles.placed_props(things, ground)
+    for name, data in plain.items():
+        (fresh / name).parent.mkdir(exist_ok=True)
+        (fresh / name).write_bytes(data)
+    manifest = describe_files(area, ground, models, fresh)
+    text = json.dumps(manifest, indent=1, sort_keys=True) + "\n"
+    (fresh / "manifest.json").write_text(text, encoding="utf-8", newline="\n")
 
     print("Checks ...", flush=True)
     measured = check.run(area, osm, roads, shaped, surfaces, ground)
+    describe(standing, ground, roads)
+    metres = sum(w.length for w in walls) / 1000
+    print(f"Yard walls: {metres:.0f} km. Buildings dropped because of a road: {dropped}")
+    counts = Counter(shapes.KINDS[k] for k in things.kinds).most_common()
+    print("Props: " + ", ".join(f"{k} {n}" for k, n in counts))
+    print("Measured: " + ", ".join(f"{k} {v:.2f}" for k, v in measured.items()))
+    sizes(manifest)
+    drawn = {device: budget.worst(models, things, device) for device in ("phone", "pc")}
+    for device, most in drawn.items():
+        print(f"Heaviest view, {device}: " + ", ".join(f"{n} {k}" for k, n in most.items()))
+    bad = check.problems(measured) + budget.problems(drawn)
+    bad += check.town_problems([b.polygon for b in standing], walls, things, plan.asphalt)
+    if bad:
+        raise SystemExit(f"The map is wrong, see {fresh}: " + "; ".join(bad))
+    if out.exists():
+        shutil.rmtree(out)
+    fresh.rename(out)
+    return manifest
 
-    names = ("buildings.parquet", "terrain.npy", "roads.bin", "road_mesh.npz")
-    names += ("town_mesh.npz", "facades.png", "props.npz")
-    manifest = {
+
+def describe_files(area: Area, ground: terrain.Terrain, models: dict, out: Path) -> dict:
+    """What the client and the server need to know before they load anything."""
+    west, south, east, north = area.local_bounds
+    return {
+        "version": 1,
         "area": area.key,
         "origin_epsg32642": area.origin,
         "base_height": ground.base,
-        "terrain": {"west": ground.west, "south": ground.south, "step": terrain.STEP},
+        "bounds": {"west": west, "south": south, "east": east, "north": north},
+        "tile": TILE,
+        "tiles": {
+            f"{x}_{y}": tiles.game_origin((x, y), ground)
+            for y in range(int(south // TILE), int(north // TILE))
+            for x in range(int(west // TILE), int(east // TILE))
+        },
+        "textures": {"town.ktx2": facades.SHEET, "props.ktx2": shapes.SHEET},
+        "ground_covers": COVERS,
+        "props": shapes.KINDS,
+        "surfaces": collision.SURFACES,
+        "lod": {k: v for k, v in budget.RULES.items() if k != "note"},
         "files": {
-            name: {
-                "bytes": (out / name).stat().st_size,
-                "sha256": hashlib.sha256((out / name).read_bytes()).hexdigest(),
+            path.relative_to(out).as_posix(): {
+                "bytes": path.stat().st_size,
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             }
-            for name in names
+            for path in sorted(out.rglob("*"))
+            if path.is_file()
         },
     }
-    text = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
-    (out / "manifest.json").write_text(text, encoding="utf-8", newline="\n")
-    describe(standing, ground, roads, manifest)
-    print("Road triangles: " + ", ".join(f"{k} {n}" for k, n in triangles.items()))
-    metres = sum(w.length for w in walls) / 1000
-    print(f"Town triangles: {town_triangles}, with {metres:.0f} km of yard walls")
-    print(f"Buildings dropped because they stood on a road: {dropped}")
-    counts = Counter(shapes.KINDS[k] for k in things.kinds).most_common()
-    print("Props: " + ", ".join(f"{k} {n}" for k, n in counts))
-    tile, most = densest_tile(surfaces, town, things)
-    print(f"Most triangles in one 500 m tile, without LOD: {most} at {tile}")
-    print("Measured: " + ", ".join(f"{k} {v:.2f}" for k, v in measured.items()))
-    bad = check.problems(measured)
-    bad += check.town_problems([b.polygon for b in standing], walls, things, plan.asphalt)
-    if bad:
-        raise SystemExit("The map is wrong: " + "; ".join(bad))
-    return manifest
+
+
+def sizes(manifest: dict) -> None:
+    """The size of each kind of output, and of what a player needs first."""
+    groups: Counter = Counter()
+    count: Counter = Counter()
+    for name, entry in manifest["files"].items():
+        groups[name.split("/")[-1]] += entry["bytes"]
+        count[name.split("/")[-1]] += 1
+    for name, total in groups.most_common():
+        print(f"{name}: {total / 1e6:.2f} MB in {count[name]} files")
+    files = manifest["files"]
+    shared = ("town.ktx2", "props.ktx2", "models.glb", "roads.bin", "manifest.json")
+    first = sum(files[name]["bytes"] for name in shared if name in files)
+    places = [tuple(map(int, t.split("_"))) for t in manifest["tiles"]]
+    for device, rule in manifest["lod"].items():
+        # The worst corner between four tiles: these in full, and the far ones in sight.
+        worst = 0
+        for x, y in places:
+            total = 0
+            for i, j in places:
+                away = math.hypot(max(i - x - 1, x - i, 0), max(j - y - 1, y - j, 0)) * TILE
+                names = ["light.glb", "props.bin"] * (away <= rule["light"])
+                names += ["full.glb", "collision.bin"] * (away <= rule["full"])
+                names += ["far.glb"] * (rule["light"] < away <= rule["far"])
+                total += sum(files.get(f"{i}_{j}/{name}", {"bytes": 0})["bytes"] for name in names)
+            worst = max(worst, total)
+        print(f"Everything in sight, {device}: {(first + worst) / 1e6:.1f} MB at most")
 
 
 def _no_walls_here(area: Area, osm: OsmData, roads, shaped) -> list[shapely.Geometry]:
@@ -110,22 +185,7 @@ def _no_walls_here(area: Area, osm: OsmData, roads, shaped) -> list[shapely.Geom
     return places
 
 
-def densest_tile(surfaces, town, things) -> tuple[tuple[int, int], int]:
-    count: Counter = Counter()
-    each = np.array([len(corners) for corners, _ in shapes.models().values()])
-    for corners, weight in (
-        (surfaces.joined()[0].mean(axis=1), None),
-        (town.joined()["corners"].mean(axis=1), None),
-        (things.points, each[things.kinds]),
-    ):
-        tiles = np.floor(corners[:, :2] / TILE).astype(int)
-        unique, which = np.unique(tiles, axis=0, return_inverse=True)
-        for tile, n in zip(unique, np.bincount(which.ravel(), weight), strict=True):
-            count[tuple(tile.tolist())] += int(n)
-    return count.most_common(1)[0]
-
-
-def describe(standing: list, ground: terrain.Terrain, roads: graph.Graph, manifest: dict) -> None:
+def describe(standing: list, ground: terrain.Terrain, roads: graph.Graph) -> None:
     print(f"\nBuildings: {len(standing)}")
     for title, key in (("height from", "height_rule"), ("kind", "kind"), ("source", "source")):
         counts = Counter(getattr(b, key) for b in standing).most_common()
@@ -141,8 +201,6 @@ def describe(standing: list, ground: terrain.Terrain, roads: graph.Graph, manife
         f"Road graph: {len(roads.node_flags)} nodes ({loose} loose), {len(roads.edges)} edges, "
         f"{len(roads.turns)} turn rules, {roads.skipped_turns} rules skipped"
     )
-    for name, entry in manifest["files"].items():
-        print(f"{name}: {entry['bytes'] / 1e6:.2f} MB, {entry['sha256'][:16]}")
 
 
 def road_grades(roads: graph.Graph) -> np.ndarray:

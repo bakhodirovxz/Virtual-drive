@@ -4,7 +4,7 @@
     "panel": {
       "floor": 3,
       "bay": 3.2,
-      "ground": "entrance_panel",
+      "ground": "window_panel",
       "body": "window_panel",
       "side": "blank_panel",
       "roof": "flat",
@@ -14,12 +14,12 @@
     "brick": {
       "floor": 3,
       "bay": 3,
-      "ground": "entrance_brick",
+      "ground": "window_brick",
       "body": "window_brick",
       "side": "blank_brick",
       "roof": "flat",
       "roof_layer": "bitumen",
-      "tints": ["#c9b08a", "#b98d6c", "#d4c19c"]
+      "tints": ["#cfab7c", "#c0946a", "#d4c19c"]
     },
     "newbuild": {
       "floor": 3,
@@ -59,7 +59,7 @@
       "side": "blank_plaster",
       "roof": "flat",
       "roof_layer": "metal",
-      "tints": ["#e9e2d0", "#d6e0e6"]
+      "tints": ["#ead9b0", "#e9e2d0", "#d6e0e6"]
     },
     "shop": {
       "floor": 4,
@@ -79,7 +79,17 @@
       "side": "blank_plaster",
       "roof": "pitched",
       "roof_layer": "metal",
-      "tints": ["#ecd9ac", "#f0e6cf", "#d8e2e6"]
+      "tints": ["#ecdcb6", "#f0e6cf", "#e6dcc8"]
+    },
+    "heritage": {
+      "floor": 4.2,
+      "bay": 3.2,
+      "ground": "window_brick",
+      "body": "window_arch",
+      "side": "blank_brick",
+      "roof": "pitched",
+      "roof_layer": "metal",
+      "tints": ["#d2b692", "#c8aa86", "#cfc8ba"]
     },
     "factory": {
       "floor": 7,
@@ -98,7 +108,7 @@
     "commercial": ["shop"],
     "market": ["bazaar"],
     "school": ["school"],
-    "public": ["school"],
+    "public": ["school", "school", "heritage"],
     "industrial": ["factory"]
   },
   "apartments_by_levels": [
@@ -106,7 +116,27 @@
     { "below": 9, "styles": ["newbuild"] },
     { "styles": ["panel"] }
   ],
-  "roof_tints": ["#8d8f8c", "#9a8f83", "#8a6f5f", "#7f8f86", "#a4a39c"],
+  "roof_tints": [
+    "#8d8f8c",
+    "#9a8f83",
+    "#a4a39c",
+    "#a89a88",
+    "#8a5a48",
+    "#7a4438",
+    "#7c3a3e",
+    "#6e4a3a",
+    "#4f6f5c",
+    "#4a6484",
+    "#b0b2ae"
+  ],
+  "details": {
+    "air_conditioners": 0.16,
+    "closed_balconies": 0.55,
+    "door_tints": ["#7a5236", "#5a4634", "#3f6b57", "#8a8d8c", "#a3713f", "#3d5a78"],
+    "balcony_tints": ["#e8e2d2", "#c9d4d8", "#d8c3a0", "#b9c9b4", "#d9a98c", "#f0efe8"],
+    "board_tints": ["#b8503a", "#2f6f8f", "#3d7a52", "#c8963a", "#7a4a7c", "#4a5058"],
+    "awning_tints": ["#e0aa3c", "#8fb8c8", "#e0aa3c", "#3f78a8", "#d8d8d0"]
+  },
   "yard_wall": {
     "height": 2.1,
     "gate_width": 3,

@@ -68,6 +68,13 @@
       "kind": "market"
     },
     {
+      "key": "shop",
+      "values": ["supermarket", "mall", "department_store"],
+      "kind": "commercial",
+      "from_m2": 500,
+      "reach": 1
+    },
+    {
       "key": "amenity",
       "values": ["school", "kindergarten", "college"],
       "kind": "school",

@@ -12,7 +12,7 @@ import numpy as np
 import shapely
 from scipy import ndimage
 
-from mapgen.area import TILE
+from mapgen.area import QUARTER
 from mapgen.graph import ROAD_RULES, Graph
 from mapgen.mesh import Mesh, triangulate
 from mapgen.profile import Shaped, Track
@@ -42,11 +42,39 @@ class Plan:
 
 
 def build(graph: Graph, shaped: Shaped) -> tuple[Mesh, Plan]:
+    """Everything in full detail, and the outlines that later steps need."""
     mesh = Mesh()
     plan = draw(graph, shaped.tracks)
     _lay(mesh, plan, shaped)
     _bridges(mesh, graph, shaped)
     return mesh, plan
+
+
+def light(plan: Plan, shaped: Shaped, every: float, loss: float, up: float = 0.0) -> Mesh:
+    """The same surfaces with fewer corners, without kerbs. Outlines move by about `loss`
+    metres, and neighbours still share them. `every` is the size of the squares it is cut in."""
+    mesh = Mesh()
+    faces, kinds = _faces(plan, every, None)
+    if len(faces) == 0:
+        return mesh
+    faces = shapely.coverage_simplify(faces, loss)
+    faces = shapely.segmentize(faces, 4 * DETAIL)
+    whole = ~shapely.is_empty(faces)
+    flat, owner = triangulate(faces[whole])
+    kinds = kinds[whole][owner]
+    raised = np.array([0, KERB, 0]) + up
+    for number, name in enumerate(("asphalt", "sidewalk", "verge")):
+        corners = flat[kinds == number]
+        height = shaped.surface.at(corners[..., 0].ravel(), corners[..., 1].ravel())
+        height = height.reshape(-1, 3, 1) + raised[number]
+        mesh.add(np.concatenate([corners, height], axis=-1), name)
+    return mesh
+
+
+def bridges(graph: Graph, shaped: Shaped) -> Mesh:
+    mesh = Mesh()
+    _bridges(mesh, graph, shaped)
+    return mesh
 
 
 def _line(run: np.ndarray) -> shapely.LineString:
@@ -117,24 +145,27 @@ def _fill_small_holes(shape: shapely.Geometry) -> shapely.Geometry:
     return shapely.multipolygons(kept) if kept else shapely.Polygon()
 
 
-def _faces(plan: Plan, tile_lines: bool = True) -> tuple[np.ndarray, np.ndarray]:
-    """The areas between all outlines, and which surface each one is."""
+def _faces(
+    plan: Plan, every: float = QUARTER, detail: float | None = DETAIL
+) -> tuple[np.ndarray, np.ndarray]:
+    """The areas between all outlines, and which surface each one is. They are also cut at
+    the borders of the pieces that are drawn on their own, `every` metres."""
     surfaces = [plan.asphalt, plan.sidewalk, plan.verge]
     lines = [shapely.boundary(s) for s in surfaces if not s.is_empty]
     if not lines:
         return np.array([]), np.array([], dtype=int)
-    if tile_lines:
-        west, south, east, north = shapely.total_bounds(np.array(lines))
-        lines += [
-            shapely.LineString([(x, south - 1), (x, north + 1)])
-            for x in np.arange(np.ceil(west / TILE), east / TILE) * TILE
-        ]
-        lines += [
-            shapely.LineString([(west - 1, y), (east + 1, y)])
-            for y in np.arange(np.ceil(south / TILE), north / TILE) * TILE
-        ]
+    west, south, east, north = shapely.total_bounds(np.array(lines))
+    lines += [
+        shapely.LineString([(x, south - 1), (x, north + 1)])
+        for x in np.arange(np.ceil(west / every), east / every) * every
+    ]
+    lines += [
+        shapely.LineString([(west - 1, y), (east + 1, y)])
+        for y in np.arange(np.ceil(south / every), north / every) * every
+    ]
     drawing = shapely.get_parts(shapely.union_all(lines, grid_size=GRID))
-    drawing = shapely.segmentize(drawing, DETAIL)
+    if detail:
+        drawing = shapely.segmentize(drawing, detail)
     faces = shapely.get_parts(shapely.polygonize(drawing))
     kinds = np.full(len(faces), -1)
     tree = shapely.STRtree(shapely.point_on_surface(faces))

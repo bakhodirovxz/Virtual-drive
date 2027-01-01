@@ -10,11 +10,10 @@ import numpy as np
 import shapely
 import shapely.ops
 
-from mapgen.area import TILE
 from mapgen.buildings import Building
-from mapgen.facades import SHEET
+from mapgen.facades import SHEET, SPAN
 from mapgen.graph import Graph
-from mapgen.mesh import squares, to_game, triangulate
+from mapgen.mesh import squares, triangulate
 from mapgen.profile import Shaped
 from mapgen.streets import Plan
 from mapgen.terrain import Terrain
@@ -43,22 +42,32 @@ class Textured:
     corners: list[np.ndarray] = field(default_factory=list)  # [n, 3, 3] east, north, up
     uvs: list[np.ndarray] = field(default_factory=list)  # [n, 3, 2]
     layers: list[np.ndarray] = field(default_factory=list)
-    tints: list[np.ndarray] = field(default_factory=list)  # [n, 3] RGB
+    tints: list[np.ndarray] = field(default_factory=list)  # [n, 3, 3] RGB of each corner
     owners: list[np.ndarray] = field(default_factory=list)  # building number, -1 for yard walls
 
     def add(self, corners, uvs, layers, tints, owners) -> None:
+        """uvs count windows and floors, or whole textures. Tints are one colour for all, one
+        for each triangle, or one for each corner."""
         if len(corners):
             n = len(corners)
+            layers = np.broadcast_to(layers, n).astype(np.uint8)
+            tints = np.asarray(tints, float)
+            if tints.ndim == 2:
+                tints = tints[:, None]
             self.corners.append(np.asarray(corners, float))
-            self.uvs.append(np.asarray(uvs, float))
-            self.layers.append(np.broadcast_to(layers, n).astype(np.uint8))
-            self.tints.append(np.broadcast_to(tints, (n, 3)).astype(np.uint8))
+            self.uvs.append(np.asarray(uvs, float) * SPAN[layers][:, None, None])
+            self.layers.append(layers)
+            self.tints.append(np.broadcast_to(tints, (n, 3, 3)).clip(0, 255).astype(np.uint8))
             self.owners.append(np.broadcast_to(owners, n).astype(np.int32))
 
-    def quads(self, start, end, low, high, u, v, layers, tints, owners) -> None:
-        """Upright rectangles seen from the right of start to end. u and v are [n, 2]."""
+    def quads(self, start, end, low, high, u, v, layers, tints, owners, foot=1.0) -> None:
+        """Upright rectangles seen from the right of start to end. u and v are [n, 2].
+        foot is the brightness of the lower edge: little light reaches the corner with the
+        ground."""
         if len(start) == 0:
             return
+        top = np.broadcast_to(np.asarray(tints, float), (len(start), 3))
+        under = top * foot
 
         def corner(at, up):
             return np.column_stack([at, up])
@@ -66,14 +75,55 @@ class Textured:
         a, b, c, d = corner(start, low), corner(end, low), corner(end, high), corner(start, high)
         ta, tb = np.column_stack([u[:, 0], v[:, 0]]), np.column_stack([u[:, 1], v[:, 0]])
         tc, td = np.column_stack([u[:, 1], v[:, 1]]), np.column_stack([u[:, 0], v[:, 1]])
-        self.add(np.stack([a, b, c], 1), np.stack([ta, tb, tc], 1), layers, tints, owners)
-        self.add(np.stack([a, c, d], 1), np.stack([ta, tc, td], 1), layers, tints, owners)
+        self.add(
+            np.stack([a, b, c], 1),
+            np.stack([ta, tb, tc], 1),
+            layers,
+            np.stack([under, under, top], 1),
+            owners,
+        )
+        self.add(
+            np.stack([a, c, d], 1),
+            np.stack([ta, tc, td], 1),
+            layers,
+            np.stack([under, top, top], 1),
+            owners,
+        )
 
     def joined(self) -> dict[str, np.ndarray]:
         return {
             name: np.concatenate(getattr(self, name))
             for name in ("corners", "uvs", "layers", "tints", "owners")
         }
+
+
+def joined(*meshes: Textured) -> Textured:
+    """All triangles of several meshes."""
+    result = Textured()
+    for mesh in meshes:
+        for name in ("corners", "uvs", "layers", "tints", "owners"):
+            getattr(result, name).extend(getattr(mesh, name))
+    return result
+
+
+@dataclass
+class Walls:
+    """One row for each wall, for the details that are fixed to it."""
+
+    start: np.ndarray
+    end: np.ndarray
+    owner: np.ndarray
+    ring: np.ndarray  # walls of one ring follow each other
+    plain: np.ndarray  # no windows: too short, or against the next house
+    shop: np.ndarray  # has a shop window
+    bays: np.ndarray
+    floors: np.ndarray
+    step: np.ndarray  # height of a floor
+    foot: np.ndarray
+    top: np.ndarray
+    styles: list[str]  # of each building
+    tints: np.ndarray  # of each building
+    gables: list[tuple]  # corners, top, rise, roof colour and building of every ridged roof
 
 
 def pick(key: str, choices: list, salt: str = "") -> object:
@@ -96,10 +146,15 @@ def rgb(text: str) -> tuple[int, int, int]:
     return tuple(bytes.fromhex(text.removeprefix("#")))
 
 
-def build(buildings: list[Building], graph: Graph, shaped: Shaped, ground: Terrain) -> Textured:
+def build(
+    buildings: list[Building], graph: Graph, shaped: Shaped, ground: Terrain
+) -> tuple[Textured, Walls]:
     mesh = Textured()
     if not buildings:
-        return mesh
+        empty = np.zeros(0)
+        points, whole, no = np.zeros((0, 2)), empty.astype(int), empty.astype(bool)
+        rows = (whole, whole, no, no, *[empty] * 5)
+        return mesh, Walls(points, points, *rows, [], np.zeros((0, 3)), [])
     shapes = shapely.orient_polygons(np.array([b.polygon for b in buildings]))
     styles = [style_of(b) for b in buildings]
     tints = np.array(
@@ -108,21 +163,21 @@ def build(buildings: list[Building], graph: Graph, shaped: Shaped, ground: Terra
             for b, s in zip(buildings, styles, strict=True)
         ]
     )
-    start, end, owner = _walls(shapes)
+    start, end, owner, ring = _walls(shapes)
     low, high = _stand(start, owner, len(shapes), ground)
     base = high
     top = base + np.array([b.height for b in buildings])
-    _facades(mesh, shapes, styles, tints, start, end, owner, low, base, top, shaped)
-    _roofs(mesh, buildings, shapes, styles, tints, top)
-    return mesh
+    walls = _facades(mesh, shapes, styles, tints, start, end, owner, low, base, top, shaped, ring)
+    _roofs(mesh, buildings, shapes, styles, tints, top, walls.gables)
+    return mesh, walls
 
 
-def _walls(shapes: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Both ends of every wall and the building it belongs to."""
+def _walls(shapes: np.ndarray) -> tuple[np.ndarray, ...]:
+    """Both ends of every wall, the building it belongs to, and the ring."""
     rings, of_ring = shapely.get_rings(shapes, return_index=True)
     points, ring = shapely.get_coordinates(rings, return_index=True)
     same = ring[1:] == ring[:-1]
-    return points[:-1][same], points[1:][same], of_ring[ring[:-1][same]]
+    return points[:-1][same], points[1:][same], of_ring[ring[:-1][same]], ring[:-1][same]
 
 
 def _stand(start, owner, count: int, ground: Terrain) -> tuple[np.ndarray, np.ndarray]:
@@ -134,7 +189,7 @@ def _stand(start, owner, count: int, ground: Terrain) -> tuple[np.ndarray, np.nd
     return low, high
 
 
-def _facades(mesh, shapes, styles, tints, start, end, owner, low, base, top, shaped) -> None:
+def _facades(mesh, shapes, styles, tints, start, end, owner, low, base, top, shaped, ring) -> Walls:
     length = np.linalg.norm(end - start, axis=1)
     ahead = (end - start) / np.maximum(length, 1e-9)[:, None]
     outward = np.column_stack([ahead[:, 1], -ahead[:, 0]])
@@ -164,16 +219,17 @@ def _facades(mesh, shapes, styles, tints, start, end, owner, low, base, top, sha
     opens = first == LAYER["shopfront"]
     first = np.where(opens & ~_faces_street(middle, outward, shaped), of_style("side"), first)
 
-    u = np.column_stack([np.zeros_like(bays), bays])
+    shift = np.arange(len(start)) % 2  # neighbours show different windows of the texture
+    u = np.column_stack([shift, shift + bays])
     foot, step = base[owner], tall / floors
     bottom = low[owner] - IN_GROUND
     colour = tints[owner]
     # Below the floor the lowest strip of the texture goes on, which has no window in it.
     side = of_style("side")
     depth = np.column_stack([-(foot - bottom) / step, np.zeros_like(foot)])
-    mesh.quads(start, end, bottom, foot, u, depth, side, colour * 0.85, owner)
+    mesh.quads(start, end, bottom, foot, u, depth, side, colour * 0.72, owner, 0.8)
     one = np.column_stack([np.zeros_like(foot), np.ones_like(foot)])
-    mesh.quads(start, end, foot, foot + step, u, one, first, colour, owner)
+    mesh.quads(start, end, foot, foot + step, u, one, first, colour, owner, 0.74)
     more = floors > 1
     v = np.column_stack([np.ones_like(floors), floors])
     mesh.quads(
@@ -186,6 +242,23 @@ def _facades(mesh, shapes, styles, tints, start, end, owner, low, base, top, sha
         body[more],
         colour[more],
         owner[more],
+    )
+    shop = first == LAYER["shopfront"]
+    return Walls(
+        start,
+        end,
+        owner,
+        ring,
+        plain,
+        shop,
+        bays,
+        floors,
+        step,
+        foot,
+        foot + tall,
+        styles,
+        tints,
+        [],
     )
 
 
@@ -203,7 +276,7 @@ def _faces_street(middle: np.ndarray, outward: np.ndarray, shaped: Shaped) -> np
     return result
 
 
-def _roofs(mesh, buildings, shapes, styles, tints, top) -> None:
+def _roofs(mesh, buildings, shapes, styles, tints, top, gables: list) -> None:
     roof_tints = [rgb(t) for t in RULES["roof_tints"]]
     colours = np.array([pick(b.id, roof_tints, "roof") for b in buildings])
     layers = np.array([LAYER[STYLES[s]["roof_layer"]] for s in styles])
@@ -212,7 +285,10 @@ def _roofs(mesh, buildings, shapes, styles, tints, top) -> None:
         if STYLES[style]["roof"] != "pitched":
             flat.append(number)
         elif (box := _rectangle(shape)) is not None:
-            _gable(mesh, box, top[number], layers[number], colours[number], tints[number], number)
+            rise = _gable(
+                mesh, box, top[number], layers[number], colours[number], tints[number], number
+            )
+            gables.append((box, top[number], rise, colours[number], number))
         else:
             sloped.append(number)
 
@@ -220,10 +296,15 @@ def _roofs(mesh, buildings, shapes, styles, tints, top) -> None:
     owner = np.array(flat, dtype=int)[owner]
     up = np.broadcast_to(top[owner][:, None, None], (*corners.shape[:2], 1))
     mesh.add(
-        np.concatenate([corners, up], -1), corners / ROOF_TILE, layers[owner], colours[owner], owner
+        np.concatenate([corners, up], -1), _tiled(corners), layers[owner], colours[owner], owner
     )
     if sloped:
         _hips(mesh, shapes, np.array(sloped), top, layers, colours)
+
+
+def _tiled(corners: np.ndarray) -> np.ndarray:
+    """Roof coordinates. Whole textures are left out, so the numbers stay small."""
+    return corners / ROOF_TILE - np.floor(corners[:, :1] / ROOF_TILE / 8) * 8
 
 
 def _rectangle(shape: shapely.Polygon) -> np.ndarray | None:
@@ -237,7 +318,7 @@ def _rectangle(shape: shapely.Polygon) -> np.ndarray | None:
     return corners
 
 
-def _gable(mesh: Textured, box, top: float, layer, colour, wall_tint, owner: int) -> None:
+def _gable(mesh: Textured, box, top: float, layer, colour, wall_tint, owner: int) -> float:
     long, short = box[1] - box[0], box[2] - box[1]
     length, width = np.linalg.norm(long), np.linalg.norm(short)
     along, across = long / length, short / width
@@ -268,6 +349,7 @@ def _gable(mesh: Textured, box, top: float, layer, colour, wall_tint, owner: int
         c = at(end * length / 2, 0, rise)
         uv = [[[0, 0], [width / 3, 0], [width / 6, rise / 3]]]
         mesh.add([[a, b, c]], uv, LAYER["blank_plaster"], wall_tint, owner)
+    return rise
 
 
 def _hips(mesh: Textured, shapes, numbers, top, layers, colours) -> None:
@@ -285,11 +367,12 @@ def _hips(mesh: Textured, shapes, numbers, top, layers, colours) -> None:
         owner = numbers[piece]
         up = np.minimum(inwards, np.repeat(inset[piece], 3)).reshape(-1, 3) * PITCH
         points = np.concatenate([corners, (up + top[owner][:, None])[..., None]], -1)
-        mesh.add(points, corners / ROOF_TILE, layers[owner], colours[owner], owner)
+        mesh.add(points, _tiled(corners), layers[owner], colours[owner], owner)
 
 
 def yard_walls(
     mesh: Textured,
+    detail: Textured,
     buildings: list[Building],
     graph: Graph,
     shaped: Shaped,
@@ -312,6 +395,7 @@ def yard_walls(
     road_tree = shapely.STRtree(roads)
     stop_tree = shapely.STRtree(blocked) if blocked else None
     built: list[shapely.LineString] = []
+    pieces: list[dict] = []
     taken: dict[int, list] = defaultdict(list)
     for number, (edge, track) in enumerate(zip(graph.edges, shaped.tracks, strict=True)):
         if edge.road_class not in ("residential", "living_street"):
@@ -353,10 +437,10 @@ def yard_walls(
                             ):
                                 taken[n].append(number)
                                 doors.append(s)
-                    _put_wall(
-                        mesh, part, sorted(doors), side, f"{edge.way}/{number}/{side}", ground
-                    )
+                    key = f"{edge.way}/{number}/{side}"
+                    pieces.append(_wall_pieces(part, sorted(doors), side, key, ground))
                     built.append(part)
+    _put_walls(mesh, detail, pieces)
     return built
 
 
@@ -385,7 +469,9 @@ def _joined(wall: shapely.Geometry, spans: list[tuple[float, float]]) -> shapely
     return shapely.line_merge(shapely.union_all(parts)) if len(parts) > 1 else parts[0]
 
 
-def _put_wall(mesh, line, doors: list[float], side: int, key: str, ground: Terrain) -> None:
+def _wall_pieces(line, doors: list[float], side: int, key: str, ground: Terrain) -> dict:
+    """One row for each straight piece of a yard wall and for each gate, as seen from the
+    street."""
     tint = np.array(rgb(pick(key, YARD["tints"], "wall")))
     gate = rgb(pick(key, YARD["gate_tints"], "gate"))
     half = YARD["gate_width"] / 2
@@ -401,44 +487,104 @@ def _put_wall(mesh, line, doors: list[float], side: int, key: str, ground: Terra
     length = np.linalg.norm(b - a, axis=1)
     keep = length > 0.02
     a, b, length = a[keep], b[keep], length[keep]
-    low = np.minimum(up[:-1], up[1:])[keep] - IN_GROUND
-    high = np.maximum(up[:-1], up[1:])[keep] + YARD["height"]
     middle = ((stations[:-1] + stations[1:]) / 2)[keep]
-    is_gate = np.array([any(x < m < y for x, y in openings) for m in middle], bool)
+    count = len(a)
+    # The street is on the right of a wall that lies left of the road, and the other way round.
+    return {
+        "a": a if side == 1 else b,
+        "b": b if side == 1 else a,
+        "length": length,
+        "low": np.minimum(up[:-1], up[1:])[keep],
+        "high": np.maximum(up[:-1], up[1:])[keep] + YARD["height"],
+        "is_gate": np.array([any(x < m < y for x, y in openings) for m in middle], bool),
+        "tint": np.tile(tint, (count, 1)),
+        "gate": np.tile(gate, (count, 1)),
+        "pipe": np.full(count, side == 1),
+    }
+
+
+def _put_walls(mesh: Textured, detail: Textured, pieces: list[dict]) -> None:
+    """All yard walls at once, which is much faster than one by one."""
+    if not pieces:
+        return
+    w = {name: np.concatenate([p[name] for p in pieces]) for name in pieces[0]}
+    a, b, length, is_gate = w["a"], w["b"], w["length"], w["is_gate"]
+    low, high = w["low"] - IN_GROUND, w["high"]
     layer = np.where(is_gate, LAYER["gate"], LAYER["blank_plaster"])
-    colour = np.where(is_gate[:, None], gate, tint)
+    colour = np.where(is_gate[:, None], w["gate"], w["tint"])
     u = np.column_stack([np.zeros_like(length), np.where(is_gate, 1, length / 3)])
     v = np.column_stack([np.zeros_like(length), np.where(is_gate, 1, 0.7)])
     ahead = (b - a) / length[:, None]
-    # The street is on the right of a wall that lies left of the road, and the other way round.
-    back = np.column_stack([-ahead[:, 1], ahead[:, 0]]) * side * WALL_THICK
-    if side == 1:
-        street, yard = (a, b), (b + back, a + back)
-    else:
-        street, yard = (b, a), (a + back, b + back)
-    mesh.quads(*street, low, high, u, v, layer, colour, -1)
-    mesh.quads(*yard, low, high, u, v, layer, colour, -1)
-    (s0, s1), (y1, y0) = street, yard
-    lid = [np.column_stack([p, high]) for p in (s0, s1, y1, y0)]
+    back = np.column_stack([-ahead[:, 1], ahead[:, 0]]) * WALL_THICK
+    mesh.quads(a, b, low, high, u, v, layer, colour, -1, 0.72)
+    mesh.quads(b + back, a + back, low, high, u, v, layer, colour, -1, 0.72)
+    lid = [np.column_stack([p, high]) for p in (a, b, b + back, a + back)]
     flat = np.zeros((len(a), 3, 2))
-    for corners in ((lid[0], lid[1], lid[2]), (lid[0], lid[2], lid[3])):
-        mesh.add(np.stack(corners, 1), flat, LAYER["blank_plaster"], tint, -1)
+    for f in ((0, 1, 2), (0, 2, 3)):
+        mesh.add(np.stack([lid[i] for i in f], 1), flat, LAYER["blank_plaster"], w["tint"], -1)
+    _wall_details(detail, w, ahead)
 
 
-def save(mesh: Textured, path: Path) -> int:
-    """Game axes, grouped by 500 m tile. Returns the number of triangles."""
-    parts = mesh.joined()
-    corners = parts["corners"]
-    tiles = np.floor(corners[:, :, :2].mean(axis=1) / TILE).astype(np.int16)
-    order = np.lexsort((tiles[:, 0], tiles[:, 1]))  # stable
-    np.savez(
-        path,
-        positions=to_game(corners[order]),
-        uvs=parts["uvs"][order].astype("<f4"),
-        layers=parts["layers"][order],
-        tints=parts["tints"][order],
-        buildings=parts["owners"][order],
-        tiles=tiles[order],
-        names=np.array(SHEET),
+def _wall_details(detail: Textured, w: dict, ahead: np.ndarray) -> None:
+    """A cap on the wall, posts beside the gates, and the yellow gas pipe over the street side."""
+    a, b, half, tint = w["a"], w["b"], w["length"] / 2, w["tint"]
+    middle, cap = (a + b) / 2, w["high"] + np.where(w["is_gate"], 0.1, 0)
+    inner = -WALL_THICK - 0.05
+    boxes(detail, middle, ahead, half, 0.05, inner, cap, cap + 0.07, "concrete", tint * 0.86)
+    rows = np.tile(np.flatnonzero(w["is_gate"]), 2)
+    at = np.concatenate([a[rows[: len(rows) // 2]], b[rows[: len(rows) // 2]]])
+    turn, foot, top = ahead[rows], w["low"][rows], w["high"][rows] + 0.25
+    boxes(detail, at, turn, 0.16, 0.07, -WALL_THICK, foot, top, "blank_plaster", tint[rows])
+    boxes(detail, at, turn, 0.2, 0.11, -WALL_THICK, top, top + 0.08, "concrete", w["gate"][rows])
+    yellow, pipe = (222, 178, 42), w["high"] + 0.55
+    rows = np.flatnonzero(w["pipe"])
+    p = pipe[rows]
+    boxes(detail, middle[rows], ahead[rows], half[rows], -0.1, -0.16, p, p + 0.06, "plain", yellow)
+    rows = rows[w["length"][rows] > 2]
+    p, low = pipe[rows], w["high"][rows]
+    boxes(detail, a[rows], ahead[rows], 0.03, -0.1, -0.16, low, p, "plain", yellow)
+
+
+def boxes(
+    mesh: Textured,
+    at,
+    ahead,
+    half,
+    front,
+    back,
+    low,
+    high,
+    layer,
+    tint,
+    owner=-1,
+    closed=True,
+    u=1.0,
+) -> None:
+    """Blocks along walls. `at` is a point on the wall, and `ahead` its direction with the
+    outside on the right. front and back are distances outwards. A block that is not closed
+    has no back, because it stands against the wall."""
+    n = len(at)
+    if n == 0:
+        return
+    half, front, back, low, high, u = (
+        np.broadcast_to(np.asarray(v, float), n) for v in (half, front, back, low, high, u)
     )
-    return len(corners)
+    out = np.column_stack([ahead[:, 1], -ahead[:, 0]])
+    corner = [
+        at + ahead * (s * half)[:, None] + out * d[:, None]
+        for s, d in ((-1, front), (1, front), (1, back), (-1, back))
+    ]
+    layer = LAYER[layer] if isinstance(layer, str) else layer
+    one = np.column_stack([np.zeros(n), np.ones(n)])
+    along = np.column_stack([np.zeros(n), u])
+    tint = np.broadcast_to(np.asarray(tint, float), (n, 3))
+    sides = [(0, 1, along), (1, 2, one * 0.1), (3, 0, one * 0.1)]
+    if closed:
+        sides.append((2, 3, along))
+    for i, j, across in sides:
+        mesh.quads(corner[i], corner[j], low, high, across, one, layer, tint, owner)
+    flat = np.full((n, 3, 2), 0.5)
+    for z, order, shade in ((high, (0, 1, 2, 3), 1.0), (low, (3, 2, 1, 0), 0.6)):
+        p = [np.column_stack([corner[i], z]) for i in order]
+        for f in ((0, 1, 2), (0, 2, 3)):
+            mesh.add(np.stack([p[i] for i in f], 1), flat, LAYER["plain"], tint * shade, owner)

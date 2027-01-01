@@ -5,7 +5,7 @@ import pytest
 import shapely
 from test_streets import AREA, Town, town, way
 
-from mapgen import buildings, check, facades, houses, markings, profile, props, shapes
+from mapgen import check, facades, houses, markings, profile, props, shapes
 from mapgen.buildings import Building
 from mapgen.houses import Textured
 
@@ -23,8 +23,10 @@ def street(kind: str = "living_street") -> Town:
 
 def built(here: Town, *standing: Building) -> tuple[Textured, list]:
     ground = profile.lower_under_roads(here.graph, here.shaped, here.mesh)
-    mesh = houses.build(list(standing), here.graph, here.shaped, ground)
-    walls = houses.yard_walls(mesh, list(standing), here.graph, here.shaped, here.plan, ground, [])
+    mesh, _ = houses.build(list(standing), here.graph, here.shaped, ground)
+    walls = houses.yard_walls(
+        mesh, Textured(), list(standing), here.graph, here.shaped, here.plan, ground, []
+    )
     return mesh, walls
 
 
@@ -183,11 +185,55 @@ def test_check_notices_things_on_the_road():
     assert len(check.town_problems([block], [crossing], wrong, here.plan.asphalt)) == 4
 
 
-def test_models_are_closed_enough_and_light():
-    for name, (corners, colours) in shapes.models().items():
-        assert len(corners) == len(colours)
-        assert len(corners) < 130, name
-        assert corners[..., 2].min() <= 0 < corners[..., 2].max()
+def test_models_have_a_detailed_and_a_light_version():
+    for name, (full, light) in shapes.models().items():
+        fine, coarse = full.joined(), light.joined()
+        assert len(coarse["corners"]) < 100 and len(fine["corners"]) < 800, name
+        assert len(coarse["corners"]) < len(fine["corners"]), name
+        for model in (fine, coarse):
+            assert model["corners"][..., 2].min() <= 0 < model["corners"][..., 2].max()
+            lengths = np.linalg.norm(model["normals"], axis=-1)
+            assert lengths == pytest.approx(1, abs=1e-6), name
+        # Both versions fill the same space, or a tree would jump when it comes closer.
+        for axis in range(3):
+            sizes = [np.ptp(m["corners"][..., axis]) for m in (fine, coarse)]
+            assert sizes[0] == pytest.approx(sizes[1], rel=0.4), name
+
+
+def test_trunks_are_white_at_the_foot():
+    for name in shapes.TREES:
+        for model in shapes.models()[name]:
+            parts = model.joined()
+            trunk = np.isin(parts["layers"], [shapes.LAYER["bark"], shapes.LAYER["bark_plane"]])
+            high = parts["corners"][trunk][..., 2].max(axis=1)
+            white = (parts["tints"][trunk] == shapes.LIME).all(axis=(1, 2))
+            assert white.any() and (high[white] <= shapes.LIMED).all(), name
+            assert (high[~white] > shapes.LIMED).all(), name
+
+
+def test_pine_gets_narrow_towards_the_top():
+    parts = shapes.models()["pine"][0].joined()
+    needles = parts["corners"][parts["layers"] == shapes.LAYER["leaf_pine"]].reshape(-1, 3)
+    away, high = np.hypot(needles[:, 0], needles[:, 1]), needles[:, 2]
+    middle = (high.min() + high.max()) / 2
+    low = away[high < middle].max()
+    assert away[high > high.max() - 1].max() < 0.7 * low
+
+
+def test_things_are_placed_the_same_every_time():
+    here, home = street(), house("a", -30, 12, 12, 8)
+    one, two = placed(here, home), placed(here, home)
+    for name in ("kinds", "points", "yaws", "scales"):
+        assert getattr(one, name).tobytes() == getattr(two, name).tobytes()
+
+
+def test_pictures_of_models_have_cut_out_leaves():
+    for name, sheet in zip(shapes.SHEET, shapes.sheets(), strict=True):
+        filled = (sheet[..., 3] > 0).mean()
+        if name.startswith("leaf"):
+            assert 0.4 < filled < 0.8, name
+        elif name.startswith("whole"):
+            assert 0.15 < filled < 0.8, name
 
 
 def test_textures_repeat_without_a_seam_in_colour():
@@ -198,19 +244,6 @@ def test_textures_repeat_without_a_seam_in_colour():
         if name.startswith(("blank", "window")) and "panel" not in name:
             left, right = sheet[:, :8, :3].mean(), sheet[:, -8:, :3].mean()
             assert abs(left - right) < 25, name
-
-
-def test_saved_files_are_the_same_every_time(tmp_path):
-    for name in ("a", "b"):
-        here = street()
-        home = house("a", -30, 12, 12, 8)
-        mesh, _ = built(here, home)
-        houses.save(mesh, tmp_path / f"{name}-town.npz")
-        props.save(placed(here, home), tmp_path / f"{name}-props.npz")
-        facades.save(tmp_path / f"{name}.png")
-        buildings.save([home], tmp_path / f"{name}.parquet")
-    for kind in ("-town.npz", "-props.npz", ".png", ".parquet"):
-        assert (tmp_path / f"a{kind}").read_bytes() == (tmp_path / f"b{kind}").read_bytes()
 
 
 def test_roof_of_a_narrow_bent_house():

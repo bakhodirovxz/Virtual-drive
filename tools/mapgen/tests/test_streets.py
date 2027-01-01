@@ -33,11 +33,15 @@ class Town:
         return check.run(AREA, self.osm, self.graph, self.shaped, self.mesh, ground)
 
 
-def town(*roads: Way, lines=(), points=()) -> Town:
-    x, y = np.meshgrid(np.arange(201), np.arange(201))
+def town(*roads: Way, lines=(), points=(), whole_tiles=False) -> Town:
+    """whole_tiles gives ground for four by four tiles instead of one square kilometre."""
+    size = 401 if whole_tiles else 201
+    x, y = np.meshgrid(np.arange(size), np.arange(size))
     hills = 10 + np.sin(x / 15) + np.cos(y / 12)  # gentle, up to about 3 percent
     middle = AREA.to_local(shapely.Point(69.061, 41.1125))
     west, south = np.floor([middle.x - 500, middle.y - 500])
+    if whole_tiles:
+        west, south = -1000.0, -1000.0
     bare = Terrain(west, south, 300, hills)
     osm = OsmData(roads=list(roads), lines=list(lines), road_points=list(points))
     network = graph.build(AREA, osm, bare)
@@ -235,7 +239,6 @@ def test_zebra_and_stop_line():
     assert np.isclose(shapely.area(paint), 1.4, atol=0.01).sum() == 8
 
 
-def test_same_bytes_every_time(tmp_path):
-    for name in ("a", "b"):
-        mesh.save(overpass().mesh, tmp_path / f"{name}.npz")
-    assert (tmp_path / "a.npz").read_bytes() == (tmp_path / "b.npz").read_bytes()
+def test_same_triangles_every_time():
+    one, two = overpass().mesh.joined(), overpass().mesh.joined()
+    assert one[0].tobytes() == two[0].tobytes() and one[1].tobytes() == two[1].tobytes()
