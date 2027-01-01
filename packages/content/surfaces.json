@@ -1,16 +1,56 @@
 {
   "$schema": "./schema/surfaces.schema.json",
-  "note": "Grip of everything solid on the map: 0 slides like ice, 1 is dry rubber on rough asphalt. Names come from SURFACES in tools/mapgen/mapgen/collision.py; ground is the open land between the streets. Starting values, to be tuned with the cars in Phase 2.",
+  "note": "Everything solid on the map. Names come from SURFACES in tools/mapgen/mapgen/collision.py; ground is the open land between the streets. friction is for bodies that slide, such as boxes. grip is for tyres, as a share of their grip on dry asphalt. rolling is the force that slows a rolling wheel, as a share of the weight on it. Starting values, to be tuned by driving.",
   "surfaces": {
-    "asphalt": { "friction": 0.9 },
-    "sidewalk": { "friction": 0.85 },
-    "kerb": { "friction": 0.8 },
-    "verge": { "friction": 0.6 },
-    "concrete": { "friction": 0.85 },
-    "building": { "friction": 0.6 },
-    "wall": { "friction": 0.6 },
-    "gate": { "friction": 0.4 },
-    "ballast": { "friction": 0.55 },
-    "ground": { "friction": 0.6 }
+    "asphalt": {
+      "friction": 0.9,
+      "grip": { "dry": 1, "wet": 0.7, "snow": 0.3 },
+      "rolling": 0.012
+    },
+    "sidewalk": {
+      "friction": 0.85,
+      "grip": { "dry": 0.95, "wet": 0.65, "snow": 0.28 },
+      "rolling": 0.014
+    },
+    "kerb": {
+      "friction": 0.8,
+      "grip": { "dry": 0.9, "wet": 0.6, "snow": 0.28 },
+      "rolling": 0.014
+    },
+    "verge": {
+      "friction": 0.6,
+      "grip": { "dry": 0.55, "wet": 0.38, "snow": 0.25 },
+      "rolling": 0.06
+    },
+    "concrete": {
+      "friction": 0.85,
+      "grip": { "dry": 0.95, "wet": 0.68, "snow": 0.3 },
+      "rolling": 0.013
+    },
+    "building": {
+      "friction": 0.6,
+      "grip": { "dry": 0.6, "wet": 0.4, "snow": 0.25 },
+      "rolling": 0.02
+    },
+    "wall": {
+      "friction": 0.6,
+      "grip": { "dry": 0.6, "wet": 0.4, "snow": 0.25 },
+      "rolling": 0.02
+    },
+    "gate": {
+      "friction": 0.4,
+      "grip": { "dry": 0.5, "wet": 0.35, "snow": 0.2 },
+      "rolling": 0.02
+    },
+    "ballast": {
+      "friction": 0.55,
+      "grip": { "dry": 0.6, "wet": 0.55, "snow": 0.3 },
+      "rolling": 0.08
+    },
+    "ground": {
+      "friction": 0.6,
+      "grip": { "dry": 0.6, "wet": 0.42, "snow": 0.27 },
+      "rolling": 0.05
+    }
   }
 }

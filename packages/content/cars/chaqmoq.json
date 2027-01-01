@@ -1,0 +1,86 @@
+{
+  "$schema": "../schema/car.schema.json",
+  "note": "Small hatchback, front-wheel drive. Light and short, so it turns in at once.",
+  "body": {
+    "mass": 960,
+    "width": 1.6,
+    "height": 1.48,
+    "length": 3.6,
+    "front_overhang": 0.72,
+    "clearance": 0.16,
+    "waist": 0.9,
+    "cabin_length": 2.1,
+    "cabin_behind": 0.35,
+    "centre_height": 0.52,
+    "front_weight": 0.61,
+    "drag_area": 0.72
+  },
+  "wheels": {
+    "base": 2.38,
+    "track": 1.4,
+    "radius": 0.285,
+    "inertia": 0.7
+  },
+  "steering": {
+    "angle": 35,
+    "seconds": 0.35
+  },
+  "suspension": {
+    "frequency": [1.55, 1.7],
+    "damping": 0.42,
+    "travel": 0.09,
+    "roll_bar": 0.35
+  },
+  "engine": {
+    "torque": [
+      [900, 70],
+      [2000, 95],
+      [3500, 110],
+      [4500, 112],
+      [5500, 106],
+      [6300, 92]
+    ],
+    "idle": 850,
+    "limit": 6400,
+    "launch": 2200,
+    "inertia": 0.11,
+    "drag": 28
+  },
+  "gearbox": {
+    "gears": [3.55, 1.95, 1.28, 0.95, 0.76],
+    "reverse": 3.4,
+    "final": 4.1,
+    "front_drive": 1,
+    "efficiency": 0.91,
+    "shift_seconds": 0.28,
+    "shift_up": [2400, 5900],
+    "shift_down": [1300, 3200]
+  },
+  "brakes": {
+    "force": 10800,
+    "front": 0.68,
+    "handbrake": 3400
+  },
+  "tyres": {
+    "grip": 1.0,
+    "best_slip": 0.1,
+    "best_angle": 7,
+    "slide": 0.78,
+    "load_loss": 0.12
+  },
+  "fuel": {
+    "tank": 35,
+    "idle_per_hour": 0.7,
+    "per_kwh": 0.29
+  },
+  "damage": {
+    "harmless": 2.5,
+    "ruinous": 22
+  },
+  "expected": {
+    "zero_to_100": [11.5, 13.5],
+    "stop_from_100": [40, 46],
+    "top_speed": [160, 175],
+    "turning_circle": [9, 10.2]
+  }
+}

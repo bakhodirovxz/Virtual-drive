@@ -1,16 +1,26 @@
 # Holat
 
-Hozirgi faza: **Phase 1**, reja: [plans/phase-1.md](plans/phase-1.md).
+Hozirgi faza: **Phase 2**, reja: [plans/phase-2.md](plans/phase-2.md).
 
-| Phase 1 bosqichi | Holat |
+| Phase 2 bosqichi | Holat |
+| --- | --- |
+| M1 mashina fizikasi, uch mashina | Ko'rib chiqishda |
+| M2 brauzerda haydash | Navbatda |
+| M3 odam, M4 ovoz, M5 sozlamalar va sensor | Keyin |
+
+## Phase 1
+
+Reja: [plans/phase-1.md](plans/phase-1.md).
+
+| Bosqich | Holat |
 | --- | --- |
 | M1 ma'lumot hisoboti | `main` da (pull request #6): [reports/yangiyol.md](../reports/yangiyol.md). Egasi siljitilgan hududni tanladi |
 | M2 toza ma'lumot, relyef, yo'l grafi | `main` da (pull request #7) |
 | M3 yo'l geometriyasi | `main` da (pull request #8) |
 | M4 binolar, daraxtlar, jihozlar | `main` da (pull request #9). Egasi 12 joy nomini berdi, rasmlarni ko'rib tasdiqlashi kerak |
 | M5 tile'lar, LOD, collision, detallar | `main` da (pull request #10) |
-| M5b 2020-2026 yilgi suratlarga moslash, temir yo'l | Ko'rib chiqishda (pull request #11) |
-| M6 klientda oqim bilan yuklash, xaritadagi fizika | Ko'rib chiqishda |
+| M5b 2020-2026 yilgi suratlarga moslash, temir yo'l | `main` da (pull request #11) |
+| M6 klientda oqim bilan yuklash, xaritadagi fizika | `main` da (pull request #12) |
 
 Egasining qarori (2027-01-01): hozircha faqat veb, telefon uchun alohida versiya yo'q. Telefon FPS o'lchovi kutilmaydi.
 
@@ -19,7 +29,7 @@ Egasining qarori (2027-01-01): hozircha faqat veb, telefon uchun alohida versiya
 O'yin boshlanishidan oldingi ekran (2027-01-01 da so'ralgan, Phase 3 ga mos keladi):
 
 - Sozlamalar: o'yinga kirishdan oldin o'zgartirsa bo'ladi.
-- Akkauntga kirish. Phase 3 da mehmon akkaunt va uni yo'qotishsiz haqiqiy akkauntga aylantirish bor.
+- Akkauntga kirish: hozircha Google akkaunt yoki elektron pochta orqali. Phase 3 da mehmon akkaunt va uni yo'qotishsiz haqiqiy akkauntga aylantirish bor.
 - "Davom ettirish": o'yinchi oxirgi to'xtagan joyidan boshlaydi. Phase 3 matnida bu yozilmagan, rejaga qo'shilishi kerak:
   joy, yo'nalish va mashina serverda saqlanadi.
 

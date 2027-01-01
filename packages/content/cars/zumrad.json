@@ -1,0 +1,86 @@
+{
+  "$schema": "../schema/car.schema.json",
+  "note": "Mini van, rear-wheel drive. Tall, narrow and slow, with a tiny turning circle. It leans before it slides.",
+  "body": {
+    "mass": 1050,
+    "width": 1.48,
+    "height": 1.88,
+    "length": 3.6,
+    "front_overhang": 0.55,
+    "clearance": 0.17,
+    "waist": 0.95,
+    "cabin_length": 3.1,
+    "cabin_behind": 0.1,
+    "centre_height": 0.66,
+    "front_weight": 0.5,
+    "drag_area": 0.95
+  },
+  "wheels": {
+    "base": 2.3,
+    "track": 1.28,
+    "radius": 0.275,
+    "inertia": 0.65
+  },
+  "steering": {
+    "angle": 37,
+    "seconds": 0.45
+  },
+  "suspension": {
+    "frequency": [1.25, 1.4],
+    "damping": 0.4,
+    "travel": 0.09,
+    "roll_bar": 0.05
+  },
+  "engine": {
+    "torque": [
+      [900, 55],
+      [2000, 72],
+      [3200, 80],
+      [4500, 76],
+      [5500, 66],
+      [6000, 56]
+    ],
+    "idle": 900,
+    "limit": 6000,
+    "launch": 2400,
+    "inertia": 0.09,
+    "drag": 22
+  },
+  "gearbox": {
+    "gears": [3.9, 2.2, 1.45, 1.05, 0.86],
+    "reverse": 3.9,
+    "final": 4.6,
+    "front_drive": 0,
+    "efficiency": 0.88,
+    "shift_seconds": 0.34,
+    "shift_up": [2600, 5400],
+    "shift_down": [1500, 3200]
+  },
+  "brakes": {
+    "force": 10200,
+    "front": 0.6,
+    "handbrake": 3600
+  },
+  "tyres": {
+    "grip": 0.86,
+    "best_slip": 0.11,
+    "best_angle": 8,
+    "slide": 0.8,
+    "load_loss": 0.14
+  },
+  "fuel": {
+    "tank": 36,
+    "idle_per_hour": 0.7,
+    "per_kwh": 0.31
+  },
+  "damage": {
+    "harmless": 2.5,
+    "ruinous": 22
+  },
+  "expected": {
+    "zero_to_100": [22, 28],
+    "stop_from_100": [45, 54],
+    "top_speed": [118, 132],
+    "turning_circle": [8.6, 9.8]
+  }
+}

@@ -44,6 +44,7 @@ Manzilga qo'shsa bo'ladiganlar (`/?a=1&b=2` ko'rinishida):
 | `backend=webgl2` | WebGL 2 ni majburan yoqadi |
 | `at=-216,771,5,190,-3` | Shu joydan boshlaydi: sharqqa va shimolga metr, balandlik, yo'nalish (0 shimol, 90 sharq), qiyalik |
 | `scene=floor`, `scene=bench` | Xaritasiz oddiy maydon yoki og'ir sinov sahnasi |
+| `resolution=0.5` | Piksellarning bir qismini chizadi, sekin kompyuter uchun (0.1 dan 1 gacha) |
 | `tour=drive`, `tour=map` | 120 km/soat bilan 1 km yurish yoki butun xaritani aylanish. Natija `window.tourResult` da |
 
 Klient `Ctrl+C` bilan to'xtaydi. Bazalar ishlab turadi, ularni `pnpm dev:stop` to'xtatadi; ma'lumotlar saqlanib qoladi.

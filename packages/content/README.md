@@ -1,2 +1,7 @@
 Cars, missions, shops and exam questions as JSON with JSON Schema. Filled in from Phase 2.
-`surfaces.json` came first: the grip of everything solid on the map.
+
+- `cars/*.json`: what each car is made of. `schema/car.schema.json` explains every number. `expected` holds the
+  ranges that `cargo test` measures the car against.
+- `surfaces.json`: the grip of everything solid on the map, dry, wet and under snow.
+
+`pnpm test` checks the files against their schemas.

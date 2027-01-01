@@ -4,8 +4,11 @@
 //! If a change to the simulation is meant to alter the result, copy the printed hashes
 //! into `determinism.json` and say so in the pull request.
 
+mod common;
+
+use common::{CARS, spec};
 use serde::Deserialize;
-use sim::{Input, World};
+use sim::{Controls, Input, Weather, World};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,6 +17,24 @@ struct Script {
     push_every: u32,
     pushes: Vec<[f32; 3]>,
     cases: Vec<Case>,
+    drive: Drive,
+}
+
+/// The three cars among boxes, all with the same driver.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Drive {
+    seed: u32,
+    boxes: u32,
+    controls_every: u32,
+    controls: Vec<[f32; 4]>,
+    cases: Vec<DriveCase>,
+}
+
+#[derive(Deserialize)]
+struct DriveCase {
+    steps: u32,
+    hash: String,
 }
 
 #[derive(Deserialize)]
@@ -78,4 +99,49 @@ fn boxes_keep_moving_until_the_last_step() {
         after.chunks(sim::FLOATS_PER_BODY).all(|b| b[1] > 0.0),
         "a box fell through the floor"
     );
+}
+
+#[test]
+fn cars_match_the_stored_values() {
+    let Drive {
+        seed,
+        boxes,
+        controls_every,
+        controls,
+        cases,
+    } = script().drive;
+    let mut actual = Vec::new();
+    for case in &cases {
+        let mut world = World::new(seed, boxes);
+        world.set_weather(Weather::Wet);
+        let cars: Vec<_> = (0u8..)
+            .zip(CARS)
+            .map(|(i, (name, _))| {
+                let i = f32::from(i);
+                world.add_car(spec(name), [i * 4.0 - 4.0, 0.0, 12.0], i * 0.1)
+            })
+            .collect();
+        for step in 0..case.steps {
+            let index = (step / controls_every) as usize % controls.len();
+            let [steer, throttle, brake, handbrake] = controls[index];
+            for &car in &cars {
+                let assist = car != 1; // one of them drives without help
+                world.set_controls(
+                    car,
+                    Controls {
+                        steer,
+                        throttle,
+                        brake,
+                        handbrake,
+                        abs: assist,
+                        stability: assist,
+                    },
+                );
+            }
+            world.step(Input::default());
+        }
+        actual.push(format!("{:016x}", world.state_hash()));
+    }
+    let expected: Vec<_> = cases.iter().map(|c| c.hash.clone()).collect();
+    assert_eq!(actual, expected);
 }

@@ -1,6 +1,7 @@
 //! Reads `collision.bin`, the solid shape of one map tile. `tools/mapgen/mapgen/collision.py`
 //! writes it and describes every field. The game server reads the same files.
 
+use crate::surface::Surface;
 use rapier3d::geometry::Array2;
 use rapier3d::prelude::*;
 use std::collections::BTreeMap;
@@ -74,13 +75,13 @@ pub(crate) struct Parts {
     origin: Vector,
     ground: Option<Collider>,
     corners: Vec<Vector>,
-    meshes: Vec<(f32, Vec<[u32; 3]>)>,
+    meshes: Vec<(u8, f32, Vec<[u32; 3]>)>,
     posts: Vec<i16>,
 }
 
-/// Checks a file and sorts its triangles. `frictions` holds one number for each surface in the
+/// Checks a file and sorts its triangles. `surfaces` holds one entry for each surface in the
 /// order of the map's manifest, and one more for the open ground.
-pub(crate) fn parts(file: &[u8], origin: Vector, frictions: &[f32]) -> Result<Parts, TileError> {
+pub(crate) fn parts(file: &[u8], origin: Vector, known: &[Surface]) -> Result<Parts, TileError> {
     let mut reader = Reader(file);
     let header = reader.take(1, HEADER)?;
     if &header[..4] != b"TCO1" {
@@ -122,14 +123,14 @@ pub(crate) fn parts(file: &[u8], origin: Vector, frictions: &[f32]) -> Result<Pa
     if !reader.0.is_empty() {
         return Err(TileError::WrongLength);
     }
-    let Some((&open_ground, frictions)) = frictions.split_last() else {
+    let Some((open_ground, known)) = known.split_last() else {
         return Err(TileError::BadNumber);
     };
     if triangles
         .iter()
         .flatten()
         .any(|&c| c as usize >= corner_count)
-        || surfaces.iter().any(|&s| usize::from(s) >= frictions.len())
+        || surfaces.iter().any(|&s| usize::from(s) >= known.len())
     {
         return Err(TileError::BadNumber);
     }
@@ -145,7 +146,8 @@ pub(crate) fn parts(file: &[u8], origin: Vector, frictions: &[f32]) -> Result<Pa
         HeightFieldFlags::FIX_INTERNAL_EDGES,
     )
     .translation(origin)
-    .friction(open_ground)
+    .friction(open_ground.friction)
+    .user_data(known.len() as u128)
     .build();
     if posts
         .as_chunks::<5>()
@@ -169,7 +171,7 @@ pub(crate) fn parts(file: &[u8], origin: Vector, frictions: &[f32]) -> Result<Pa
         corners,
         meshes: meshes
             .into_iter()
-            .map(|((surface, ..), own)| (frictions[usize::from(surface)], own))
+            .map(|((surface, ..), own)| (surface, known[usize::from(surface)].friction, own))
             .collect(),
         posts,
     })
@@ -178,14 +180,15 @@ pub(crate) fn parts(file: &[u8], origin: Vector, frictions: &[f32]) -> Result<Pa
 impl Parts {
     /// Builds one mesh, or everything else when no mesh is left. Returns `false` when done.
     pub(crate) fn build_next(&mut self, made: &mut Vec<Collider>) -> bool {
-        if let Some((friction, triangles)) = self.meshes.pop() {
+        if let Some((surface, friction, triangles)) = self.meshes.pop() {
             let (corners, triangles) = compact(&self.corners, triangles);
             // Without the first flag a box stumbles over the seams between flat triangles.
             let flags =
                 TriMeshFlags::FIX_INTERNAL_EDGES | TriMeshFlags::DELETE_DEGENERATE_TRIANGLES;
             // It fails only when every triangle was degenerate, and then nothing is missing.
             if let Ok(mesh) = ColliderBuilder::trimesh_with_flags(corners, triangles, flags) {
-                made.push(mesh.translation(self.origin).friction(friction).build());
+                let mesh = mesh.translation(self.origin).friction(friction);
+                made.push(mesh.user_data(u128::from(surface)).build());
             }
             return true;
         }

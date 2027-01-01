@@ -3,17 +3,69 @@ import init, { WasmWorld, type InitInput } from '../pkg/sim_wasm.js';
 /** x, y, z, then the rotation quaternion x, y, z, w. Same as `FLOATS_PER_BODY` in Rust. */
 export const FLOATS_PER_BODY = 7;
 
+/** Same as `FLOATS_PER_CAR` in Rust, where the order is written down. */
+export const FLOATS_PER_CAR = 33;
+/** Where the numbers of a wheel begin, how many it has, and where the rest begins. */
+export const CAR_LAYOUT = {
+  wheels: 7,
+  perWheel: 5,
+  speed: 27,
+  rpm: 28,
+  gear: 29,
+  pedal: 30,
+  fuel: 31,
+  damage: 32,
+} as const;
+
 export type Push = readonly [x: number, y: number, z: number];
 export type Point = readonly [x: number, y: number, z: number];
 
+/** One entry of `packages/content/surfaces.json`. */
+export interface Surface {
+  friction: number;
+  grip: { dry: number; wet: number; snow: number };
+  rolling: number;
+}
+
+/** `steer` goes from -1 (left) to 1 (right), the others from 0 to 1. */
+export interface Controls {
+  steer: number;
+  throttle: number;
+  brake: number;
+  handbrake: number;
+  abs: boolean;
+  stability: boolean;
+}
+
+const WEATHERS = ['dry', 'wet', 'snow'] as const;
+export type Weather = (typeof WEATHERS)[number];
+
+/** Numbers in WASM memory. */
+type Floats = Float32Array<ArrayBuffer>;
+
 const NO_PUSH: Push = [0, 0, 0];
+
+/** Rust asks a parsed car file for single numbers, by paths such as `engine.idle`. */
+function carFile(car: object): { number(path: string): number | undefined } {
+  return {
+    number(path) {
+      let value: unknown = car;
+      for (const key of path.split('.')) {
+        if (typeof value !== 'object' || value === null) return undefined;
+        value = (value as Record<string, unknown>)[key];
+      }
+      return typeof value === 'number' ? value : undefined;
+    },
+  };
+}
 
 /** The Rust simulation running in WASM. Call `dispose` when done: WASM memory is not
  * freed by the garbage collector in time. */
 export class Simulation {
   readonly #memory: WebAssembly.Memory;
   readonly #world: WasmWorld;
-  #view = new Float32Array(0);
+  #bodies: Floats = new Float32Array(0);
+  #cars: Floats = new Float32Array(0);
 
   private constructor(memory: WebAssembly.Memory, world: WasmWorld) {
     this.#memory = memory;
@@ -26,17 +78,22 @@ export class Simulation {
     return new Simulation(memory, new WasmWorld(seed, bodies));
   }
 
-  /** A world whose ground arrives later with `addTile`. `frictions` follows the surfaces in
+  /** A world whose ground arrives later with `addTile`. `surfaces` follows the list in
    * the map's manifest, with one more at the end for the open ground. */
   static async createWithMap(
     seed: number,
     bodies: number,
     tileSize: number,
-    frictions: readonly number[],
+    surfaces: readonly Surface[],
     source?: InitInput,
   ): Promise<Simulation> {
     const { memory } = await init(source === undefined ? undefined : { module_or_path: source });
-    const world = WasmWorld.with_map(seed, bodies, tileSize, Float32Array.from(frictions));
+    const numbers = surfaces.flatMap(({ friction, grip, rolling }) => [
+      friction,
+      ...WEATHERS.map((weather) => grip[weather]),
+      rolling,
+    ]);
+    const world = WasmWorld.with_map(seed, bodies, tileSize, Float32Array.from(numbers));
     return new Simulation(memory, world);
   }
 
@@ -80,17 +137,45 @@ export class Simulation {
    */
   readTransforms(): Float32Array {
     const address = this.#world.read_transforms();
-    const length = this.#world.transforms_len();
-    const { buffer } = this.#memory;
+    return (this.#bodies = this.#window(this.#bodies, address, this.#world.transforms_len()));
+  }
+
+  /** All cars in the order in which they came, `FLOATS_PER_CAR` numbers each. Also a window. */
+  readCars(): Float32Array {
+    const address = this.#world.read_cars();
+    return (this.#cars = this.#window(this.#cars, address, this.#world.cars_len()));
+  }
+
+  #window(old: Floats, address: number, length: number): Floats {
+    const buffer = this.#memory.buffer as ArrayBuffer;
     // Growing WASM memory replaces its buffer, which would leave the old window empty.
-    if (
-      this.#view.buffer !== buffer ||
-      this.#view.byteOffset !== address ||
-      this.#view.length !== length
-    ) {
-      this.#view = new Float32Array(buffer, address, length);
-    }
-    return this.#view;
+    const fits = old.buffer === buffer && old.byteOffset === address && old.length === length;
+    return fits ? old : new Float32Array(buffer, address, length);
+  }
+
+  /** Puts a parked car on the ground. `car` is a file of `packages/content/cars`. With `yaw` 0
+   * it looks north, and a growing `yaw`, in radians, turns it to the left. */
+  addCar(car: object, at: Point, yaw: number): number {
+    return this.#world.add_car(carFile(car), ...at, yaw);
+  }
+
+  /** Changes the numbers of a car while it stands or drives. */
+  setCarSpec(id: number, car: object): void {
+    this.#world.set_car_spec(id, carFile(car));
+  }
+
+  removeCar(id: number): void {
+    this.#world.remove_car(id);
+  }
+
+  /** What the driver does from the next step on. */
+  setControls(id: number, controls: Controls): void {
+    const { steer, throttle, brake, handbrake, abs, stability } = controls;
+    this.#world.set_controls(id, steer, throttle, brake, handbrake, abs, stability);
+  }
+
+  setWeather(weather: Weather): void {
+    this.#world.set_weather(WEATHERS.indexOf(weather));
   }
 
   stateHash(): bigint {

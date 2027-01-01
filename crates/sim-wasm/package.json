@@ -6,5 +6,8 @@
   "exports": "./js/index.ts",
   "scripts": {
     "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@tosh/content": "workspace:*"
   }
 }

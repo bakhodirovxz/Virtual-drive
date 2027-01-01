@@ -1,5 +1,5 @@
 import surfaces from '@tosh/content/surfaces.json';
-import { FLOATS_PER_BODY, Simulation, type Push } from '@tosh/sim-wasm';
+import { FLOATS_PER_BODY, Simulation, type Push, type Surface } from '@tosh/sim-wasm';
 import {
   ACESFilmicToneMapping,
   BoxGeometry,
@@ -134,7 +134,7 @@ export class Engine {
   static async start(options: EngineOptions): Promise<Engine> {
     const manifest = options.request.scene === 'town' ? await loadManifest(MAP_BASE) : null;
     const simulation = manifest
-      ? await Simulation.createWithMap(SEED, TOWN_BOXES, manifest.tile, frictions(manifest))
+      ? await Simulation.createWithMap(SEED, TOWN_BOXES, manifest.tile, groundOf(manifest))
       : await Simulation.create(SEED, FLOOR_BOXES);
     const renderer = new WebGPURenderer({
       canvas: options.canvas,
@@ -480,12 +480,12 @@ export class Engine {
   }
 }
 
-/** One number for each surface of the map, and the open ground last. */
-function frictions(manifest: Manifest): number[] {
-  const known: Record<string, { friction: number }> = surfaces.surfaces;
+/** Every surface of the map, and the open ground last. */
+function groundOf(manifest: Manifest): Surface[] {
+  const known: Record<string, Surface> = surfaces.surfaces;
   return [...manifest.surfaces, 'ground'].map((name) => {
     const surface = known[name];
     if (!surface) throw new Error(`packages/content/surfaces.json has no ${name}`);
-    return surface.friction;
+    return surface;
   });
 }
