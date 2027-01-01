@@ -68,7 +68,7 @@ natijani `bench/results/latest.json` ga yozadi va [bench/baseline.json](bench/ba
 
 ## Xarita quvuri
 
-`tools/mapgen` ochiq xarita ma'lumotidan o'yin xaritasini yasaydi. Python 3.13 kerak. Hozircha yuklaydi, hisobot yozadi va toza ma'lumot yig'adi; 3D modellar keyingi bosqichda.
+`tools/mapgen` ochiq xarita ma'lumotidan o'yin xaritasini yasaydi. Python 3.13 kerak. Hozircha yuklaydi, hisobot yozadi va yo'llarning 3D geometriyasini yig'adi; binolar keyingi bosqichda.
 
 ```bash
 cd tools/mapgen
@@ -76,7 +76,7 @@ python -m venv .venv
 .venv/Scripts/python -m pip install -e ".[dev]"      # Linux va macOS'da .venv/bin/python
 .venv/Scripts/python -m mapgen fetch --area yangiyol   # 174 MB, aloqa uzilsa davom etadi
 .venv/Scripts/python -m mapgen report --area yangiyol  # birinchi marta 2-3 daqiqa, keyin kesh bilan tez
-.venv/Scripts/python -m mapgen build --area yangiyol   # kesh bilan taxminan 25 soniya
+.venv/Scripts/python -m mapgen build --area yangiyol   # kesh bilan taxminan 1 daqiqa 40 soniya
 .venv/Scripts/python -m pytest
 ```
 
@@ -85,9 +85,13 @@ python -m venv .venv
 | Fayl | Ichida |
 | --- | --- |
 | `buildings.parquet` | Binolar: shakl, tur, balandlik va balandlik qayerdan olingani |
-| `terrain.npy` | Yer balandligi, har 5 metrda |
-| `roads.bin` | Yo'l grafi: chorrahalar, polosalar, tezlik, burilish qoidalari. Format: [graph_file.py](tools/mapgen/mapgen/graph_file.py) |
+| `terrain.npy` | Yer balandligi, har 5 metrda. Yo'l ostida biroz pastroq, ko'tarma va kanallar bilan |
+| `roads.bin` | Yo'l grafi: chorrahalar, polosalar, kenglik, tezlik, burilish qoidalari. Format: [graph_file.py](tools/mapgen/mapgen/graph_file.py) |
+| `road_mesh.npz` | Yo'l, trotuar, bordyur, chiziq va ko'priklar uchburchaklari, 500 m tile bo'yicha tartiblangan |
 | `manifest.json` | Hajm va xeshlar. Bir xil ma'lumotdan bir xil xesh chiqadi |
+
+`build` oxirida o'zini tekshiradi va quyidagilardan biri buzilsa xato bilan to'xtaydi: yo'llar OSM'dan 1 m dan ko'p
+siljimagan, yer yo'ldan chiqib qolmagan, ko'prik ostida poyezd va mashina uchun joy bor.
 
 Taxmin qoidalari: [rules/buildings.json](tools/mapgen/rules/buildings.json) va [rules/roads.json](tools/mapgen/rules/roads.json).
 

@@ -15,10 +15,13 @@ from mapgen.osm import OsmData, Way
 from mapgen.roads import DRIVABLE, is_drivable, road_class
 from mapgen.terrain import Terrain
 
-RULES = json.loads(
+ROAD_RULES = json.loads(
     (Path(__file__).resolve().parents[1] / "rules" / "roads.json").read_text(encoding="utf-8")
-)["classes"]
+)
+RULES = ROAD_RULES["classes"]
 MAX_LANES = 8
+NARROWEST = 3.5  # metres between kerbs
+WALL_GAP = 0.3  # metres between a road and a building
 SURFACES = ("unknown", "asphalt", "concrete", "paving", "gravel", "dirt")
 SURFACE_GROUPS = {
     "asphalt": "asphalt",
@@ -82,6 +85,20 @@ class Edge:
     surface: str
     flags: EdgeFlag
     name: str
+    free: float = float("inf")  # metres from the middle to the nearest building
+
+    @property
+    def half_width(self) -> float:
+        """From the middle of the road to its kerb, in metres."""
+        rule = RULES[self.road_class]
+        usual = (self.forward + self.backward) * rule["lane_width"] / 2 + rule["shoulder"]
+        return usual if rule["marked"] else min(usual, max(self.free, NARROWEST / 2))
+
+    @property
+    def side(self) -> tuple[str, float]:
+        """What runs along the road, sidewalk or verge, and how wide it is."""
+        rule = RULES[self.road_class]["side"]
+        return rule["kind"], rule["width"]
 
 
 @dataclass
@@ -245,6 +262,21 @@ def _count(text: str) -> int | None:
 def parse_speed(text: str) -> int | None:
     match = re.fullmatch(r"(\d{1,3})( km/h)?", text.strip())
     return int(match[1]) if match and 5 <= int(match[1]) <= 130 else None
+
+
+def fit_between_buildings(graph: Graph, buildings: list[shapely.Polygon]) -> None:
+    """Small streets are as wide as the buildings beside them allow. OSM has no widths here.
+
+    A building that reaches the middle of the road is an error in its outline, not a limit.
+    """
+    if not buildings:
+        return
+    tree = shapely.STRtree(buildings)
+    for edge in graph.edges:
+        line = shapely.LineString(edge.points[:, :2])
+        near = tree.query(line, predicate="dwithin", distance=10)
+        away = shapely.distance(tree.geometries[near], line)
+        edge.free = round(float(away[away > 1].min(initial=np.inf)) - WALL_GAP, 2)
 
 
 def _mark_loose(graph: Graph) -> None:

@@ -4,7 +4,7 @@ import shapely
 
 from mapgen.area import TILE, load_area
 from mapgen.osm import Way
-from mapgen.terrain import REACH, STEP, Terrain, _carve, distance_to, flatten_bumps
+from mapgen.terrain import REACH, STEP, Terrain, distance_to, flatten_bumps, water_depth
 
 
 def grid(size: int = 200) -> tuple[np.ndarray, np.ndarray]:
@@ -44,7 +44,7 @@ def test_distance_equals_the_slow_exact_one():
     assert (fast < REACH).any() and (fast == REACH).any()
 
 
-def test_canal_is_dug_but_not_under_the_road():
+def test_canal_is_dug_but_not_a_pipe():
     area = load_area("yangiyol")
 
     def line(tags: dict, x: float, y: float, to_x: float, to_y: float) -> Way:
@@ -56,12 +56,10 @@ def test_canal_is_dug_but_not_under_the_road():
     pipe = line({"waterway": "canal", "tunnel": "yes"}, -200, 100, 200, 100)
     x, y = shapely.get_coordinates(area.to_local(canal.geometry)).mean(axis=0)
     west, south = np.floor([x - 250, y - 250])
-    near_road = np.full((101, 101), float(REACH))
-    near_road[:, 70:73] = 0
-    ground = _carve(area, np.zeros((101, 101)), [canal, pipe], near_road, west, south)
-    assert ground[50, 30] == pytest.approx(-1.8, abs=0.01)
-    assert ground[50, 71] == 0
-    assert ground[70, 30] == 0
+    flat = Terrain(west, south, 0, np.zeros((101, 101)))
+    dug = water_depth(area, flat, [canal, pipe])
+    assert dug[50, 30] == pytest.approx(1.8, abs=0.01)
+    assert dug[70, 30] == 0
 
 
 def test_tiles_start_on_whole_grid_points():

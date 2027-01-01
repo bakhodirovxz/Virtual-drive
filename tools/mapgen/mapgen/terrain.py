@@ -49,21 +49,20 @@ class Terrain:
         return ndimage.map_coordinates(self.heights, [rows, columns], order=1, mode="nearest")
 
 
-def build(area: Area, elevation: Path, roads: list[Way], lines: list[Way]) -> Terrain:
+def build(area: Area, elevation: Path, roads: list[Way]) -> Terrain:
+    """Bare ground, smooth along roads. Canals and embankments come with the road profile."""
     west, south, east, north = area.local_bounds
     west, south, east, north = west - EDGE, south - EDGE, east + EDGE, north + EDGE
     surface = _read(area, elevation, (west, south, east, north))
     ground = flatten_bumps(surface)
-
     lanes = [area.to_local(w.geometry) for w in roads if is_drivable(w)]
-    near_road = distance_to(lanes, ground.shape, west, south)
-    ground = smooth_along_roads(ground, near_road)
-    ground = _carve(area, ground, lines, near_road, west, south)
+    ground = smooth_along_roads(ground, distance_to(lanes, ground.shape, west, south))
 
     cut = EDGE // STEP
     ground = ground[cut:-cut, cut:-cut]
-    base = float(np.floor(ground.min()))
-    return Terrain(west + EDGE, south + EDGE, base, np.round(ground - base, 2).astype(np.float32))
+    # Whole metres, and low enough that the deepest canal stays above zero.
+    base = float(np.floor(ground.min() - max(depth for _, depth in WATER.values())))
+    return Terrain(west + EDGE, south + EDGE, base, ground - base)
 
 
 def _read(area: Area, path: Path, bounds: tuple[float, ...]) -> np.ndarray:
@@ -101,15 +100,9 @@ def smooth_along_roads(ground: np.ndarray, near_road: np.ndarray) -> np.ndarray:
     return ground + (smoother - ground) * weight
 
 
-def _carve(
-    area: Area,
-    ground: np.ndarray,
-    lines: list[Way],
-    near_road: np.ndarray,
-    west: float,
-    south: float,
-) -> np.ndarray:
-    dug = np.zeros_like(ground)
+def water_depth(area: Area, terrain: Terrain, lines: list[Way]) -> np.ndarray:
+    """How deep canals and rivers are dug at every grid point."""
+    dug = np.zeros_like(terrain.heights)
     for kind, (width, depth) in WATER.items():
         shapes = [
             area.to_local(w.geometry)
@@ -118,9 +111,9 @@ def _carve(
         ]
         if not shapes:
             continue
-        distance = distance_to(shapes, ground.shape, west, south)
+        distance = distance_to(shapes, dug.shape, terrain.west, terrain.south)
         dug = np.maximum(dug, depth * np.clip(1 - (distance - width / 2) / BANK, 0, 1))
-    return ground - np.where(near_road < ROAD_KEEP_OUT, 0, dug)
+    return dug
 
 
 def distance_to(

@@ -39,7 +39,7 @@ EDGE = np.dtype(
         ("backward", "u1"),
         ("speed", "u1"),
         ("flags", "u1"),
-        ("zero", "<u2"),
+        ("width", "<u2"),  # between the kerbs, in centimetres
     ]
 )
 TURN = np.dtype([("kind", "<u4"), ("before", "<u4"), ("node", "<u4"), ("after", "<u4")])
@@ -73,6 +73,7 @@ def to_bytes(graph: Graph) -> bytes:
         row["surface"] = SURFACES.index(edge.surface)
         row["forward"], row["backward"] = edge.forward, edge.backward
         row["speed"], row["flags"] = edge.speed, int(edge.flags)
+        row["width"] = round(edge.half_width * 200)
         first += len(edge.points)
     points = _points(np.concatenate([e.points for e in graph.edges] or [np.zeros((0, 3))]))
     turns = np.array(graph.turns, TURN)
