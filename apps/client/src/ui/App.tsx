@@ -1,6 +1,6 @@
 import { LOCALES, isLocale, translator, type MessageKey } from '@tosh/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { backendAfterLoss, requestedBackend } from '../engine/backend';
+import { backendAfterLoss, requestedBackend, requestedBench } from '../engine/backend';
 import { Engine, type Stats } from '../engine/engine';
 import { StatsPanel } from './StatsPanel';
 import { initialLocale, saveLocale } from './locale';
@@ -30,6 +30,7 @@ export function App() {
     Engine.start({
       canvas,
       backend,
+      ...requestedBench(location.search),
       onStats: setStats,
       onLost: (lost) => {
         const next = backendAfterLoss(lost);

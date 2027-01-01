@@ -11,5 +11,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 test-results/
+bench/results/
 playwright-report/
 .claude/settings.local.json

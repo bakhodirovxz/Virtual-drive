@@ -39,4 +39,5 @@ jobs:
       - run: pnpm test
       - run: pnpm i18n:check
       - run: pnpm test:e2e
+      - run: pnpm size
       - run: docker compose --env-file .env.example -f infra/docker-compose.yml config --quiet

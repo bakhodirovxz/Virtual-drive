@@ -167,3 +167,16 @@ for (const [width, height] of [
     });
   }
 }
+
+test('the bench scene holds its full load and reports a result', async ({ page }, info) => {
+  const errors = watchErrors(page);
+  await page.goto('/?scene=bench&measure=1&backend=webgl2');
+  await page.waitForFunction(() => 'benchResult' in window);
+  const result = await page.evaluate(
+    () => (window as unknown as { benchResult: { triangles: number } }).benchResult,
+  );
+  // 2,000 buildings of 12 triangles are the least that must be on screen.
+  expect(result.triangles).toBeGreaterThan(24_000);
+  await page.screenshot({ path: info.outputPath('bench.png') });
+  expect(errors).toEqual([]);
+});

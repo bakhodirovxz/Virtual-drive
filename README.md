@@ -52,4 +52,32 @@ pnpm test:e2e   # haqiqiy Google Chrome'da, u o'rnatilgan bo'lishi kerak
 `pnpm build:wasm` Rust simulyatsiyasini brauzer uchun yig'adi. Rust kodi o'zgarsa, `pnpm test` dan oldin uni qayta bajaring.
 Native va WASM natijalari bitta fayl bilan solishtiriladi: [determinism.json](crates/sim/tests/determinism.json).
 
-`pnpm format` kodni formatlaydi. `pnpm bench` Phase 0 ning M4 bosqichida qo'shiladi.
+`pnpm format` kodni formatlaydi.
+
+## Unumdorlik
+
+`pnpm bench` og'ir sahnani (2000 bino, 200 daraxt, soyali quyosh, 100 quti) ikki o'lcham va ikki backend'da o'lchaydi,
+natijani `bench/results/latest.json` ga yozadi va [bench/baseline.json](bench/baseline.json) bilan solishtiradi.
+
+- Taxminan bir daqiqa ishlaydi. Shu paytda kompyuterda boshqa og'ir ish qilmang.
+- Vaqtlar faqat baza olingan kompyuterda solishtiriladi. Boshqasida faqat chizish buyruqlari, uchburchaklar va teksturalar tekshiriladi.
+- Ataylab qilingan o'zgarishdan keyin bazani `pnpm bench:update` yangilaydi. Sababini pull request'da yozing.
+- Kichik ekran o'lchami telefon tezligini ko'rsatmaydi, telefonni alohida o'lchash kerak.
+
+`pnpm size` yig'ilgan klient hajmini [bench/size-limits.json](bench/size-limits.json) bilan solishtiradi (`pnpm build` dan keyin).
+
+## Haqiqiy telefonda ochish
+
+WebGPU faqat HTTPS orqali ishlaydi, shuning uchun sertifikatni server o'zi yaratadi.
+
+1. Telefon va kompyuterni bitta Wi-Fi'ga ulang.
+2. `pnpm phone` ni ishga tushiring. Windows Firewall so'rasa, faqat "Private networks" ga ruxsat bering.
+3. Terminaldagi `Network` manzillaridan Wi-Fi yozilganini telefonda oching, oxiriga `/?scene=bench` qo'shing.
+   Masalan: `https://192.168.1.50:4173/?scene=bench`.
+4. Brauzer sertifikat haqida ogohlantiradi, chunki uni hech kim tasdiqlamagan. Bu sizning kompyuteringiz, davom eting:
+   - Android Chrome: **Advanced**, keyin **Proceed**.
+   - iPhone Safari: **Show Details**, keyin **visit this website**.
+5. 30 soniya kuting, chap yuqoridagi FPS, kadr vaqti va grafika turini yozib oling.
+6. WebGL 2 uchun `/?scene=bench&backend=webgl2` bilan takrorlang.
+
+Natijalar [docs/phone-fps.md](docs/phone-fps.md) ga yoziladi. Ish tugagach serverni `Ctrl+C` bilan to'xtating.
