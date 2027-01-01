@@ -137,7 +137,8 @@
       "twin": false
     },
     "badge": "gem",
-    "emblem": [0.76, 0.84]
+    "emblem": [0.76, 0.84],
+    "plate": "10 H 836 EA"
   },
   "expected": {
     "zero_to_100": [22, 28],

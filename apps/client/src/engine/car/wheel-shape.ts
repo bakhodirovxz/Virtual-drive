@@ -1,9 +1,9 @@
 import { drawNet, mix, Shape, type Look, type Point } from './shape';
 
 const TYRE: Look = { colour: [0.012, 0.012, 0.013] };
-const ALLOY: Look = { colour: [0.5, 0.51, 0.53] };
+const ALLOY: Look = { colour: [0.5, 0.51, 0.53], shine: 0.22 };
 const SHADE: Look = { colour: [0.035, 0.036, 0.038] };
-const STEEL: Look = { colour: [0.2, 0.2, 0.21] };
+const STEEL: Look = { colour: [0.2, 0.2, 0.21], shine: 0.25 };
 const HALF = 0.088; // metres, half the width of a tyre
 
 /** A tyre on an alloy rim with open spokes, and the brake disc behind them. */
@@ -13,7 +13,7 @@ export function shapeWheel(
   fine: boolean,
 ): Shape {
   const wheel = new Shape();
-  const corners = fine ? 36 : 12;
+  const corners = fine ? 26 : 12;
   // From the back of the tyre over its tread to the front, and into the rim. x and share of the
   // radius, and what the piece up to the next point is made of.
   const full: [x: number, share: number, look: Look][] = [
@@ -58,6 +58,11 @@ export function shapeWheel(
     const middle = (i / rim.spokes) * 2 * Math.PI;
     const arms = rim.twin ? [-1, 1] : [0];
     for (const arm of arms) spoke(middle, arm * 0.065, arm * 0.13, rim.twin ? 0.032 : 0.07);
+  }
+  for (let i = 0; fine && i < 5; i++) {
+    const angle = ((i + 0.5) / 5) * 2 * Math.PI;
+    const place = [HALF - 0.026, Math.cos(angle) * radius * 0.12, Math.sin(angle) * radius * 0.12];
+    wheel.box(place as [number, number, number], [0.014, 0.014, 0.014], STEEL);
   }
   return wheel;
 

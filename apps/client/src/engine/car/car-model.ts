@@ -6,6 +6,7 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
+  PlaneGeometry,
   Quaternion,
   Vector3,
 } from 'three/webgpu';
@@ -26,6 +27,7 @@ function geometryOf(shape: Shape): BufferGeometry {
   add('normal', shape.normals, 3);
   add('color', shape.colours, 3);
   add('glow', shape.glows, 1);
+  add('shine', shape.shines, 1);
   geometry.setIndex(shape.indices);
   return geometry;
 }
@@ -33,7 +35,7 @@ function geometryOf(shape: Shape): BufferGeometry {
 /** One car in the scene. It knows nothing about driving and only follows the numbers. */
 export class CarModel {
   readonly group = new Group();
-  readonly #materials = new CarMaterials();
+  readonly #materials: CarMaterials;
   readonly #wheels: InstancedMesh;
 
   /** `fine` has more triangles, and shadows. */
@@ -41,8 +43,8 @@ export class CarModel {
     private readonly file: CarFile,
     fine: boolean,
   ) {
-    const { paint, parts, glass, wheel } = shapeCar(file, fine);
-    const materials = this.#materials;
+    const { paint, parts, glass, plates, wheel } = shapeCar(file, fine);
+    const materials = (this.#materials = new CarMaterials(file.look.plate, fine));
     this.#wheels = new InstancedMesh(geometryOf(wheel), materials.parts, 4);
     // The body around them decides whether they are in view.
     this.#wheels.frustumCulled = false;
@@ -52,6 +54,12 @@ export class CarModel {
       new Mesh(geometryOf(glass), materials.glass),
       this.#wheels,
     );
+    for (const [i, place] of plates.entries()) {
+      const plate = new Mesh(new PlaneGeometry(0.52, 0.108), materials.plates);
+      plate.position.set(...place);
+      if (i === 0) plate.rotation.y = Math.PI;
+      this.group.add(plate);
+    }
     this.group.traverse((object) => {
       object.castShadow = object.receiveShadow = fine;
     });

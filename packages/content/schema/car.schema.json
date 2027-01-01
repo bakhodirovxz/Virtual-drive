@@ -461,7 +461,8 @@
         "intake",
         "rim",
         "badge",
-        "emblem"
+        "emblem",
+        "plate"
       ],
       "properties": {
         "colours": {
@@ -763,6 +764,11 @@
             "maximum": 3
           },
           "description": "m above the road of the badge, front and rear"
+        },
+        "plate": {
+          "type": "string",
+          "pattern": "^[0-9]{2} [A-Z0-9 ]{4,10}$",
+          "description": "Invented number plate: the region, then the number"
         }
       },
       "description": "Original shape. Only the picture, the physics does not read it."
