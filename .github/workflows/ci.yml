@@ -41,3 +41,20 @@ jobs:
       - run: pnpm test:e2e
       - run: pnpm size
       - run: docker compose --env-file .env.example -f infra/docker-compose.yml config --quiet
+  mapgen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tools/mapgen
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: tools/mapgen/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: ruff format --check .
+      - run: ruff check .
+      - run: pytest
