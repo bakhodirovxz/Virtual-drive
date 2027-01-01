@@ -1,0 +1,119 @@
+{
+  "needs_review": "The owner knows the town: check colours, and which style a kind of building gets.",
+  "styles": {
+    "panel": {
+      "floor": 3,
+      "bay": 3.2,
+      "ground": "entrance_panel",
+      "body": "window_panel",
+      "side": "blank_panel",
+      "roof": "flat",
+      "roof_layer": "bitumen",
+      "tints": ["#d9d6cc", "#cfd4d6", "#e0d5bd"]
+    },
+    "brick": {
+      "floor": 3,
+      "bay": 3,
+      "ground": "entrance_brick",
+      "body": "window_brick",
+      "side": "blank_brick",
+      "roof": "flat",
+      "roof_layer": "bitumen",
+      "tints": ["#c9b08a", "#b98d6c", "#d4c19c"]
+    },
+    "newbuild": {
+      "floor": 3,
+      "bay": 3,
+      "ground": "shopfront",
+      "body": "window_new",
+      "side": "blank_plaster",
+      "roof": "flat",
+      "roof_layer": "bitumen",
+      "tints": ["#efe6d2", "#e6d3b1", "#dcdcd8", "#d9b99a"]
+    },
+    "courtyard": {
+      "floor": 3.3,
+      "bay": 3.4,
+      "ground": "window_house",
+      "body": "window_house",
+      "side": "blank_plaster",
+      "roof": "pitched",
+      "roof_layer": "slate",
+      "tints": ["#f1ead9", "#e8dcc0", "#dfe6e4", "#e9d2b4", "#ece8e0"]
+    },
+    "shed": {
+      "floor": 2.6,
+      "bay": 3,
+      "ground": "blank_plaster",
+      "body": "blank_plaster",
+      "side": "blank_plaster",
+      "roof": "flat",
+      "roof_layer": "metal",
+      "tints": ["#d8d0bf", "#c2b8a4", "#cfcac0"]
+    },
+    "bazaar": {
+      "floor": 3.6,
+      "bay": 3,
+      "ground": "shutter",
+      "body": "blank_plaster",
+      "side": "blank_plaster",
+      "roof": "flat",
+      "roof_layer": "metal",
+      "tints": ["#e9e2d0", "#d6e0e6"]
+    },
+    "shop": {
+      "floor": 4,
+      "bay": 3.5,
+      "ground": "shopfront",
+      "body": "window_new",
+      "side": "blank_plaster",
+      "roof": "flat",
+      "roof_layer": "bitumen",
+      "tints": ["#eee6d6", "#e2c9a6", "#d5dde0", "#e8d9d0"]
+    },
+    "school": {
+      "floor": 3.3,
+      "bay": 3,
+      "ground": "window_school",
+      "body": "window_school",
+      "side": "blank_plaster",
+      "roof": "pitched",
+      "roof_layer": "metal",
+      "tints": ["#ecd9ac", "#f0e6cf", "#d8e2e6"]
+    },
+    "factory": {
+      "floor": 7,
+      "bay": 6,
+      "ground": "window_factory",
+      "body": "window_factory",
+      "side": "blank_brick",
+      "roof": "flat",
+      "roof_layer": "metal",
+      "tints": ["#c9c2b4", "#bca68c", "#cdd0cf"]
+    }
+  },
+  "by_kind": {
+    "house": ["courtyard"],
+    "shed": ["shed"],
+    "commercial": ["shop"],
+    "market": ["bazaar"],
+    "school": ["school"],
+    "public": ["school"],
+    "industrial": ["factory"]
+  },
+  "apartments_by_levels": [
+    { "below": 6, "styles": ["brick", "brick", "panel"] },
+    { "below": 9, "styles": ["newbuild"] },
+    { "styles": ["panel"] }
+  ],
+  "roof_tints": ["#8d8f8c", "#9a8f83", "#8a6f5f", "#7f8f86", "#a4a39c"],
+  "yard_wall": {
+    "height": 2.1,
+    "gate_width": 3,
+    "from_road": 0.4,
+    "house_within": 22,
+    "longest_gap": 24,
+    "tints": ["#e6dcc6", "#d3c3a5", "#dcd8cf", "#c9a98a"],
+    "gate_tints": ["#3f6b57", "#5a4634", "#3d5a78", "#6c6f70"]
+  }
+}

@@ -71,6 +71,15 @@ Meshopt va KTX2 uchun alohida dasturlar kerak bo'ladi, ular M5 da tanlanadi.
 - Temir yo'l relslari hali chizilmaydi, faqat ko'prik balandligiga ta'sir qiladi.
 - M4 uchun qolgani: 552 bino konturi yo'lga 2 m² dan ko'p kirib turibdi, ular kesiladi yoki tashlanadi.
 
+## M4 da qabul qilingan qarorlar
+
+- Bino turi avval OSM belgisidan, keyin u yerdagi do'kon, maktab, bozor yoki sanoat hududidan, oxirida maydonidan olinadi.
+- Teksturalar va modellarni kod chizadi. Begona asset ishlatilmagan, yozuv va logotip yo'q.
+- Har bir tekstura bitta qavat va bitta deraza kengligida takrorlanadi (texture array), shuning uchun devor kam uchburchak oladi.
+- OSM'da hovli devori deyarli yo'q (9 ta). Mahalla ko'chalarida uylar oldiga devor va darvoza taxminan qo'yiladi.
+- Eng zich tile LOD'siz 107 828 uchburchak. Telefon byudjeti ko'rinishda 400 ming, demak M5 dagi LOD shart.
+- Yer hozircha bir xil yashil. Hovli, dala va maydon rangi M5 da yer materiali bilan qo'shiladi.
+
 ## Egasidan kerak
 
 1. Taniqli 10 joy nomi (M4 gacha).
