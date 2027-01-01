@@ -1,0 +1,86 @@
+{
+  "$schema": "../schema/car.schema.json",
+  "note": "Sedan, rear-wheel drive. Heavy and soft, calm on a long road, and its tail steps out on a wet one.",
+  "body": {
+    "mass": 1320,
+    "width": 1.75,
+    "height": 1.45,
+    "length": 4.55,
+    "front_overhang": 0.85,
+    "clearance": 0.15,
+    "waist": 0.92,
+    "cabin_length": 2.5,
+    "cabin_behind": 0.3,
+    "centre_height": 0.54,
+    "front_weight": 0.53,
+    "drag_area": 0.71
+  },
+  "wheels": {
+    "base": 2.7,
+    "track": 1.5,
+    "radius": 0.31,
+    "inertia": 1.0
+  },
+  "steering": {
+    "angle": 36,
+    "seconds": 0.45
+  },
+  "suspension": {
+    "frequency": [1.25, 1.35],
+    "damping": 0.36,
+    "travel": 0.1,
+    "roll_bar": 0.25
+  },
+  "engine": {
+    "torque": [
+      [900, 110],
+      [2000, 142],
+      [3200, 158],
+      [4400, 160],
+      [5500, 150],
+      [6200, 132]
+    ],
+    "idle": 800,
+    "limit": 6300,
+    "launch": 2200,
+    "inertia": 0.16,
+    "drag": 36
+  },
+  "gearbox": {
+    "gears": [3.6, 2.05, 1.37, 1.0, 0.8],
+    "reverse": 3.5,
+    "final": 3.9,
+    "front_drive": 0,
+    "efficiency": 0.9,
+    "shift_seconds": 0.3,
+    "shift_up": [2300, 5800],
+    "shift_down": [1250, 3000]
+  },
+  "brakes": {
+    "force": 14500,
+    "front": 0.64,
+    "handbrake": 5200
+  },
+  "tyres": {
+    "grip": 1.0,
+    "best_slip": 0.1,
+    "best_angle": 8,
+    "slide": 0.82,
+    "load_loss": 0.12
+  },
+  "fuel": {
+    "tank": 55,
+    "idle_per_hour": 0.8,
+    "per_kwh": 0.28
+  },
+  "damage": {
+    "harmless": 2.5,
+    "ruinous": 22
+  },
+  "expected": {
+    "zero_to_100": [10, 12],
+    "stop_from_100": [40, 46],
+    "top_speed": [180, 198],
+    "turning_circle": [10.4, 11.6]
+  }
+}

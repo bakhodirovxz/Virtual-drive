@@ -3,14 +3,19 @@
 //! The same seed and the same inputs give the same state on every platform. The caller
 //! decides when to call [`World::step`]; each call advances time by exactly [`STEP_SECONDS`].
 
+mod car;
 mod hash;
+mod surface;
 mod tile;
 
+use car::Car;
+pub use car::{CarError, CarSpec, Controls, FLOATS_PER_CAR};
 use hash::StateHasher;
 use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::{Rng, SeedableRng};
 use rapier3d::prelude::*;
 use std::collections::{BTreeMap, VecDeque};
+pub use surface::{Surface, Weather};
 pub use tile::TileError;
 
 pub const STEPS_PER_SECOND: u32 = 60;
@@ -55,23 +60,34 @@ pub type TileId = (i32, i32);
 /// The solid part of the town. Tiles come and go as the players move.
 struct Map {
     tile_size: f32,
-    frictions: Vec<f32>,
     tiles: BTreeMap<TileId, Vec<ColliderHandle>>,
     queue: VecDeque<(TileId, tile::Parts, Vec<Collider>)>,
 }
 
 impl Map {
+    fn has_ground(&self, at: Vector) -> bool {
+        self.tiles.contains_key(&self.tile_at(at.x, at.z))
+    }
+
     fn tile_at(&self, x: f32, z: f32) -> TileId {
         let number = |metres: f32| (metres / self.tile_size).floor() as i32;
         (number(x), number(-z)) // Z points south
     }
 }
 
-/// Placeholder scene: boxes falling on an endless floor, or on the tiles of a town.
+/// Number of a car in its world. It is not used again after the car has left.
+pub type CarId = u32;
+
+/// Cars and boxes on an endless floor, or on the tiles of a town.
 pub struct World {
     physics: PhysicsWorld,
     map: Option<Map>,
+    /// Tiles name their surfaces by their place in this list. The open ground comes last.
+    surfaces: Vec<Surface>,
+    weather: Weather,
     boxes: Vec<RigidBodyHandle>,
+    cars: BTreeMap<CarId, Car>,
+    next_car: CarId,
     rng: ChaCha8Rng,
     tick: u32,
 }
@@ -79,22 +95,21 @@ pub struct World {
 impl World {
     /// Creates a flat world with `bodies` boxes, at most [`MAX_BODIES`].
     pub fn new(seed: u32, bodies: u32) -> Self {
-        Self::build(seed, bodies, None)
+        Self::build(seed, bodies, None, vec![Surface::ROAD])
     }
 
-    /// Creates a world whose ground arrives later, tile by tile. `frictions` follows the
-    /// surfaces in the map's manifest, with one more at the end for the open ground.
-    pub fn with_map(seed: u32, bodies: u32, tile_size: f32, frictions: Vec<f32>) -> Self {
+    /// Creates a world whose ground arrives later, tile by tile. `surfaces` follows the
+    /// list in the map's manifest, with one more at the end for the open ground.
+    pub fn with_map(seed: u32, bodies: u32, tile_size: f32, surfaces: Vec<Surface>) -> Self {
         let map = Map {
             tile_size,
-            frictions,
             tiles: BTreeMap::new(),
             queue: VecDeque::new(),
         };
-        Self::build(seed, bodies, Some(map))
+        Self::build(seed, bodies, Some(map), surfaces)
     }
 
-    fn build(seed: u32, bodies: u32, map: Option<Map>) -> Self {
+    fn build(seed: u32, bodies: u32, map: Option<Map>, surfaces: Vec<Surface>) -> Self {
         let mut rng = ChaCha8Rng::seed_from_u64(u64::from(seed));
         let mut physics = PhysicsWorld::new();
         physics.integration_parameters.dt = STEP_SECONDS;
@@ -126,7 +141,11 @@ impl World {
         Self {
             physics,
             map,
+            surfaces,
+            weather: Weather::Dry,
             boxes,
+            cars: BTreeMap::new(),
+            next_car: 0,
             rng,
             tick: 0,
         }
@@ -149,7 +168,7 @@ impl World {
         file: &[u8],
     ) -> Result<(), TileError> {
         if let Some(map) = &mut self.map {
-            let parts = tile::parts(file, Vector::from(origin), &map.frictions)?;
+            let parts = tile::parts(file, Vector::from(origin), &self.surfaces)?;
             map.queue.retain(|(queued, ..)| *queued != id);
             map.queue.push_back((id, parts, Vec::new()));
         }
@@ -230,13 +249,55 @@ impl World {
         }
     }
 
-    /// Boxes over a tile that is not here would fall for ever, so they stand still.
-    fn hold_boxes_without_ground(&mut self) {
+    /// Puts a car on the ground at `at`, with nobody in it. With `yaw` 0 it looks north, and a
+    /// growing `yaw`, in radians, turns it to the left.
+    pub fn add_car(&mut self, spec: CarSpec, at: [f32; 3], yaw: f32) -> CarId {
+        let id = self.next_car;
+        self.next_car += 1;
+        let car = Car::new(&mut self.physics, spec, Vector::from(at), yaw);
+        self.cars.insert(id, car);
+        id
+    }
+
+    pub fn remove_car(&mut self, id: CarId) {
+        if let Some(car) = self.cars.remove(&id) {
+            self.physics.remove_body(car.body);
+        }
+    }
+
+    /// Changes the numbers of a car while it stands or drives. Used for tuning.
+    pub fn set_car_spec(&mut self, id: CarId, spec: CarSpec) {
+        if let Some(car) = self.cars.get_mut(&id) {
+            car.set_spec(&mut self.physics, spec);
+        }
+    }
+
+    /// What the driver does from the next step on, until it is called again.
+    pub fn set_controls(&mut self, id: CarId, controls: Controls) {
+        if let Some(car) = self.cars.get_mut(&id) {
+            car.set_controls(controls);
+        }
+    }
+
+    pub fn set_weather(&mut self, weather: Weather) {
+        self.weather = weather;
+    }
+
+    /// Writes [`FLOATS_PER_CAR`] numbers per car into `out`, in the order of their numbers.
+    pub fn write_cars(&self, out: &mut Vec<f32>) {
+        out.clear();
+        for car in self.cars.values() {
+            car.write(&self.physics, out);
+        }
+    }
+
+    /// What is over a tile that is not here would fall for ever, so it stands still.
+    fn hold_without_ground(&mut self) {
         let Some(map) = &self.map else { return };
-        for &handle in &self.boxes {
+        let cars = self.cars.values().map(|car| car.body);
+        for handle in self.boxes.iter().copied().chain(cars) {
             let body = &mut self.physics.bodies[handle];
-            let at = body.translation();
-            let ready = map.tiles.contains_key(&map.tile_at(at.x, at.z));
+            let ready = map.has_ground(body.translation());
             if body.is_enabled() != ready {
                 body.set_enabled(ready);
             }
@@ -258,8 +319,16 @@ impl World {
                 body.set_linvel(velocity, true);
             }
         }
-        self.hold_boxes_without_ground();
+        self.hold_without_ground();
+        for car in self.cars.values_mut() {
+            if self.physics.bodies[car.body].is_enabled() {
+                car.drive(&mut self.physics, &self.surfaces, self.weather);
+            }
+        }
         self.physics.step();
+        for car in self.cars.values_mut() {
+            car.feel_crash(&self.physics);
+        }
         self.tick = self.tick.wrapping_add(1);
     }
 
@@ -297,6 +366,9 @@ impl World {
             ] {
                 hasher.write(&value.to_bits().to_le_bytes());
             }
+        }
+        for car in self.cars.values() {
+            car.hash(&self.physics, &mut hasher);
         }
         hasher.finish()
     }

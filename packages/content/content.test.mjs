@@ -1,0 +1,37 @@
+import { Ajv2020 } from 'ajv/dist/2020.js';
+import { readdirSync, readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+
+const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+const files = (folder) => readdirSync(new URL(folder, import.meta.url)).map((n) => `${folder}${n}`);
+
+const check = (schema) => {
+  const validate = new Ajv2020({ allErrors: true }).compile(read(schema));
+  return (json) => (validate(json) ? [] : validate.errors);
+};
+
+test('the surfaces match their schema', () => {
+  expect(check('./schema/surfaces.schema.json')(read('./surfaces.json'))).toEqual([]);
+});
+
+const cars = files('./cars/');
+const problems = check('./schema/car.schema.json');
+
+test('there are cars', () => expect(cars.length).toBeGreaterThanOrEqual(3));
+
+test.each(cars)('%s matches its schema', (path) => {
+  const car = read(path);
+  expect(problems(car)).toEqual([]);
+  // What a schema cannot say: some numbers must rise, others must fall.
+  const falling = [...car.gearbox.gears].sort((a, b) => b - a);
+  expect(car.gearbox.gears).toEqual(falling);
+  const rpms = car.engine.torque.map(([rpm]) => rpm);
+  expect(rpms).toEqual([...new Set(rpms)].sort((a, b) => a - b));
+  for (const [low, high] of Object.values(car.expected)) expect(low).toBeLessThan(high);
+});
+
+test('a wrong car is refused', () => {
+  const car = read(cars[0]);
+  expect(problems({ ...car, body: { ...car.body, mass: '960' } })).not.toEqual([]);
+  expect(problems({ ...car, colour: 'red' })).not.toEqual([]);
+});

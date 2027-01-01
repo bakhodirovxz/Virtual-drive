@@ -18,6 +18,9 @@ if (cli.error || cli.stdout.trim() !== `wasm-bindgen ${version}`)
   fail(`Run: cargo install wasm-bindgen-cli --version ${version} --locked`);
 
 const target = 'wasm32-unknown-unknown';
+// Copies fewer small functions into the places that call them: 45 kB less to download, and the
+// physics of 30 cars takes 2 % longer. The server keeps the compiler's usual choice.
+process.env.CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS = '-C llvm-args=-inline-threshold=40';
 for (const [command, ...args] of [
   ['cargo', 'build', '--locked', '--release', '-p', 'sim-wasm', '--target', target],
   [

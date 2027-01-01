@@ -1,0 +1,494 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "body",
+    "wheels",
+    "steering",
+    "suspension",
+    "engine",
+    "gearbox",
+    "brakes",
+    "tyres",
+    "fuel",
+    "damage",
+    "expected"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "body": {
+      "type": "object",
+      "required": [
+        "mass",
+        "width",
+        "height",
+        "length",
+        "front_overhang",
+        "clearance",
+        "waist",
+        "cabin_length",
+        "cabin_behind",
+        "centre_height",
+        "front_weight",
+        "drag_area"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mass": {
+          "type": "number",
+          "minimum": 300,
+          "maximum": 20000,
+          "description": "kg, with the driver"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 3,
+          "description": "m"
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0.8,
+          "maximum": 4,
+          "description": "m"
+        },
+        "length": {
+          "type": "number",
+          "minimum": 2,
+          "maximum": 14,
+          "description": "m"
+        },
+        "front_overhang": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 4,
+          "description": "m from the front wheels to the front bumper"
+        },
+        "clearance": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 0.6,
+          "description": "m between the road and the body"
+        },
+        "waist": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2.5,
+          "description": "m above the road where the windows begin"
+        },
+        "cabin_length": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 13,
+          "description": "m"
+        },
+        "cabin_behind": {
+          "type": "number",
+          "minimum": -5,
+          "maximum": 5,
+          "description": "m from the middle of the wheels back to the middle of the cabin"
+        },
+        "centre_height": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 2,
+          "description": "m from the road to the centre of mass; a high one makes the car lean and tip"
+        },
+        "front_weight": {
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 0.75,
+          "description": "share of the weight on the front wheels"
+        },
+        "drag_area": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10,
+          "description": "drag coefficient times frontal area, in square metres; limits the top speed"
+        }
+      }
+    },
+    "wheels": {
+      "type": "object",
+      "required": ["base", "track", "radius", "inertia"],
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "type": "number",
+          "minimum": 1.5,
+          "maximum": 8,
+          "description": "m between the front and the rear wheels"
+        },
+        "track": {
+          "type": "number",
+          "minimum": 0.9,
+          "maximum": 2.6,
+          "description": "m between the left and the right wheels"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 0.7,
+          "description": "m"
+        },
+        "inertia": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 30,
+          "description": "kg m2 of one wheel"
+        }
+      }
+    },
+    "steering": {
+      "type": "object",
+      "required": ["angle", "seconds"],
+      "additionalProperties": false,
+      "properties": {
+        "angle": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 50,
+          "description": "degrees of the front wheels when turned fully"
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 3,
+          "description": "from the middle to fully turned"
+        }
+      }
+    },
+    "suspension": {
+      "type": "object",
+      "required": ["frequency", "damping", "travel", "roll_bar"],
+      "additionalProperties": false,
+      "properties": {
+        "frequency": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0.8,
+            "maximum": 4
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "bounces per second over the front and the rear wheels; higher is harder"
+        },
+        "damping": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1.5,
+          "description": "1 stops a bounce at once, a small one lets the car rock"
+        },
+        "travel": {
+          "type": "number",
+          "minimum": 0.03,
+          "maximum": 0.4,
+          "description": "m that a wheel can rise"
+        },
+        "roll_bar": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3,
+          "description": "stiffness against leaning, as a share of the springs"
+        }
+      }
+    },
+    "engine": {
+      "type": "object",
+      "required": ["torque", "idle", "limit", "launch", "inertia", "drag"],
+      "additionalProperties": false,
+      "properties": {
+        "torque": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 20000
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "description": "points of rpm and newton metres with the pedal down, rpm rising"
+        },
+        "idle": {
+          "type": "number",
+          "minimum": 300,
+          "maximum": 20000,
+          "description": "rpm"
+        },
+        "limit": {
+          "type": "number",
+          "minimum": 1000,
+          "maximum": 20000,
+          "description": "rpm"
+        },
+        "launch": {
+          "type": "number",
+          "minimum": 300,
+          "maximum": 20000,
+          "description": "rpm at which the clutch grips when starting with the pedal down"
+        },
+        "inertia": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 5,
+          "description": "kg m2"
+        },
+        "drag": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 500,
+          "description": "newton metres that slow the car at the rpm limit without gas"
+        }
+      }
+    },
+    "gearbox": {
+      "type": "object",
+      "required": [
+        "gears",
+        "reverse",
+        "final",
+        "front_drive",
+        "efficiency",
+        "shift_seconds",
+        "shift_up",
+        "shift_down"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "gears": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "number",
+            "minimum": 0.2,
+            "maximum": 20
+          },
+          "description": "ratios from first to last, falling"
+        },
+        "reverse": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 20,
+          "description": "ratio"
+        },
+        "final": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 10,
+          "description": "ratio of the axle"
+        },
+        "front_drive": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "share of the force on the front wheels: 1 front, 0 rear, between them all four"
+        },
+        "efficiency": {
+          "type": "number",
+          "minimum": 0.3,
+          "maximum": 1,
+          "description": "share of the power that reaches the wheels"
+        },
+        "shift_seconds": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 2,
+          "description": "without force while changing"
+        },
+        "shift_up": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 300,
+            "maximum": 20000
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "rpm with the pedal barely and fully down"
+        },
+        "shift_down": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 300,
+            "maximum": 20000
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "rpm with the pedal barely and fully down"
+        }
+      }
+    },
+    "brakes": {
+      "type": "object",
+      "required": ["force", "front", "handbrake"],
+      "additionalProperties": false,
+      "properties": {
+        "force": {
+          "type": "number",
+          "minimum": 1000,
+          "maximum": 300000,
+          "description": "newtons of all four wheels with the pedal fully down"
+        },
+        "front": {
+          "type": "number",
+          "minimum": 0.3,
+          "maximum": 0.9,
+          "description": "share of it on the front wheels"
+        },
+        "handbrake": {
+          "type": "number",
+          "minimum": 500,
+          "maximum": 100000,
+          "description": "newtons, rear wheels only"
+        }
+      }
+    },
+    "tyres": {
+      "type": "object",
+      "required": ["grip", "best_slip", "best_angle", "slide", "load_loss"],
+      "additionalProperties": false,
+      "properties": {
+        "grip": {
+          "type": "number",
+          "minimum": 0.3,
+          "maximum": 2,
+          "description": "largest force as a share of the weight, on dry asphalt"
+        },
+        "best_slip": {
+          "type": "number",
+          "minimum": 0.03,
+          "maximum": 0.4,
+          "description": "slip with the best grip when speeding up or braking"
+        },
+        "best_angle": {
+          "type": "number",
+          "minimum": 2,
+          "maximum": 20,
+          "description": "degrees of slip with the best grip in a bend; smaller feels sharper"
+        },
+        "slide": {
+          "type": "number",
+          "minimum": 0.3,
+          "maximum": 1,
+          "description": "share of the grip left when sliding"
+        },
+        "load_loss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5,
+          "description": "share of the grip lost at double weight"
+        }
+      }
+    },
+    "fuel": {
+      "type": "object",
+      "required": ["tank", "idle_per_hour", "per_kwh"],
+      "additionalProperties": false,
+      "properties": {
+        "tank": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "litres"
+        },
+        "idle_per_hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "litres"
+        },
+        "per_kwh": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3,
+          "description": "litres for one kilowatt hour at the engine"
+        }
+      }
+    },
+    "damage": {
+      "type": "object",
+      "required": ["harmless", "ruinous"],
+      "additionalProperties": false,
+      "properties": {
+        "harmless": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 50,
+          "description": "m/s lost in a crash without any damage"
+        },
+        "ruinous": {
+          "type": "number",
+          "minimum": 1.5,
+          "maximum": 200,
+          "description": "m/s lost in one crash that ruins the car"
+        }
+      }
+    },
+    "expected": {
+      "type": "object",
+      "required": ["zero_to_100", "stop_from_100", "top_speed", "turning_circle"],
+      "additionalProperties": false,
+      "properties": {
+        "zero_to_100": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 120
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "seconds from 0 to 100 km/h"
+        },
+        "stop_from_100": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 200
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "metres from 100 km/h to a stop, with ABS"
+        },
+        "top_speed": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 400
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "km/h"
+        },
+        "turning_circle": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 4,
+            "maximum": 40
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "metres across, measured at the outer front wheel"
+        }
+      },
+      "description": "What the tests measure on flat dry asphalt. They fail outside of these ranges."
+    }
+  }
+}

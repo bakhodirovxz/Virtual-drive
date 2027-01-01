@@ -4,16 +4,53 @@
   "required": ["surfaces"],
   "additionalProperties": false,
   "properties": {
-    "$schema": { "type": "string" },
-    "note": { "type": "string" },
+    "$schema": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
     "surfaces": {
       "type": "object",
       "required": ["ground"],
       "additionalProperties": {
         "type": "object",
-        "required": ["friction"],
+        "required": ["friction", "grip", "rolling"],
         "additionalProperties": false,
-        "properties": { "friction": { "type": "number", "minimum": 0, "maximum": 1.5 } }
+        "properties": {
+          "friction": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1.5
+          },
+          "grip": {
+            "type": "object",
+            "required": ["dry", "wet", "snow"],
+            "additionalProperties": false,
+            "properties": {
+              "dry": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 1.5
+              },
+              "wet": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 1.5
+              },
+              "snow": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 1.5
+              }
+            }
+          },
+          "rolling": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.5
+          }
+        }
       }
     }
   }

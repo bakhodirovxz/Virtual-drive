@@ -15,7 +15,7 @@ fn main() {
         let Ok(file) = std::fs::read(entry.path().join("collision.bin")) else {
             continue;
         };
-        let mut world = World::with_map(1, 0, 500.0, vec![0.5; 10]);
+        let mut world = World::with_map(1, 0, 500.0, vec![sim::Surface::ROAD; 10]);
         let start = Instant::now();
         world
             .queue_tile((0, 0), [0.0; 3], &file)

@@ -1,6 +1,6 @@
 //! Collision tiles: reading them, standing on them, and waiting for them.
 
-use sim::{FLOATS_PER_BODY, Input, TileError, World};
+use sim::{FLOATS_PER_BODY, Input, Surface, TileError, World};
 
 const SIZE: f32 = 500.0;
 const GRID: usize = 11; // 50 m apart
@@ -43,7 +43,11 @@ fn flat() -> Vec<u8> {
 }
 
 fn world(bodies: u32) -> World {
-    World::with_map(1, bodies, SIZE, vec![0.9, 0.3, 0.6])
+    let surfaces = [0.9, 0.3, 0.6].map(|friction| Surface {
+        friction,
+        ..Surface::ROAD
+    });
+    World::with_map(1, bodies, SIZE, surfaces.to_vec())
 }
 
 fn run(world: &mut World, steps: u32) -> Vec<f32> {
