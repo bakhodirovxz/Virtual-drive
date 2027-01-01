@@ -1,0 +1,14 @@
+{
+  "needs_review": "Speed limits and lane counts are assumptions. The owner must check the speeds against the current Uzbek traffic rules before exams use them.",
+  "classes": {
+    "motorway": { "lanes": 4, "speed": 100 },
+    "trunk": { "lanes": 4, "speed": 60 },
+    "primary": { "lanes": 4, "speed": 60 },
+    "secondary": { "lanes": 2, "speed": 60 },
+    "tertiary": { "lanes": 2, "speed": 60 },
+    "unclassified": { "lanes": 2, "speed": 60 },
+    "residential": { "lanes": 2, "speed": 30 },
+    "living_street": { "lanes": 2, "speed": 20 },
+    "service": { "lanes": 2, "speed": 20 }
+  }
+}

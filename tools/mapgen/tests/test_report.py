@@ -28,6 +28,10 @@ def test_reads_buildings_once_and_keeps_courtyards(town):
     assert len(shapely.get_parts(school.geometry)[0].interiors) == 1
 
 
+def test_counts_an_outline_that_does_not_close(town):
+    assert town.broken == 1  # r202
+
+
 def test_skips_what_is_outside_the_window(town):
     assert sorted(p.id for p in town.pois) == ["n40", "r200"]
 

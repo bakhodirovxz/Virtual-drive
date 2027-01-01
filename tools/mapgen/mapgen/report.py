@@ -122,7 +122,9 @@ def summarise(bbox: BBox, osm: OsmData, extra: list[Building], added: np.ndarray
         points=Counter(p.tags["highway"] for p in inside(osm.road_points)),
         bridges=bridges,
         tunnels=tunnels,
-        restrictions=sum(bool(rule & way_ids) for rule in osm.restrictions),
+        restrictions=sum(
+            not way_ids.isdisjoint((*rule.from_ways, *rule.to_ways)) for rule in osm.restrictions
+        ),
         lines_km=lines,
         pois=Counter(kind for poi in inside(osm.pois) for kind in poi_kinds(poi)),
     )

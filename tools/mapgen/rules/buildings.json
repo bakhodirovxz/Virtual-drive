@@ -1,0 +1,52 @@
+{
+  "metres_per_level": 3,
+  "height_by_kind": {
+    "apartments": 13.5,
+    "school": 7.5,
+    "public": 7.5,
+    "commercial": 5,
+    "industrial": 8,
+    "shed": 2.6,
+    "house": 4.2
+  },
+  "kind_by_type": {
+    "apartments": "apartments",
+    "dormitory": "apartments",
+    "residential": "apartments",
+    "school": "school",
+    "kindergarten": "school",
+    "college": "school",
+    "university": "school",
+    "hospital": "public",
+    "public": "public",
+    "government": "public",
+    "civic": "public",
+    "mosque": "public",
+    "train_station": "public",
+    "hotel": "public",
+    "commercial": "commercial",
+    "retail": "commercial",
+    "kiosk": "commercial",
+    "supermarket": "commercial",
+    "office": "commercial",
+    "service": "commercial",
+    "industrial": "industrial",
+    "warehouse": "industrial",
+    "factory": "industrial",
+    "garage": "shed",
+    "garages": "shed",
+    "shed": "shed",
+    "roof": "shed",
+    "hut": "shed",
+    "house": "house",
+    "detached": "house",
+    "semidetached_house": "house",
+    "terrace": "house"
+  },
+  "kind_by_area": [
+    { "below_m2": 25, "kind": "shed" },
+    { "below_m2": 500, "kind": "house" },
+    { "below_m2": 1500, "kind": "commercial" },
+    { "kind": "industrial" }
+  ]
+}

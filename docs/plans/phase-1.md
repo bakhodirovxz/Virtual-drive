@@ -16,20 +16,20 @@ Har biri alohida branch va pull request.
 | M3 | Yo'l, trotuar, bordyur, chorraha va chiziqlar geometriyasi | 20 chorraha OSM bilan 1 m aniqlikda |
 | M4 | Binolar (8 uslub), daraxtlar, ko'cha jihozlari | Skrinshotlar, egasi aytgan 10 joy |
 | M5 | 500 m tile'lar, LOD, collision, siqish, `manifest.json` | Ikki marta yig'ish bir xil xesh beradi |
-| M6 | Klientda oqim bilan yuklash, minixarita, debug ko'rinish, OSM va Overture yozuvi | Xarita bo'ylab uchish, xotira 5% ichida qaytadi, bench |
+| M6 | Klientda oqim bilan yuklash, minixarita, debug ko'rinish, OSM, Overture va Copernicus yozuvlari | Xarita bo'ylab uchish, xotira 5% ichida qaytadi, bench |
 
-## Hudud: siljitishni taklif qilaman
+## Hudud: siljitildi (egasi tanladi, 2027-01-01)
 
 OSM'dan 2027-01-01 da olingan sonlar. Bino sonlari M1 da tuzatilgan: dastlabki so'rov ba'zilarini ikki marta sanagan. Ikkala hududning o'lchami bir xil:
 
 | Hudud (g'arb, janub, sharq, shimol) | OSM binolari | Do'kon va muassasalar |
 | --- | --- | --- |
-| Hozirgi: 69.017, 41.090, 69.077, 41.135 | 3889 | 441 |
-| **Taklif: 69.031, 41.090, 69.091, 41.135** | 7775 | 487 |
+| Dastlabki: 69.017, 41.090, 69.077, 41.135 | 3889 | 441 |
+| **Tanlangan: 69.031, 41.090, 69.091, 41.135** | 7775 | 487 |
 
-Shahar markazi (41.1196, 69.0568) ikkalasida ham bor, lekin hozirgisida u sharqiy chetga yaqin.
+Shahar markazi (41.1196, 69.0568) ikkalasida ham bor, lekin dastlabkisida u sharqiy chetga yaqin.
 Farqning bir qismi OSM'da g'arb tomon kam chizilganidan bo'lishi mumkin. Shuning uchun M1 hisoboti ikkala
-hududni Overture binolari bilan ham sanaydi, yakuniy tanlov shundan keyin.
+hududni Overture binolari bilan ham sanadi, tanlov shundan keyin qilindi.
 
 ## Ma'lumot manbalari
 
@@ -37,11 +37,11 @@ hududni Overture binolari bilan ham sanaydi, yakuniy tanlov shundan keyin.
 | --- | --- | --- |
 | Geofabrik Uzbekistan `.osm.pbf` | Ochiq, 127 MB | ODbL |
 | Overture Maps binolari | Yuklandi, 5 MB, 2026-12-16.0 | ODbL |
-| Copernicus GLO-30, N41 E069 | Ochiq, 41 MB | M1 da tekshiriladi |
+| Copernicus GLO-30, N41 E069 | Ochiq, 41 MB | Bepul, o'yinda ikkita matn ko'rsatilishi shart (`assets-src/LICENSES.md`) |
 
 Yuklangan fayllar repo'ga kirmaydi. Ularning URL, sana va xeshi yoziladi, litsenziyasi `assets-src/LICENSES.md` ga tushadi.
 
-## Hozirdan ma'lum kamchiliklar (hozirgi hudud)
+## Hozirdan ma'lum kamchiliklar (dastlabki hudud)
 
 - 3889 binodan faqat 2 tasida balandlik, 330 tasida qavat soni bor. Qolgan ~91% taxmin qilinadi.
 - 990 ta avtomobil yo'li bo'lagidan 22 tasida polosa soni, 79 tasida tezlik chegarasi bor.

@@ -1,5 +1,7 @@
 """Reads the parts of an OpenStreetMap extract the pipeline needs."""
 
+import hashlib
+import pickle
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -11,6 +13,9 @@ from mapgen.area import BBox
 
 POI_KEYS = ("amenity", "shop", "leisure", "tourism", "office", "healthcare", "craft")
 KEYS = ("building", "highway", "restriction", "railway", "waterway", *POI_KEYS)
+
+
+FAR = 0.05  # degrees, about 5 km: wider than any building, school or market
 
 
 @dataclass(frozen=True)
@@ -25,6 +30,18 @@ class Way(Feature):
     nodes: tuple[int, ...] = ()
 
 
+@dataclass(frozen=True)
+class Restriction:
+    """A turn rule such as no_left_turn. Ways that end at `via` are split there."""
+
+    id: str
+    kind: str
+    from_ways: tuple[int, ...]
+    via_nodes: tuple[int, ...]
+    via_ways: tuple[int, ...]
+    to_ways: tuple[int, ...]
+
+
 @dataclass
 class OsmData:
     timestamp: str = ""
@@ -33,8 +50,28 @@ class OsmData:
     lines: list[Way] = field(default_factory=list)  # railways and waterways
     road_points: list[Feature] = field(default_factory=list)  # signals, crossings, stops
     pois: list[Feature] = field(default_factory=list)
-    restrictions: list[set[int]] = field(default_factory=list)  # way ids of each rule
+    restrictions: list[Restriction] = field(default_factory=list)
     broken: int = 0  # objects whose geometry could not be built
+
+
+def read_cached(path: Path, bbox: BBox, cache: Path) -> OsmData:
+    """`read` goes through the whole country, so its result is kept until an input changes.
+
+    The cache holds pickles written by this function only. Never copy one from elsewhere.
+    """
+    stat = path.stat()
+    code = Path(__file__).read_bytes()
+    key = hashlib.sha256(repr((path.name, stat.st_size, stat.st_mtime_ns, bbox)).encode() + code)
+    target = cache / f"osm-{key.hexdigest()[:16]}.pickle"
+    if target.exists():
+        return pickle.loads(target.read_bytes())
+    print("Reading OpenStreetMap, one or two minutes the first time ...", flush=True)
+    data = read(path, bbox)
+    cache.mkdir(parents=True, exist_ok=True)
+    for old in cache.glob("osm-*.pickle"):
+        old.unlink()
+    target.write_bytes(pickle.dumps(data))
+    return data
 
 
 def read(path: Path, bbox: BBox) -> OsmData:
@@ -49,10 +86,12 @@ def read(path: Path, bbox: BBox) -> OsmData:
     for item in processor:
         if item.is_relation():
             if item.tags.get("type") == "restriction":
-                data.restrictions.append({m.ref for m in item.members if m.type == "w"})
+                data.restrictions.append(_restriction(item))
             continue
         if item.is_way() and item.is_closed() and "highway" not in item.tags:
             continue  # comes again as an area
+        if item.is_area() and _is_far(item, bbox):
+            continue
         try:
             geometry = _geometry(item, wkb)
         except (RuntimeError, osmium.InvalidLocationError):
@@ -64,13 +103,38 @@ def read(path: Path, bbox: BBox) -> OsmData:
     return data
 
 
+def _is_far(area, bbox: BBox) -> bool:
+    """A cheap look at one corner, because building every shape in the country is slow."""
+    ring = next(iter(area.outer_rings()), None)
+    if ring is None:
+        return False  # a broken outline, which is counted when its shape fails
+    corner = next(iter(ring)).location
+    west, south, east, north = bbox
+    return not (west - FAR < corner.lon < east + FAR and south - FAR < corner.lat < north + FAR)
+
+
+def _restriction(item) -> Restriction:
+    def refs(kind: str, role: str) -> tuple[int, ...]:
+        return tuple(m.ref for m in item.members if m.type == kind and m.role == role)
+
+    return Restriction(
+        id=f"r{item.id}",
+        kind=item.tags.get("restriction", ""),
+        from_ways=refs("w", "from"),
+        via_nodes=refs("n", "via"),
+        via_ways=refs("w", "via"),
+        to_ways=refs("w", "to"),
+    )
+
+
 def _geometry(item, wkb: osmium.geom.WKBFactory) -> shapely.Geometry | None:
     if item.is_node():
         return shapely.Point(item.lon, item.lat)
     if item.is_way():
         if len(item.nodes) < 2:
             return None
-        return shapely.from_wkb(bytes.fromhex(wkb.create_linestring(item)))
+        # Keeps one point per node, which the WKB factory does not promise.
+        return shapely.LineString([(n.lon, n.lat) for n in item.nodes])
     return shapely.from_wkb(bytes.fromhex(wkb.create_multipolygon(item)))
 
 
