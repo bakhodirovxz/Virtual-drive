@@ -1,0 +1,34 @@
+{
+  "needs_review": "Sizes are assumptions from looking at pictures of Katak mahalla. No picture is copied: where the data has no house, one is invented.",
+  "streets": {
+    "living_street": { "setback": 0 },
+    "residential": { "setback": 0 }
+  },
+  "width": [15, 20],
+  "depth": 36,
+  "smallest": 130,
+  "gate": 3.6,
+  "beside_gate": [2.8, 4],
+  "shed_below": 14,
+  "front_wing": [6, 7.5],
+  "side_wing": [4.8, 6],
+  "house_depth": [15, 22],
+  "both_wings_from": 16,
+  "both_wings": 0.5,
+  "known_share": 0.35,
+  "thinnest": 2.4,
+  "two_floors": 0.05,
+  "height": [2.9, 3.6],
+  "paved_yard": 7,
+  "smallest_garden": 20,
+  "split_from": 260,
+  "split_size": 15,
+  "styles": ["mahalla", "mahalla_cement", "mahalla_metal"],
+  "greenhouse": {
+    "chance": 0.55,
+    "most": 2,
+    "width": [4.5, 6],
+    "length": [9, 15],
+    "height": 1.5
+  }
+}

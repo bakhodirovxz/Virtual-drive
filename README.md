@@ -119,6 +119,12 @@ Taxmin qoidalari: [rules/buildings.json](tools/mapgen/rules/buildings.json) va [
 [rules/props.json](tools/mapgen/rules/props.json), yer qoplami: [rules/ground.json](tools/mapgen/rules/ground.json), qaysi masofada qaysi tile
 ko'rinishi: [rules/lod.json](tools/mapgen/rules/lod.json).
 
+Uylari bir-biriga ulangan eski mahallalar: [rules/mahalla.json](tools/mapgen/rules/mahalla.json). Qaysi hudud shunday
+ekani hudud sozlamasidagi `mahallas` da yoziladi. Shu faylda `additions` OpenStreetMap'da yo'q narsani qo'shadi,
+`corrections` esa noto'g'ri tegni almashtiradi. Ma'lumotda uyi yo'q hovliga uy **taxminan** qo'yiladi va
+`buildings.parquet` da manbasi `assumption` deb belgilanadi. Google yoki Yandex rasmidan shakl ko'chirilmaydi: aniq shakl
+kerak bo'lsa, uni openstreetmap.org da chizib, `fetch` ni qayta ishga tushirish kerak.
+
 Hisobot: [reports/yangiyol.md](reports/yangiyol.md). Hudud sozlamasi: [tools/mapgen/areas/yangiyol.json](tools/mapgen/areas/yangiyol.json).
 
 ## Haqiqiy telefonda ochish

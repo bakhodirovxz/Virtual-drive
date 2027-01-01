@@ -4,10 +4,11 @@
     "main": { "every": 9, "chance": 0.8, "beyond_side": 1.3 },
     "small": { "every": 13, "chance": 0.5, "beyond_side": -0.35 }
   },
+  "gardens": { "tree_every": 55, "bush_every": 30 },
   "yard_tree_chance": 0.65,
   "yard_bush_chance": 0.5,
   "apartment_trees": { "every": 9, "chance": 0.6, "from_wall": [3.5, 11] },
-  "groves": { "park": 9, "forest": 7, "cemetery": 12, "orchard": 6 },
+  "groves": { "park": 9, "forest": 7, "cemetery": 12, "orchard": 6, "old_orchard": 11 },
   "lamps_every": 35,
   "poles_every": 42,
   "park_bench_every": 900,
@@ -20,6 +21,7 @@
     "forest": ["poplar", "mulberry"],
     "cemetery": ["mulberry"],
     "orchard": ["fruit"],
+    "old_orchard": ["fruit", "fruit", "mulberry"],
     "osm": ["plane", "mulberry"]
   }
 }

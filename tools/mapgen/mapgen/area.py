@@ -1,7 +1,7 @@
 """Area configuration and the coordinates every later step works in."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +33,12 @@ class Area:
     candidates: dict[str, BBox]  # all that the data report compares
     # Where a visit starts: metres east and north of the origin, and degrees from north.
     start: tuple[float, float, float]
+    # Old quarters where houses touch each other, as rings of longitude and latitude.
+    mahallas: tuple = ()
+    # What someone who knows the place adds: tags with a point or a ring.
+    additions: tuple = ()
+    # Better tags for things in OpenStreetMap, by their id.
+    corrections: dict = field(default_factory=dict)
 
     @property
     def search_bbox(self) -> BBox:
