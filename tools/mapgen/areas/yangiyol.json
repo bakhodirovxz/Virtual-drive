@@ -1,0 +1,9 @@
+{
+  "name": "Yangiyoʻl",
+  "osm_url": "https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf",
+  "overture_release": "2026-12-16.0",
+  "candidates": {
+    "Hozirgi": [69.017, 41.09, 69.077, 41.135],
+    "Taklif": [69.031, 41.09, 69.091, 41.135]
+  }
+}

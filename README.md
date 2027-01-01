@@ -66,6 +66,21 @@ natijani `bench/results/latest.json` ga yozadi va [bench/baseline.json](bench/ba
 
 `pnpm size` yig'ilgan klient hajmini [bench/size-limits.json](bench/size-limits.json) bilan solishtiradi (`pnpm build` dan keyin).
 
+## Xarita quvuri
+
+`tools/mapgen` ochiq xarita ma'lumotidan o'yin xaritasini yasaydi. Python 3.13 kerak. Hozircha faqat yuklaydi va hisobot yozadi.
+
+```bash
+cd tools/mapgen
+python -m venv .venv
+.venv/Scripts/python -m pip install -e ".[dev]"      # Linux va macOS'da .venv/bin/python
+.venv/Scripts/python -m mapgen fetch --area yangiyol   # 132 MB, aloqa uzilsa davom etadi
+.venv/Scripts/python -m mapgen report --area yangiyol  # taxminan 2 daqiqa
+.venv/Scripts/python -m pytest
+```
+
+Hisobot: [reports/yangiyol.md](reports/yangiyol.md). Hudud sozlamasi: [tools/mapgen/areas/yangiyol.json](tools/mapgen/areas/yangiyol.json).
+
 ## Haqiqiy telefonda ochish
 
 WebGPU faqat HTTPS orqali ishlaydi, shuning uchun sertifikatni server o'zi yaratadi.

@@ -1,6 +1,6 @@
 # Phase 1 rejasi: Yangiyo'l xaritasi
 
-Holat: **egasining tasdig'i kutilmoqda** (2027-01-01). Kod hali yozilmagan.
+Holat: **tasdiqlangan** (2027-01-01). M1 natijasi: [reports/yangiyol.md](../../reports/yangiyol.md).
 
 Phase 0 dan qolgani: egasi bitta Android va bitta iPhone'da FPS o'lchashi kerak ([phone-fps.md](../phone-fps.md)).
 Bu raqamlar tile'lar qanchalik og'ir bo'lishi mumkinligini belgilaydi, shuning uchun M3 dan oldin kerak.
@@ -20,12 +20,12 @@ Har biri alohida branch va pull request.
 
 ## Hudud: siljitishni taklif qilaman
 
-OSM'dan 2027-01-01 da olingan sonlar. Ikkala hududning o'lchami bir xil:
+OSM'dan 2027-01-01 da olingan sonlar. Bino sonlari M1 da tuzatilgan: dastlabki so'rov ba'zilarini ikki marta sanagan. Ikkala hududning o'lchami bir xil:
 
 | Hudud (g'arb, janub, sharq, shimol) | OSM binolari | Do'kon va muassasalar |
 | --- | --- | --- |
-| Hozirgi: 69.017, 41.090, 69.077, 41.135 | 3979 | 441 |
-| **Taklif: 69.031, 41.090, 69.091, 41.135** | 7870 | 487 |
+| Hozirgi: 69.017, 41.090, 69.077, 41.135 | 3889 | 441 |
+| **Taklif: 69.031, 41.090, 69.091, 41.135** | 7775 | 487 |
 
 Shahar markazi (41.1196, 69.0568) ikkalasida ham bor, lekin hozirgisida u sharqiy chetga yaqin.
 Farqning bir qismi OSM'da g'arb tomon kam chizilganidan bo'lishi mumkin. Shuning uchun M1 hisoboti ikkala
@@ -36,14 +36,14 @@ hududni Overture binolari bilan ham sanaydi, yakuniy tanlov shundan keyin.
 | Manba | Holat | Litsenziya |
 | --- | --- | --- |
 | Geofabrik Uzbekistan `.osm.pbf` | Ochiq, 127 MB | ODbL |
-| Overture Maps binolari | Katalog ochiq, binolar hali yuklanmagan | M1 da tekshiriladi |
+| Overture Maps binolari | Yuklandi, 5 MB, 2026-12-16.0 | ODbL |
 | Copernicus GLO-30, N41 E069 | Ochiq, 41 MB | M1 da tekshiriladi |
 
 Yuklangan fayllar repo'ga kirmaydi. Ularning URL, sana va xeshi yoziladi, litsenziyasi `assets-src/LICENSES.md` ga tushadi.
 
 ## Hozirdan ma'lum kamchiliklar (hozirgi hudud)
 
-- 3979 binodan faqat 2 tasida balandlik, 341 tasida qavat soni bor. Qolgan ~91% taxmin qilinadi.
+- 3889 binodan faqat 2 tasida balandlik, 330 tasida qavat soni bor. Qolgan ~91% taxmin qilinadi.
 - 990 ta avtomobil yo'li bo'lagidan 22 tasida polosa soni, 79 tasida tezlik chegarasi bor.
 
 Demak, tanish ko'rinish uchun bino turi bo'yicha taxmin qoidalari va egasining ko'zi muhim bo'ladi.

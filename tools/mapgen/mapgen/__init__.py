@@ -1,1 +1,1 @@
-"""Offline map pipeline. Filled in by Phase 1."""
+"""Offline map pipeline: open map data to game tiles."""

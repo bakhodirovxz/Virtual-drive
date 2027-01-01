@@ -1,14 +1,20 @@
 # Holat
 
-Hozirgi faza: **Phase 0**, reja: [plans/phase-0.md](plans/phase-0.md).
-Keyingi faza: Phase 1, reja tasdiq kutmoqda: [plans/phase-1.md](plans/phase-1.md).
+Hozirgi faza: **Phase 1**, reja: [plans/phase-1.md](plans/phase-1.md).
+
+| Phase 1 bosqichi | Holat |
+| --- | --- |
+| M1 ma'lumot hisoboti | Tayyor: [reports/yangiyol.md](../reports/yangiyol.md). Egasi hududni tanlashi kerak |
+| M2 dan M6 gacha | Boshlanmagan |
+
+## Phase 0
 
 | Bosqich | Holat |
 | --- | --- |
-| M1 repo, `pnpm dev`, CI | Pull request #1, CI o'tdi |
-| M2 simulyatsiya va WASM | Pull request #2, CI o'tdi. Xeshlar Windows va Linux'da mos |
-| M3 klient va uch til | Pull request #3, CI o'tdi |
-| M4 bench va telefon | Pull request #4, CI o'tdi |
+| M1 repo, `pnpm dev`, CI | `main` da (pull request #1) |
+| M2 simulyatsiya va WASM | `main` da (pull request #2). Xeshlar Windows va Linux'da mos |
+| M3 klient va uch til | `main` da (pull request #3) |
+| M4 bench va telefon | `main` da (pull request #4) |
 
 Phase 0 yopilishi uchun qolgani: egasi bitta Android va bitta iPhone'da FPS o'lchashi kerak: [phone-fps.md](phone-fps.md).
 
