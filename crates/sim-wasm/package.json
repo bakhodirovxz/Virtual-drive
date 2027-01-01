@@ -1,0 +1,10 @@
+{
+  "name": "@tosh/sim-wasm",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./js/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  }
+}

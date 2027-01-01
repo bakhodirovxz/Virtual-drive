@@ -5,7 +5,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['**/dist/', '**/target/']),
+  globalIgnores(['**/dist/', '**/target/', 'crates/sim-wasm/pkg/']),
   js.configs.recommended,
   { files: ['**/*.{js,mjs}'], languageOptions: { globals: globals.node } },
   { files: ['**/*.{ts,tsx}'], extends: [tseslint.configs.strict] },

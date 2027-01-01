@@ -238,6 +238,8 @@ importers:
         specifier: 8.4.6
         version: 8.4.6(@types/node@26.6.12)
 
+  crates/sim-wasm: {}
+
   packages/i18n: {}
 
 packages:
