@@ -68,16 +68,28 @@ natijani `bench/results/latest.json` ga yozadi va [bench/baseline.json](bench/ba
 
 ## Xarita quvuri
 
-`tools/mapgen` ochiq xarita ma'lumotidan o'yin xaritasini yasaydi. Python 3.13 kerak. Hozircha faqat yuklaydi va hisobot yozadi.
+`tools/mapgen` ochiq xarita ma'lumotidan o'yin xaritasini yasaydi. Python 3.13 kerak. Hozircha yuklaydi, hisobot yozadi va toza ma'lumot yig'adi; 3D modellar keyingi bosqichda.
 
 ```bash
 cd tools/mapgen
 python -m venv .venv
 .venv/Scripts/python -m pip install -e ".[dev]"      # Linux va macOS'da .venv/bin/python
-.venv/Scripts/python -m mapgen fetch --area yangiyol   # 132 MB, aloqa uzilsa davom etadi
-.venv/Scripts/python -m mapgen report --area yangiyol  # taxminan 2 daqiqa
+.venv/Scripts/python -m mapgen fetch --area yangiyol   # 174 MB, aloqa uzilsa davom etadi
+.venv/Scripts/python -m mapgen report --area yangiyol  # birinchi marta 2-3 daqiqa, keyin kesh bilan tez
+.venv/Scripts/python -m mapgen build --area yangiyol   # kesh bilan taxminan 25 soniya
 .venv/Scripts/python -m pytest
 ```
+
+`build` natijasi `tools/mapgen/data/build/yangiyol` da (repo'ga kirmaydi):
+
+| Fayl | Ichida |
+| --- | --- |
+| `buildings.parquet` | Binolar: shakl, tur, balandlik va balandlik qayerdan olingani |
+| `terrain.npy` | Yer balandligi, har 5 metrda |
+| `roads.bin` | Yo'l grafi: chorrahalar, polosalar, tezlik, burilish qoidalari. Format: [graph_file.py](tools/mapgen/mapgen/graph_file.py) |
+| `manifest.json` | Hajm va xeshlar. Bir xil ma'lumotdan bir xil xesh chiqadi |
+
+Taxmin qoidalari: [rules/buildings.json](tools/mapgen/rules/buildings.json) va [rules/roads.json](tools/mapgen/rules/roads.json).
 
 Hisobot: [reports/yangiyol.md](reports/yangiyol.md). Hudud sozlamasi: [tools/mapgen/areas/yangiyol.json](tools/mapgen/areas/yangiyol.json).
 

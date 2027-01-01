@@ -1,4 +1,4 @@
-"""Area configuration and the projection every later step works in."""
+"""Area configuration and the coordinates every later step works in."""
 
 import json
 from dataclasses import dataclass
@@ -14,6 +14,8 @@ AREAS = Path(__file__).resolve().parents[1] / "areas"
 # that meet just outside the border would look disconnected.
 MARGIN = 0.02
 
+TILE = 500  # metres
+
 type BBox = tuple[float, float, float, float]  # west, south, east, north
 
 _to_metres = Transformer.from_crs("EPSG:4326", "EPSG:32642", always_xy=True)
@@ -24,8 +26,10 @@ class Area:
     key: str
     name: str
     osm_url: str
+    elevation_url: str
     overture_release: str
-    candidates: dict[str, BBox]
+    bbox: BBox  # the chosen one
+    candidates: dict[str, BBox]  # all that the data report compares
 
     @property
     def search_bbox(self) -> BBox:
@@ -36,6 +40,31 @@ class Area:
             min(south) - MARGIN,
             max(east) + MARGIN,
             max(north) + MARGIN,
+        )
+
+    @property
+    def origin(self) -> tuple[float, float]:
+        """Centre of the area in EPSG:32642, rounded so tiles start on a 500 m grid."""
+        west, south, east, north = self.bbox
+        x, y = _to_metres.transform((west + east) / 2, (south + north) / 2)
+        return round(x / TILE) * TILE, round(y / TILE) * TILE
+
+    def to_local(self, geometry):
+        """Longitude and latitude to metres east and north of the origin.
+
+        The game's Z axis points south, so Z = -north. Only the exporter flips it.
+        """
+        x0, y0 = self.origin
+        return shapely.transform(to_metres(geometry), lambda points: points - (x0, y0))
+
+    @property
+    def local_bounds(self) -> BBox:
+        """The largest upright rectangle of whole tiles that touches the area."""
+        west, south, east, north = shapely.bounds(self.to_local(shapely.box(*self.bbox)))
+        down, up = np.floor, np.ceil
+        return tuple(
+            float(edge(v / TILE) * TILE)
+            for edge, v in ((down, west), (down, south), (up, east), (up, north))
         )
 
 
@@ -49,7 +78,10 @@ def load_area(key: str) -> Area:
     for name, (west, south, east, north) in candidates.items():
         if not (west < east and south < north):
             raise SystemExit(f"{path}: {name} must be west, south, east, north")
-    return Area(key=key, candidates=candidates, **raw)
+    bbox = tuple(raw.pop("bbox"))
+    if bbox not in candidates.values():
+        raise SystemExit(f"{path}: bbox must be one of the candidates")
+    return Area(key=key, bbox=bbox, candidates=candidates, **raw)
 
 
 def to_metres(geometry):

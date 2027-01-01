@@ -1,9 +1,11 @@
 {
   "name": "Yangiyoʻl",
   "osm_url": "https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf",
+  "elevation_url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N41_00_E069_00_DEM/Copernicus_DSM_COG_10_N41_00_E069_00_DEM.tif",
   "overture_release": "2026-12-16.0",
+  "bbox": [69.031, 41.09, 69.091, 41.135],
   "candidates": {
-    "Hozirgi": [69.017, 41.09, 69.077, 41.135],
-    "Taklif": [69.031, 41.09, 69.091, 41.135]
+    "Dastlabki": [69.017, 41.09, 69.077, 41.135],
+    "Tanlangan": [69.031, 41.09, 69.091, 41.135]
   }
 }

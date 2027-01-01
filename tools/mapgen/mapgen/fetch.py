@@ -20,12 +20,14 @@ CHUNK = 1 << 20
 class Files:
     osm: Path
     overture: Path
+    elevation: Path
 
 
 def paths(area: Area, data: Path) -> Files:
     return Files(
         osm=data / area.osm_url.rsplit("/", 1)[1],
         overture=data / f"{area.key}-overture-buildings-{area.overture_release}.parquet",
+        elevation=data / area.elevation_url.rsplit("/", 1)[1],
     )
 
 
@@ -39,11 +41,14 @@ def fetch_all(area: Area, data: Path) -> None:
     if not files.overture.exists():
         download_overture(area, files.overture)
     record(data, files.overture, f"Overture Maps {area.overture_release}, theme buildings")
+    if not files.elevation.exists():
+        download(area.elevation_url, files.elevation)
+    record(data, files.elevation, area.elevation_url)
 
 
 def require_all(area: Area, data: Path) -> Files:
     files = paths(area, data)
-    missing = [str(p) for p in (files.osm, files.overture) if not p.exists()]
+    missing = [str(p) for p in (files.osm, files.overture, files.elevation) if not p.exists()]
     if missing:
         raise SystemExit(f"Missing {missing}. Run: python -m mapgen fetch --area {area.key}")
     return files

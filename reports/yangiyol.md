@@ -8,12 +8,12 @@ OSM ma'lumoti holati: 2026-12-31T21:24:20Z.
 
 | Hudud | G'arb, janub, sharq, shimol | O'lcham, km |
 | --- | --- | --- |
-| Hozirgi | 69.017, 41.09, 69.077, 41.135 | 5.04 x 5.00 |
-| Taklif | 69.031, 41.09, 69.091, 41.135 | 5.04 x 5.00 |
+| Dastlabki | 69.017, 41.09, 69.077, 41.135 | 5.04 x 5.00 |
+| Tanlangan | 69.031, 41.09, 69.091, 41.135 | 5.04 x 5.00 |
 
 ## Binolar
 
-|  | Hozirgi | Taklif |
+|  | Dastlabki | Tanlangan |
 | --- | --- | --- |
 | OSM binolari | 3889 | 7775 |
 | Overture qo'shadigan, OSM'da yo'q | 14473 | 15346 |
@@ -27,7 +27,7 @@ Qo'shimcha binolar manbasi va litsenziyasi: Microsoft ML Buildings, ODbL-1.0.
 
 ## OSM bino turlari
 
-|  | Hozirgi | Taklif |
+|  | Dastlabki | Tanlangan |
 | --- | --- | --- |
 | `yes` | 3450 | 7328 |
 | `house` | 300 | 306 |
@@ -46,7 +46,7 @@ Qo'shimcha binolar manbasi va litsenziyasi: Microsoft ML Buildings, ODbL-1.0.
 
 ## Avtomobil yo'llari
 
-### Hozirgi
+### Dastlabki
 
 | Sinf | km | Bo'laklar | polosasiz | tezliksiz | qoplamasiz | nomsiz |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -61,7 +61,7 @@ Qo'shimcha binolar manbasi va litsenziyasi: Microsoft ML Buildings, ODbL-1.0.
 
 Piyoda, velosiped va dala yo'llari: 22.4 km.
 
-### Taklif
+### Tanlangan
 
 | Sinf | km | Bo'laklar | polosasiz | tezliksiz | qoplamasiz | nomsiz |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ Piyoda, velosiped va dala yo'llari: 19.2 km.
 
 ## Yo'l tarmog'i
 
-|  | Hozirgi | Taklif |
+|  | Dastlabki | Tanlangan |
 | --- | --- | --- |
 | Asosiy tarmoqdan uzilgan qismlar | 2 | 2 |
 | Ularning uzunligi, km | 0.2 | 0.2 |
@@ -92,7 +92,7 @@ Piyoda, velosiped va dala yo'llari: 19.2 km.
 
 ## Temir yo'l va suv, km
 
-|  | Hozirgi | Taklif |
+|  | Dastlabki | Tanlangan |
 | --- | --- | --- |
 | `railway=rail` | 37.6 | 38.6 |
 | `waterway=canal` | 13.5 | 10.5 |
@@ -103,7 +103,7 @@ Piyoda, velosiped va dala yo'llari: 19.2 km.
 
 ## Do'kon va muassasalar
 
-|  | Hozirgi | Taklif |
+|  | Dastlabki | Tanlangan |
 | --- | --- | --- |
 | `shop=convenience` | 140 | 159 |
 | `amenity=cafe` | 51 | 62 |
@@ -124,6 +124,7 @@ Piyoda, velosiped va dala yo'llari: 19.2 km.
 
 | Fayl | Manba | Yuklangan | SHA-256 |
 | --- | --- | --- | --- |
+| Copernicus_DSM_COG_10_N41_00_E069_00_DEM.tif | https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N41_00_E069_00_DEM/Copernicus_DSM_COG_10_N41_00_E069_00_DEM.tif | 2027-01-01 | `0f272688f6528e9d…` |
 | uzbekistan-latest.osm.pbf | https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf | 2027-01-01 | `0b40f355500ba058…` |
 | yangiyol-overture-buildings-2026-12-16.0.parquet | Overture Maps 2026-12-16.0, theme buildings | 2027-01-01 | `ee21e83a9ea24947…` |
 

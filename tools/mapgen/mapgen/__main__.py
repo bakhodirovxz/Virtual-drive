@@ -1,18 +1,19 @@
-"""Command line: python -m mapgen fetch|report --area yangiyol"""
+"""Command line: python -m mapgen fetch|report|build --area yangiyol"""
 
 import argparse
 from pathlib import Path
 
-from mapgen import fetch, osm, overture, report
+from mapgen import build, fetch, osm, overture, report
 from mapgen.area import load_area
 
 ROOT = Path(__file__).resolve().parents[3]
-DATA = ROOT / "tools" / "mapgen" / "data" / "raw"
+WORK = ROOT / "tools" / "mapgen" / "data"
+DATA = WORK / "raw"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="mapgen")
-    parser.add_argument("command", choices=["fetch", "report"])
+    parser.add_argument("command", choices=["fetch", "report", "build"])
     parser.add_argument("--area", required=True)
     args = parser.parse_args()
     area = load_area(args.area)
@@ -22,9 +23,11 @@ def main() -> None:
         return
 
     files = fetch.require_all(area, DATA)
-    print("Reading OpenStreetMap, about a minute ...", flush=True)
-    osm_data = osm.read(files.osm, area.search_bbox)
+    osm_data = osm.read_cached(files.osm, area.search_bbox, WORK / "cache")
     extra = overture.read(files.overture)
+    if args.command == "build":
+        build.run(area, files, osm_data, extra, WORK / "build" / area.key)
+        return
     text = report.render(area, osm_data, extra, fetch.load_provenance(DATA))
     target = ROOT / "reports" / f"{area.key}.md"
     target.parent.mkdir(exist_ok=True)
