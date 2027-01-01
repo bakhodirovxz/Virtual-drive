@@ -443,20 +443,37 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "colour",
+        "colours",
         "nose",
         "bonnet",
         "tail",
         "windscreen",
         "rear_window",
+        "roof",
         "pillars",
-        "lamps",
-        "badge"
+        "last_window",
+        "corners",
+        "lean",
+        "side_strip",
+        "headlamp",
+        "tail_lamp",
+        "grille",
+        "intake",
+        "rim",
+        "badge",
+        "emblem"
       ],
       "properties": {
-        "colour": {
-          "type": "string",
-          "pattern": "^#[0-9a-f]{6}$"
+        "colours": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}$"
+          },
+          "description": "Paints to choose from, and the usual one first"
         },
         "nose": {
           "type": "number",
@@ -498,6 +515,12 @@
           "maxItems": 2,
           "description": "m behind the front bumper: top and foot"
         },
+        "roof": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 1,
+          "description": "width of the roof as a share of the car"
+        },
         "pillars": {
           "type": "array",
           "maxItems": 4,
@@ -508,11 +531,238 @@
           },
           "description": "m behind the front bumper, between the side windows"
         },
-        "lamps": {
-          "enum": ["round", "wide", "square"]
+        "last_window": {
+          "type": "number",
+          "minimum": 1.5,
+          "maximum": 2,
+          "description": "where the side windows end: 2 is the rear corner of the cabin"
+        },
+        "corners": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1.2
+          },
+          "description": "m that the front and rear corners reach along the sides"
+        },
+        "lean": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.4
+          },
+          "description": "m that the top of the front and rear lies further in than the bumper"
+        },
+        "side_strip": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "m above the road of a rubber strip on the doors, 0 for none"
+        },
+        "headlamp": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "y", "half", "high", "power", "rise", "taper", "bulbs"],
+          "properties": {
+            "at": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2,
+              "description": "m along the skin from the middle of the car to the middle of the lamp"
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 3,
+              "description": "m above the road"
+            },
+            "half": {
+              "type": "number",
+              "minimum": 0.02,
+              "maximum": 1,
+              "description": "m, half its length"
+            },
+            "high": {
+              "type": "number",
+              "minimum": 0.02,
+              "maximum": 0.6,
+              "description": "m, half its height"
+            },
+            "power": {
+              "type": "number",
+              "minimum": 1.5,
+              "maximum": 8,
+              "description": "2 is an ellipse, more is closer to a rectangle"
+            },
+            "rise": {
+              "type": "number",
+              "minimum": -0.2,
+              "maximum": 0.2,
+              "description": "m that the outer end is higher than the middle"
+            },
+            "taper": {
+              "type": "number",
+              "minimum": -0.6,
+              "maximum": 0.6,
+              "description": "share by which the outer end is thicker"
+            },
+            "bulbs": {
+              "enum": [1, 2]
+            }
+          }
+        },
+        "tail_lamp": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "y", "half", "high", "power", "rise", "taper"],
+          "properties": {
+            "at": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2,
+              "description": "m along the skin from the middle of the car to the middle of the lamp"
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 3,
+              "description": "m above the road"
+            },
+            "half": {
+              "type": "number",
+              "minimum": 0.02,
+              "maximum": 1,
+              "description": "m, half its length"
+            },
+            "high": {
+              "type": "number",
+              "minimum": 0.02,
+              "maximum": 0.6,
+              "description": "m, half its height"
+            },
+            "power": {
+              "type": "number",
+              "minimum": 1.5,
+              "maximum": 8,
+              "description": "2 is an ellipse, more is closer to a rectangle"
+            },
+            "rise": {
+              "type": "number",
+              "minimum": -0.2,
+              "maximum": 0.2,
+              "description": "m that the outer end is higher than the middle"
+            },
+            "taper": {
+              "type": "number",
+              "minimum": -0.6,
+              "maximum": 0.6,
+              "description": "share by which the outer end is thicker"
+            }
+          }
+        },
+        "grille": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["y", "half", "high", "rise", "bars", "upright"],
+          "properties": {
+            "y": {
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 3
+            },
+            "half": {
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 1
+            },
+            "high": {
+              "type": "number",
+              "minimum": 0.005,
+              "maximum": 0.5
+            },
+            "rise": {
+              "type": "number",
+              "minimum": -0.2,
+              "maximum": 0.2
+            },
+            "bars": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 12,
+              "description": "level bars"
+            },
+            "upright": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20,
+              "description": "upright bars on each side"
+            }
+          }
+        },
+        "intake": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["y", "half", "high", "rise"],
+          "properties": {
+            "y": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 3
+            },
+            "half": {
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 1
+            },
+            "high": {
+              "type": "number",
+              "minimum": 0.005,
+              "maximum": 0.5
+            },
+            "rise": {
+              "type": "number",
+              "minimum": -0.2,
+              "maximum": 0.2
+            }
+          },
+          "description": "Opening in the bumper"
+        },
+        "rim": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["spokes", "twin"],
+          "properties": {
+            "spokes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24,
+              "description": "of each wheel"
+            },
+            "twin": {
+              "type": "boolean",
+              "description": "every spoke is a pair"
+            }
+          }
         },
         "badge": {
           "enum": ["bolt", "caravan", "gem"]
+        },
+        "emblem": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0.2,
+            "maximum": 3
+          },
+          "description": "m above the road of the badge, front and rear"
         }
       },
       "description": "Original shape. Only the picture, the physics does not read it."

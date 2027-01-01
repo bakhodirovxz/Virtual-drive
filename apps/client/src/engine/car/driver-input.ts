@@ -1,7 +1,7 @@
 import type { Device, Held } from './steering';
 
 /** Things that happen once when a key or button goes down. */
-export type Action = 'camera' | 'reset' | 'nextCar';
+export type Action = 'camera' | 'reset' | 'nextCar' | 'paint';
 
 /** Physical keys, so WASD stays in place on a Russian layout. */
 const HELD_KEYS: Record<string, 'left' | 'right' | 'gas' | 'brake' | 'handbrake'> = {
@@ -15,10 +15,20 @@ const HELD_KEYS: Record<string, 'left' | 'right' | 'gas' | 'brake' | 'handbrake'
   ArrowRight: 'right',
   Space: 'handbrake',
 };
-const ACTION_KEYS: Record<string, Action> = { KeyC: 'camera', KeyR: 'reset', KeyV: 'nextCar' };
+const ACTION_KEYS: Record<string, Action> = {
+  KeyC: 'camera',
+  KeyR: 'reset',
+  KeyV: 'nextCar',
+  KeyB: 'paint',
+};
 /** Buttons of a standard gamepad: triggers, the lower button, upper button, view and right. */
 const PAD = { brake: 6, gas: 7, handbrake: 0 };
-const ACTION_BUTTONS: Record<number, Action> = { 3: 'camera', 8: 'reset', 1: 'nextCar' };
+const ACTION_BUTTONS: Record<number, Action> = {
+  3: 'camera',
+  8: 'reset',
+  1: 'nextCar',
+  2: 'paint',
+};
 const DEAD_ZONE = 0.1;
 const LOOK_RADIANS_PER_PIXEL = 0.005;
 const LOOK_RADIANS_PER_SECOND = 2.5;

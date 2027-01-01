@@ -270,10 +270,15 @@ export class Engine {
     if (this.#view !== 'free') this.#car?.next();
   }
 
+  repaintCar(): void {
+    if (this.#view !== 'free') this.#car?.repaint();
+  }
+
   #act(action: Action): void {
     if (action === 'camera') this.nextView();
     else if (action === 'reset') this.resetCar();
-    else this.nextCar();
+    else if (action === 'nextCar') this.nextCar();
+    else this.repaintCar();
   }
 
   #setView(view: View): void {

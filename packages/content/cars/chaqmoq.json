@@ -78,15 +78,66 @@
     "ruinous": 22
   },
   "look": {
-    "colour": "#d9442f",
-    "nose": 0.68,
-    "bonnet": 0.86,
-    "tail": 0.88,
-    "windscreen": [0.82, 1.5],
-    "rear_window": [3.15, 3.5],
-    "pillars": [2.25],
-    "lamps": "round",
-    "badge": "bolt"
+    "colours": [
+      "#d9442f",
+      "#e9e8e3",
+      "#b9bec2",
+      "#3b4046",
+      "#15171a",
+      "#1f4f86",
+      "#2f8f77",
+      "#d8b44a"
+    ],
+    "nose": 0.73,
+    "bonnet": 0.87,
+    "tail": 0.89,
+    "windscreen": [0.78, 1.5],
+    "rear_window": [3.1, 3.5],
+    "roof": 0.8,
+    "pillars": [2.22],
+    "last_window": 1.9,
+    "corners": [0.46, 0.34],
+    "lean": [0.07, 0.03],
+    "side_strip": 0,
+    "headlamp": {
+      "at": 0.6,
+      "y": 0.545,
+      "half": 0.17,
+      "high": 0.092,
+      "power": 2.2,
+      "rise": 0.02,
+      "taper": 0,
+      "bulbs": 1
+    },
+    "tail_lamp": {
+      "at": 0.67,
+      "y": 0.66,
+      "half": 0.1,
+      "high": 0.135,
+      "power": 3,
+      "rise": 0,
+      "taper": 0
+    },
+    "grille": {
+      "y": 0.565,
+      "half": 0.2,
+      "high": 0.022,
+      "rise": 0.008,
+      "bars": 0,
+      "upright": 0
+    },
+    "intake": {
+      "y": 0.32,
+      "half": 0.42,
+      "high": 0.062,
+      "rise": 0.03
+    },
+    "rim": {
+      "spokes": 6,
+      "twin": false
+    },
+    "badge": "bolt",
+    "emblem": [0.63, 0.72]
   },
   "expected": {
     "zero_to_100": [11.5, 13.5],

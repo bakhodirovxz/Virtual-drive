@@ -38,7 +38,7 @@
   "heights.overtureHeight": "Overture: высота",
   "heights.overtureLevels": "Overture: этажи",
   "heights.estimate": "Оценка",
-  "help.drive": "Езда: WASD или стрелки. Ручник: пробел. Камера: C, вернуться на дорогу: R, другая машина: V.",
+  "help.drive": "Езда: WASD или стрелки. Ручник: пробел. Камера: C, вернуться на дорогу: R, другая машина: V, цвет: B.",
   "view.chase": "Камера: сзади",
   "view.bonnet": "Камера: капот",
   "view.free": "Камера: свободная",
@@ -51,5 +51,6 @@
   "drive.rpm": "Обороты двигателя",
   "drive.gear": "Передача",
   "drive.reverse": "R",
-  "unit.kmh": "км/ч"
+  "unit.kmh": "км/ч",
+  "car.paint": "Цвет"
 }

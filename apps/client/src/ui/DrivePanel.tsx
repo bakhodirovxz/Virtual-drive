@@ -32,7 +32,12 @@ export function DrivePanel({ engine, locale, t }: Props) {
     <div className="drive">
       <p className="panel help">{t(view === 'free' ? 'help.free' : 'help.drive')}</p>
       {drive && view !== 'free' && (
-        <div className="panel dashboard" data-testid="dashboard" data-car={drive.car}>
+        <div
+          className="panel dashboard"
+          data-testid="dashboard"
+          data-car={drive.car}
+          data-colour={drive.colour}
+        >
           <p>
             <strong title={t('drive.speed')} data-testid="speed">
               {Math.round(Math.abs(drive.speed) * KMH).toLocaleString(locale)}
@@ -60,6 +65,10 @@ export function DrivePanel({ engine, locale, t }: Props) {
           </button>
           <button type="button" onClick={press(() => engine.nextCar())}>
             {t('car.next')}
+          </button>
+          <button type="button" onClick={press(() => engine.repaintCar())} data-testid="paint">
+            {drive && <i className="paint" style={{ background: drive.colour }} />}
+            {t('car.paint')}
           </button>
         </>
       )}

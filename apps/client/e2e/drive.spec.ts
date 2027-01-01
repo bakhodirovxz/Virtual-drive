@@ -23,6 +23,14 @@ test('the player drives off, stops, and changes the camera and the car', async (
   await page.keyboard.press('KeyV');
   await expect(dashboard).toHaveAttribute('data-car', 'karvon');
 
+  // Each car keeps its own colour.
+  const first = await dashboard.getAttribute('data-colour');
+  await page.keyboard.press('KeyB');
+  await expect(dashboard).not.toHaveAttribute('data-colour', first ?? '');
+  const second = await dashboard.getAttribute('data-colour');
+  await page.getByTestId('paint').click();
+  await expect(dashboard).not.toHaveAttribute('data-colour', second ?? '');
+
   // A click must not keep the keyboard away from the car.
   const view = page.getByTestId('view');
   await view.click();

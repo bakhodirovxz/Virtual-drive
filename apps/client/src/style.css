@@ -161,6 +161,16 @@ button[aria-pressed='true'] {
   gap: 0.75rem;
 }
 
+.paint {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-right: 0.375rem;
+  border: 1px solid #14181c;
+  border-radius: 50%;
+  vertical-align: -0.125rem;
+}
+
 .dashboard {
   flex: none;
   width: 9.5rem;

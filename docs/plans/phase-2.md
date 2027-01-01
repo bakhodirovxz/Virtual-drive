@@ -50,10 +50,15 @@ O'yin endi mashina bilan eng yaqin yo'l bo'lagida ochiladi. `?at=` va `?tour=` a
 | Kamera: orqadan, kapotdan, erkin | C | yuqori tugma |
 | Yo'lga qaytish (mashina tuzaladi) | R | View |
 | Boshqa mashina | V | o'ng tugma |
+| Bo'yoq rangi | B | chap tugma |
 
 - Boshqaruv va kamera sonlari: [driving.json](../../packages/content/driving.json). Mashina fayli `pnpm dev` paytida
   saqlansa, mashina o'yinni qayta ochmasdan o'zgaradi.
 - Kuzov shakli har mashinaning JSON faylidagi o'lcham va `look` bo'limidan chiziladi. Real marka nusxasi emas.
+  Silliq kuzov, faralar, panjara, tumanga qarshi chiroq, eshik choklari, tutqich, oyna, oyna tozalagich va quyma disk bor.
+  Tormoz va orqaga yurish chiroqlari yonadi. Ranglar ro'yxati `look.colours` da.
+- Kompyuterda bitta mashina 18 000 uchburchakdan kam, telefon uchun yengil shakli 4 000 dan kam, test buni tekshiradi.
+  Ko'chada ko'p mashina paydo bo'lganda uzoqdagilari yengil shaklda chizilishi kerak.
 - Haqiqiy yo'llardagi bot: `cargo run --release -p sim --example drive_roads -- tools/mapgen/data/build/yangiyol 10`
 
 Hali yo'q: ovoz (M4), sensorli boshqaruv va tugmalarni almashtirish (M5), salon ichidan ko'rinish.

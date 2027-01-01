@@ -38,7 +38,7 @@
   "heights.overtureHeight": "Overture: balandlik",
   "heights.overtureLevels": "Overture: qavatlar",
   "heights.estimate": "Taxmin",
-  "help.drive": "Haydash: WASD yoki strelkalar. Qoʻl tormozi: probel. Kamera: C, yoʻlga qaytish: R, boshqa mashina: V.",
+  "help.drive": "Haydash: WASD yoki strelkalar. Qoʻl tormozi: probel. Kamera: C, yoʻlga qaytish: R, boshqa mashina: V, rang: B.",
   "view.chase": "Kamera: orqadan",
   "view.bonnet": "Kamera: kapot",
   "view.free": "Kamera: erkin",
@@ -51,5 +51,6 @@
   "drive.rpm": "Dvigatel aylanishi",
   "drive.gear": "Uzatma",
   "drive.reverse": "R",
-  "unit.kmh": "km/soat"
+  "unit.kmh": "km/soat",
+  "car.paint": "Rang"
 }

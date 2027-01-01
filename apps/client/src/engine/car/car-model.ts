@@ -3,58 +3,66 @@ import {
   BufferAttribute,
   BufferGeometry,
   Group,
+  InstancedMesh,
+  Matrix4,
   Mesh,
-  MeshStandardNodeMaterial,
   Quaternion,
   Vector3,
 } from 'three/webgpu';
-import { shapeCar, type Shape } from './car-shape';
+import { CarMaterials } from './car-materials';
+import { shapeCar } from './car-shape';
+import type { Shape } from './shape';
 import type { CarFile } from './cars';
+
+const ROLL = new Vector3(1, 0, 0);
+const UP = new Vector3(0, 1, 0);
+const ONE = new Vector3(1, 1, 1);
 
 function geometryOf(shape: Shape): BufferGeometry {
   const geometry = new BufferGeometry();
-  const numbers = (values: number[]) => new BufferAttribute(Float32Array.from(values), 3);
-  geometry.setAttribute('position', numbers(shape.positions));
-  geometry.setAttribute('color', numbers(shape.colours));
+  const add = (name: string, values: number[], size: number) =>
+    geometry.setAttribute(name, new BufferAttribute(Float32Array.from(values), size));
+  add('position', shape.positions, 3);
+  add('normal', shape.normals, 3);
+  add('color', shape.colours, 3);
+  add('glow', shape.glows, 1);
   geometry.setIndex(shape.indices);
-  geometry.computeVertexNormals();
   return geometry;
 }
 
 /** One car in the scene. It knows nothing about driving and only follows the numbers. */
 export class CarModel {
   readonly group = new Group();
-  readonly #materials = [
-    new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.42 }),
-    new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.12 }),
-  ] as const;
-  readonly #wheels: Group[];
-  readonly #radius: number;
+  readonly #materials = new CarMaterials();
+  readonly #wheels: InstancedMesh;
 
-  constructor(file: CarFile, shadows: boolean) {
-    const { paint, glass, wheel } = shapeCar(file);
-    const [matt, shiny] = this.#materials;
-    const body = new Mesh(geometryOf(paint), matt);
-    const panes = new Mesh(geometryOf(glass), shiny);
-    const rubber = geometryOf(wheel);
-    this.#radius = file.wheels.radius;
-    this.#wheels = [0, 1, 2, 3].map((i) => {
-      const place = new Group();
-      const mesh = new Mesh(rubber, matt);
-      const side = i % 2 === 0 ? -1 : 1;
-      if (side < 0) mesh.rotation.y = Math.PI;
-      place.add(mesh);
-      place.position.set(
-        (side * file.wheels.track) / 2,
-        this.#radius,
-        ((i < 2 ? -1 : 1) * file.wheels.base) / 2,
-      );
-      return place;
-    });
-    this.group.add(body, panes, ...this.#wheels);
+  /** `fine` has more triangles, and shadows. */
+  constructor(
+    private readonly file: CarFile,
+    fine: boolean,
+  ) {
+    const { paint, parts, glass, wheel } = shapeCar(file, fine);
+    const materials = this.#materials;
+    this.#wheels = new InstancedMesh(geometryOf(wheel), materials.parts, 4);
+    // The body around them decides whether they are in view.
+    this.#wheels.frustumCulled = false;
+    this.group.add(
+      new Mesh(geometryOf(paint), materials.paint),
+      new Mesh(geometryOf(parts), materials.parts),
+      new Mesh(geometryOf(glass), materials.glass),
+      this.#wheels,
+    );
     this.group.traverse((object) => {
-      object.castShadow = object.receiveShadow = shadows;
+      object.castShadow = object.receiveShadow = fine;
     });
+  }
+
+  setColour(hex: string): void {
+    this.#materials.setColour(hex);
+  }
+
+  setLamps(braking: boolean, reversing: boolean): void {
+    this.#materials.setLamps(braking, reversing);
   }
 
   /** Takes over a mix of two states of the simulation, `share` of the way from old to new. */
@@ -62,23 +70,33 @@ export class CarModel {
     const { position, quaternion } = this.group;
     position.fromArray(before).lerp(this.#place.fromArray(now), share);
     quaternion.fromArray(before, 3).slerp(this.#turn.fromArray(now, 3), share);
-    this.#wheels.forEach((wheel, i) => {
+    const { base, track, radius } = this.file.wheels;
+    for (let i = 0; i < 4; i++) {
       const at = CAR_LAYOUT.wheels + i * CAR_LAYOUT.perWheel;
-      const [height = 0, angle = 0, steer = 0] = now.subarray(at, at + 3);
-      wheel.position.y = this.#radius + height;
-      wheel.rotation.y = -Math.atan(steer);
-      const mesh = wheel.children[0];
+      const mixed = (n: number) => {
+        const [a = 0, b = 0] = [before[at + n], now[at + n]];
+        return a + (b - a) * share;
+      };
+      const side = i % 2 === 0 ? -1 : 1;
+      this.#place.set((side * track) / 2, radius + mixed(0), ((i < 2 ? -1 : 1) * base) / 2);
       // The left wheels are turned round, so they roll the other way.
-      if (mesh) mesh.rotation.x = i % 2 === 0 ? angle : -angle;
-    });
+      const turned = (side < 0 ? Math.PI : 0) - Math.atan(mixed(2));
+      this.#turn.setFromAxisAngle(UP, turned);
+      this.#turn.multiply(this.#roll.setFromAxisAngle(ROLL, -side * mixed(1)));
+      this.#wheels.setMatrixAt(i, this.#matrix.compose(this.#place, this.#turn, ONE));
+    }
+    this.#wheels.instanceMatrix.needsUpdate = true;
   }
 
   readonly #place = new Vector3();
   readonly #turn = new Quaternion();
+  readonly #roll = new Quaternion();
+  readonly #matrix = new Matrix4();
 
   dispose(): void {
     this.group.removeFromParent();
     this.group.traverse((object) => object instanceof Mesh && object.geometry.dispose());
-    for (const material of this.#materials) material.dispose();
+    this.#wheels.dispose();
+    this.#materials.dispose();
   }
 }
