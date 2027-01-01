@@ -1,1 +1,1 @@
-Performance scenes and stored baselines. Filled in by Phase 0, milestone 4.
+Performance scene, stored baseline and download size limits. See the README in the repository root.

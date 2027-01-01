@@ -16,6 +16,8 @@ import {
   WebGPURenderer,
 } from 'three/webgpu';
 import type { Backend } from './backend';
+import { BenchRecorder } from './bench-recorder';
+import { buildBenchScene } from './bench-scene';
 import { FixedClock } from './fixed-clock';
 import { FrameMeter, type FrameTimes } from './frame-meter';
 import { FreeCamera } from './free-camera';
@@ -30,6 +32,10 @@ export interface Stats extends FrameTimes {
 export interface EngineOptions {
   canvas: HTMLCanvasElement;
   backend: Backend;
+  /** The fixed heavy scene for `pnpm bench` instead of the plain floor. */
+  bench: boolean;
+  /** Records the bench for this long and stores `window.benchResult`. 0 turns it off. */
+  measureSeconds: number;
   onStats: (stats: Stats) => void;
   /** The GPU connection is gone. The engine has stopped and must be disposed. */
   onLost: (backend: Backend) => void;
@@ -42,6 +48,8 @@ const BOX_SIZE = [1, 0.8, 0.6] as const;
 const PUSH: Push = [3, 8, -3];
 /** Sharper than this costs phones a lot and is hard to see. */
 const MAX_PIXEL_RATIO = 2;
+/** In the bench the boxes are pushed this often, because sleeping bodies cost nothing. */
+const BENCH_PUSH_STEPS = 120;
 
 export class Engine {
   readonly #renderer: WebGPURenderer;
@@ -55,6 +63,8 @@ export class Engine {
   readonly #meter = new FrameMeter();
   readonly #resize: ResizeObserver;
   readonly #backend: Backend;
+  readonly #recorder: BenchRecorder | null;
+  #steps = 0;
   #lastFrame = 0;
   #pushNext = false;
   #stopped = false;
@@ -83,7 +93,10 @@ export class Engine {
     this.#simulation = simulation;
     this.#backend = 'isWebGPUBackend' in renderer.backend ? 'webgpu' : 'webgl2';
 
-    this.#camera.position.set(3, 6, 22);
+    this.#recorder =
+      options.measureSeconds > 0 ? new BenchRecorder(options.measureSeconds * 1000) : null;
+
+    this.#camera.position.set(3, 6, options.bench ? 40 : 22);
     this.#controls = new FreeCamera(this.#camera, options.canvas);
     this.#controls.pitch = -0.15;
     this.#boxes = this.#buildScene();
@@ -141,6 +154,12 @@ export class Engine {
     for (let i = 0; i < BOXES; i++) boxes.setColorAt(i, colour.setHSL((i * 0.618) % 1, 0.55, 0.5));
     // Its bounds change every frame and it is always near the camera.
     boxes.frustumCulled = false;
+    if (this.#options.bench) {
+      this.#renderer.shadowMap.enabled = true;
+      floor.scale.set(4, 4, 1);
+      floor.receiveShadow = boxes.castShadow = boxes.receiveShadow = true;
+      this.#scene.add(...buildBenchScene(sun));
+    }
     this.#scene.add(sun, new HemisphereLight(0xcfe6ff, 0x6b6b4a, 1.5), floor, boxes);
     return boxes;
   }
@@ -159,24 +178,30 @@ export class Engine {
     this.#lastFrame = time;
     const started = performance.now();
 
-    for (let steps = this.#clock.advance(elapsed); steps > 0; steps--) {
-      this.#simulation.step(this.#pushNext ? PUSH : undefined);
+    const steps = this.#clock.advance(elapsed);
+    for (let i = 0; i < steps; i++) {
+      const push =
+        this.#pushNext || (this.#options.bench && ++this.#steps % BENCH_PUSH_STEPS === 0);
+      this.#simulation.step(push ? PUSH : undefined);
       this.#pushNext = false;
     }
+    const simMs = steps > 0 ? performance.now() - started : 0;
     this.#placeBoxes();
     this.#controls.update(Math.min(elapsed, 100) / 1000);
     this.#renderer.render(this.#scene, this.#camera);
 
-    const times = this.#meter.add(elapsed, performance.now() - started);
-    if (!times) return;
+    const cpuMs = performance.now() - started;
     const { render, memory } = this.#renderer.info;
-    this.#options.onStats({
-      ...times,
+    const load = {
       backend: this.#backend,
       drawCalls: render.drawCalls,
       triangles: render.triangles,
       textureBytes: memory.texturesSize,
-    });
+    };
+    const times = this.#meter.add(elapsed, cpuMs);
+    if (times) this.#options.onStats({ ...times, ...load });
+    const result = this.#recorder?.add({ elapsedMs: elapsed, cpuMs, simMs });
+    if (result) window.benchResult = { ...result, ...load };
   }
 
   readonly #position = new Vector3();
