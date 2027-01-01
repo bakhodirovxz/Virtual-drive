@@ -2,8 +2,8 @@
 
 Holat: **tasdiqlangan** (2027-01-01). M1 natijasi: [reports/yangiyol.md](../../reports/yangiyol.md).
 
-Phase 0 dan qolgani: egasi bitta Android va bitta iPhone'da FPS o'lchashi kerak ([phone-fps.md](../phone-fps.md)).
-Bu raqamlar tile'lar qanchalik og'ir bo'lishi mumkinligini belgilaydi, shuning uchun M3 dan oldin kerak.
+Egasining qarori (2027-01-01): hozir ustuvor maqsad veb, telefon uchun alohida versiya keyinga qoldirildi. Telefon
+byudjetlari CLAUDE.md da o'zgarmaydi va hisoblab boriladi, lekin haqiqiy telefonda o'lchanmagan.
 
 ## Bosqichlar
 
@@ -16,6 +16,7 @@ Har biri alohida branch va pull request.
 | M3 | Yo'l, trotuar, bordyur, chorraha va chiziqlar geometriyasi | 20 chorraha OSM bilan 1 m aniqlikda |
 | M4 | Binolar (8 uslub), daraxtlar, ko'cha jihozlari | Skrinshotlar, egasi aytgan 10 joy |
 | M5 | 500 m tile'lar, LOD, collision, siqish, `manifest.json` | Ikki marta yig'ish bir xil xesh beradi |
+| M5b | 2020-2026 yilgi suratlarga moslash, temir yo'l izlari | Skrinshotlar suratlar bilan yonma-yon |
 | M6 | Klientda oqim bilan yuklash, minixarita, debug ko'rinish, OSM, Overture va Copernicus yozuvlari | Xarita bo'ylab uchish, xotira 5% ichida qaytadi, bench |
 
 ## Hudud: siljitildi (egasi tanladi, 2027-01-01)
@@ -61,14 +62,14 @@ Meshopt va KTX2 uchun alohida dasturlar kerak bo'ladi, ular M5 da tanlanadi.
 | Balandlik ma'lumoti 30 m, tom va daraxtlar aralashgan | Binolar ostini tozalash, yo'l bo'ylab silliqlash, nishabni cheklash |
 | Chorraha geometriyasi fazaning eng qiyin qismi | Alohida bosqich (M3), fixture testlari, tepadan solishtirish |
 | Natija har kompyuterda bir xil chiqmasligi | Versiyalarni qotirish, tartiblash, koordinatalarni yaxlitlash; xesh CI'da |
-| Telefon byudjeti hali o'lchanmagan | Bench har bosqichda, telefon natijasi M3 gacha |
+| Telefon byudjeti hali o'lchanmagan | Bench har bosqichda. Telefonda o'lchash keyinga qoldirildi |
 
 ## M3 da qabul qilingan qarorlar
 
 - OSM'da bu hududda yo'l kengligi umuman yo'q. Katta yo'llar kengligi `rules/roads.json` dan, kichik ko'chalarniki
   binolar orasidagi bo'shliqdan olinadi (3,5 m dan tor emas).
 - Ko'prik balandligi OSM'da yo'q. U ostidan nima o'tishiga qarab hisoblanadi: temir yo'l ustida 6,5 m, yo'l ustida 5 m.
-- Temir yo'l relslari hali chizilmaydi, faqat ko'prik balandligiga ta'sir qiladi.
+- Temir yo'l ko'prik balandligiga ta'sir qiladi. Izlarning o'zi M5b da chizildi.
 - M4 uchun qolgani: 552 bino konturi yo'lga 2 m² dan ko'p kirib turibdi, ular kesiladi yoki tashlanadi.
 
 ## M4 da qabul qilingan qarorlar
@@ -94,6 +95,19 @@ Meshopt va KTX2 uchun alohida dasturlar kerak bo'ladi, ular M5 da tanlanadi.
   teksturaga kirmagan. Ulardan olingani: tanasi oqlangan daraxtlar, qarag'aylar, sariq g'isht va cho'qqi ravoqli eski
   binolar, sariq va ko'k bozor soyabonlari, jigarrang va to'q qizil tomlar.
 
+## M5b da qabul qilingan qarorlar
+
+- Shahar va tuman hokimiyatlarining ochiq Telegram kanallaridagi hamda Wikimedia Commons'dagi 2020-2026 yilgi suratlar
+  ko'rildi. Ularga faqat qaraldi, hech biri repo'ga yoki teksturaga kirmagan.
+- Suratlardan olingani: bo'yalmagan sement uylar, yog'och rangli panjarali derazalar, shlakoblok va sariq g'isht
+  devorlar, naqshli darvozalar, devor ustidan ko'tarilgan gaz quvuri, ko'cha bo'yidagi beton ariqlar, chang yo'l cheti,
+  ta'mirlangan oq ko'p qavatli uylar, rastali katta bozor zali, quruqroq o't.
+- Ariq OSM'da yo'q, shuning uchun kichik ko'chalarning taxminan yarmiga taxminan qo'yiladi.
+- Temir yo'l OSM chiziqlaridan: shag'al, shpal, rels, elektrlashtirilgan yo'lda ustun va sim. Kesishmada mashina rels
+  ustidan o'tadi. Shag'al to'qnashuv shakliga ham kiradi.
+- Egasi aytgan joylar tekshirildi: iqtisodiyot kolleji M34 yonida (OSM w1447049869), beton zavod sanoat hududida, Katak
+  mahalla uylari xaritada bor. Dehqon bozori deganda yangi bozor nazarda tutilgan.
+
 ## Keyingi fazalar uchun
 
 - Shahar markazidagi soat minorasi (Kurant, OSM tuguni 4464519000) shaharning eng taniqli belgisi. Qo'lda yasaladigan
@@ -103,5 +117,4 @@ Meshopt va KTX2 uchun alohida dasturlar kerak bo'ladi, ular M5 da tanlanadi.
 ## Egasidan kerak
 
 1. 12 joyning rasmini ko'rib, tanish yoki notanishligini aytish.
-2. Telefonlarda FPS. U M5 gacha kerak edi, lekin kelmadi, shuning uchun M5 dagi masofalar (`rules/lod.json`) taxmin.
-   O'lchov kelgach ular qayta ko'riladi.
+2. "Oq tepa lavash" joyi taxmin qilingan, o'n ikkita avtomoykadan qaysi biri kerakligi ham noma'lum.

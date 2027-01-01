@@ -139,6 +139,9 @@ def style_of(building: Building) -> str:
         styles = next(s["styles"] for s in steps if levels < s.get("below", np.inf))
     else:
         styles = RULES["by_kind"][building.kind]
+        large = RULES["large"].get(building.kind)
+        if large and building.polygon.area >= large["from_m2"]:
+            styles = large["styles"]
     return pick(building.id, styles, "style")
 
 
@@ -472,7 +475,8 @@ def _joined(wall: shapely.Geometry, spans: list[tuple[float, float]]) -> shapely
 def _wall_pieces(line, doors: list[float], side: int, key: str, ground: Terrain) -> dict:
     """One row for each straight piece of a yard wall and for each gate, as seen from the
     street."""
-    tint = np.array(rgb(pick(key, YARD["tints"], "wall")))
+    kind = pick(key, YARD["kinds"], "kind")
+    tint = np.array(rgb(pick(key, kind["tints"], "wall")))
     gate = rgb(pick(key, YARD["gate_tints"], "gate"))
     half = YARD["gate_width"] / 2
     vertices = shapely.line_locate_point(line, shapely.points(shapely.get_coordinates(line)))
@@ -499,6 +503,7 @@ def _wall_pieces(line, doors: list[float], side: int, key: str, ground: Terrain)
         "is_gate": np.array([any(x < m < y for x, y in openings) for m in middle], bool),
         "tint": np.tile(tint, (count, 1)),
         "gate": np.tile(gate, (count, 1)),
+        "layer": np.full(count, LAYER[kind["layer"]]),
         "pipe": np.full(count, side == 1),
     }
 
@@ -510,7 +515,7 @@ def _put_walls(mesh: Textured, detail: Textured, pieces: list[dict]) -> None:
     w = {name: np.concatenate([p[name] for p in pieces]) for name in pieces[0]}
     a, b, length, is_gate = w["a"], w["b"], w["length"], w["is_gate"]
     low, high = w["low"] - IN_GROUND, w["high"]
-    layer = np.where(is_gate, LAYER["gate"], LAYER["blank_plaster"])
+    layer = np.where(is_gate, LAYER["gate"], w["layer"])
     colour = np.where(is_gate[:, None], w["gate"], w["tint"])
     u = np.column_stack([np.zeros_like(length), np.where(is_gate, 1, length / 3)])
     v = np.column_stack([np.zeros_like(length), np.where(is_gate, 1, 0.7)])
@@ -536,7 +541,7 @@ def _wall_details(detail: Textured, w: dict, ahead: np.ndarray) -> None:
     turn, foot, top = ahead[rows], w["low"][rows], w["high"][rows] + 0.25
     boxes(detail, at, turn, 0.16, 0.07, -WALL_THICK, foot, top, "blank_plaster", tint[rows])
     boxes(detail, at, turn, 0.2, 0.11, -WALL_THICK, top, top + 0.08, "concrete", w["gate"][rows])
-    yellow, pipe = (222, 178, 42), w["high"] + 0.55
+    yellow, pipe = (222, 178, 42), w["high"] + YARD["pipe_over_wall"]
     rows = np.flatnonzero(w["pipe"])
     p = pipe[rows]
     boxes(detail, middle[rows], ahead[rows], half[rows], -0.1, -0.16, p, p + 0.06, "plain", yellow)

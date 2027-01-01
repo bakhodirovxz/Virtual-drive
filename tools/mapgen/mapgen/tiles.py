@@ -24,14 +24,19 @@ UV_STEPS = 256
 CORNER = np.dtype([("place", "<i2", 4), ("normal", "i1", 4), ("uv", "<i2", 2), ("colour", "u1", 4)])
 # Texture, metres covered by one picture, and colour of every road material.
 ROAD = {
-    "asphalt": ("asphalt", 5, (96, 98, 102)),
+    "asphalt": ("asphalt", 5, (108, 107, 104)),
     "sidewalk": ("paving", 2, (196, 188, 174)),
     "kerb": ("concrete", 2.5, (222, 220, 212)),
-    "verge": ("soil", 5, (164, 144, 112)),
+    "verge": ("soil", 5, (176, 160, 132)),
     "marking": ("paint", 2.5, (240, 240, 236)),
     "concrete": ("concrete", 2.5, (204, 202, 194)),
-    "patch": ("asphalt", 2.5, (80, 81, 84)),
+    "patch": ("asphalt", 2.5, (82, 82, 83)),
     "manhole": ("manhole", 1, (255, 255, 255)),
+    "ditch": ("soil", 2.5, (84, 80, 70)),
+    "lip": ("concrete", 2.5, (186, 182, 172)),
+    "ballast": ("soil", 2.5, (150, 142, 132)),
+    "sleeper": ("concrete", 2.5, (196, 192, 182)),
+    "rail": ("plain", 2.5, (128, 112, 100)),
 }
 SKIRT = {"light": 1.5, "far": 6.0}  # how far the edge of coarse ground reaches down
 

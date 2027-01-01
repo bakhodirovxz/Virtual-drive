@@ -28,6 +28,7 @@ KINDS = (
     "sign_crossing",
     "sign_yield",
     "sign_main",
+    "mast",
 )
 TREES = KINDS[:5]
 BARK, STEEL, WOOD = (132, 112, 92), (120, 126, 130), (140, 104, 70)
@@ -266,6 +267,18 @@ def _pole(far: bool) -> Model:
     return m
 
 
+def _mast(far: bool) -> Model:
+    """Holds the wire over a railway. The track lies in front of it."""
+    m, grey_ = Model(), (172, 168, 158)
+    m.tube((0, 0, -0.5), (0, 0, 8), 0.2, 0.14, grey_, 3 if far else 8)
+    m.box((0, -0.03, 6.9), (3.0, 0.03, 6.98), (96, 98, 100))
+    if not far:
+        m.tube((0, 0, 7.8), (2.6, 0, 6.98), 0.02, 0.02, (96, 98, 100), 4)
+        m.tube((0.2, 0, 6.0), (2.9, 0, 5.95), 0.025, 0.025, (96, 98, 100), 4)
+        m.tube((0.25, 0, 6.9), (0.5, 0, 6.9), 0.07, 0.07, (120, 78, 60), 6)
+    return m
+
+
 def _signal(far: bool) -> Model:
     m = Model()
     m.tube((0, 0, -0.3), (0, 0, 3.6), 0.07, 0.07, STEEL, 3 if far else 8)
@@ -351,6 +364,7 @@ def models() -> dict[str, tuple[Model, Model]]:
     drawn = {
         "lamp": _lamp,
         "pole": _pole,
+        "mast": _mast,
         "signal": _signal,
         "shelter": _shelter,
         "bench": _bench,

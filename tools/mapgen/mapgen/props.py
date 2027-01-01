@@ -44,6 +44,7 @@ ROOM = {
     "sign_crossing": (0.25, 0.4, 0.8),
     "sign_yield": (0.25, 0.4, 0.8),
     "sign_main": (0.25, 0.4, 0.8),
+    "mast": (0.3, 0.4, 1.0),
 }
 
 
@@ -81,11 +82,14 @@ def place(
     walls: list[shapely.LineString],
     stops: list[tuple[float, float, float]],
     ground: Terrain,
+    masts: list[tuple[float, float, float]] = (),
 ) -> Props:
     window = area.to_local(shapely.box(*area.bbox))
     wishes = _Wishes()
     for x, y, heading in stops:
         wishes.add("signal", x, y, heading + np.pi)  # the lights look at the driver
+    for x, y, heading in masts:
+        wishes.add("mast", x, y, heading)
     _signs(wishes, graph, shaped)
     _from_osm(wishes, area, osm, graph, shaped)
     _along_roads(wishes, graph, shaped)
@@ -364,7 +368,7 @@ def _keep_possible(
         water = [area.to_local(w.geometry) for w in osm.lines if w.tags.get("waterway") == name]
         keep_away(water, np.full(len(points), width / 2 + 1))
     rails = [area.to_local(w.geometry) for w in osm.lines if w.tags.get("railway") == "rail"]
-    keep_away(rails, np.full(len(points), 4.0))
+    keep_away(rails, np.where(kinds == KINDS.index("mast"), 2.0, 4.0))
     paths = [
         area.to_local(w.geometry) for w in osm.roads if w.tags["highway"] in ("footway", "path")
     ]

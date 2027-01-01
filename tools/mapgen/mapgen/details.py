@@ -13,6 +13,7 @@ from mapgen.buildings import Building
 from mapgen.houses import LAYER, OVERHANG, RULES, STYLES, Textured, Walls, boxes, rgb
 
 DETAILS = RULES["details"]
+HOMES, FLATS = ("courtyard", "cement"), ("brick", "panel", "newbuild", "renovated")
 PARAPET, PARAPET_THICK = 0.55, 0.22
 WHITE, CONCRETE = np.array([236, 234, 226]), np.array([178, 174, 166])
 MACHINE, GLASS = np.array([226, 228, 226]), np.array([120, 124, 128])
@@ -66,14 +67,14 @@ def build(buildings: list[Building], walls: Walls) -> Textured:
         )  # fmt: skip
 
     # One door for a house, between two windows.
-    homes = np.flatnonzero(longest & (style == "courtyard") & (w.bays >= 2) & ~w.plain)
+    homes = np.flatnonzero(longest & np.isin(style, HOMES) & (w.bays >= 2) & ~w.plain)
     door = choose(DETAILS["door_tints"], chance(seed[homes], 1))
     middle = np.round(w.bays[homes] / 2)
     put(homes, middle, 0.5, 0.05, 0, 0.12, 2.25, "door_house", door)
     put(homes, middle, 0.8, 0.9, 0, -0.3, 0.12, "concrete", CONCRETE)
     put(homes, middle, 0.85, 0.95, 0, 2.5, 2.58, "metal", door * 0.9)
 
-    blocks = np.isin(style, ("brick", "panel", "newbuild"))
+    blocks = np.isin(style, FLATS)
     _balconies(
         put, w, np.flatnonzero(blocks & ~w.plain & (w.floors >= 2) & (length > 9)), seed, number
     )
@@ -96,7 +97,8 @@ def build(buildings: list[Building], walls: Walls) -> Textured:
     put(rows, at, 1.1, 1.3, 0, -0.3, 0.1, "concrete", CONCRETE)
     for side in (-1, 1):
         put(rows, at + side * 1.05 / 3, 0.05, 1.4, 1.3, 0, 2.55, "plain", GLASS)
-    _stairheads(mesh, w, along(rows, at), ahead[rows], rows)
+    level = np.array([STYLES[s]["roof"] == "flat" for s in style[rows]], bool)
+    _stairheads(mesh, w, along(rows[level], at[level]), ahead[rows[level]], rows[level])
 
     _shops(put, w, np.flatnonzero(w.shop), seed, number, length)
     school = np.flatnonzero(longest & (style == "school") & (w.bays >= 3))
@@ -148,7 +150,7 @@ def build(buildings: list[Building], walls: Walls) -> Textured:
         choose(RULES["yard_wall"]["gate_tints"], chance(seed[gate], 5)),
     )
 
-    cooled = np.isin(style, ("brick", "panel", "newbuild", "shop", "school")) & ~w.plain
+    cooled = np.isin(style, (*FLATS, "shop", "school")) & ~w.plain
     rows, k = _repeat(np.flatnonzero(cooled), w.bays * np.minimum(w.floors, 9))
     bay, floor = k % w.bays[rows], k // w.bays[rows]
     some = chance(seed[rows], number[rows], k, 6) < DETAILS["air_conditioners"]
@@ -400,7 +402,7 @@ def _chimneys(mesh: Textured, buildings: list[Building], w: Walls) -> None:
     top = {}
     for number, high in zip(w.owner.tolist(), w.top.tolist(), strict=True):
         top[number] = high
-    spots = [n for n, s in enumerate(w.styles) if s == "courtyard" and n in top]
+    spots = [n for n, s in enumerate(w.styles) if s in HOMES and n in top]
     if not spots:
         return
     points = shapely.get_coordinates(

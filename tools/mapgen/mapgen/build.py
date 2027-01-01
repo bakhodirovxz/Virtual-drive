@@ -23,6 +23,7 @@ from mapgen import (
     markings,
     profile,
     props,
+    rails,
     shapes,
     streets,
     terrain,
@@ -31,6 +32,7 @@ from mapgen import (
 from mapgen.area import TILE, Area
 from mapgen.fetch import Files
 from mapgen.ground import COVERS
+from mapgen.mesh import merged
 from mapgen.osm import OsmData
 from mapgen.overture import Building as Outline
 
@@ -56,6 +58,8 @@ def run(area: Area, files: Files, osm: OsmData, extra: list[Outline], out: Path)
     markings.wear(surfaces, roads, shaped)
     ground = profile.lower_under_roads(roads, shaped, surfaces)
 
+    markings.ditches(surfaces, roads, shaped)
+    tracks = rails.build(area, osm, plan, ground)
     print("Houses, yard walls, trees and street furniture ...", flush=True)
     standing, dropped = buildings.clear_roads(found, plan.asphalt)
     buildings.save(standing, fresh / "buildings.parquet")
@@ -63,7 +67,9 @@ def run(area: Area, files: Files, osm: OsmData, extra: list[Outline], out: Path)
     extra_detail = houses.Textured()
     closed = _no_walls_here(area, osm, roads, shaped)
     walls = houses.yard_walls(town, extra_detail, standing, roads, shaped, plan, ground, closed)
-    things = props.place(area, osm, roads, shaped, plan, standing, walls, stops, ground)
+    things = props.place(
+        area, osm, roads, shaped, plan, standing, walls, stops, ground, tracks.masts
+    )
 
     print("Tiles ...", flush=True)
     models = export.models(
@@ -79,9 +85,12 @@ def run(area: Area, files: Files, osm: OsmData, extra: list[Outline], out: Path)
         extra_detail,
         things,
         ground,
+        tracks,
     )
     export.write(models, fresh)
-    plain = collision.files(town, surfaces, things, ground) | tiles.placed_props(things, ground)
+    plain = collision.files(
+        town, merged(surfaces, tracks.mesh), things, ground
+    ) | tiles.placed_props(things, ground)
     for name, data in plain.items():
         (fresh / name).parent.mkdir(exist_ok=True)
         (fresh / name).write_bytes(data)
