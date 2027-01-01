@@ -26,7 +26,9 @@ BANKS = 1.5  # metres that the water reaches into the slope on each side
 FILLED = 0.5  # part of the depth of a canal
 
 
-def cover(area: Area, osm: OsmData, buildings: list[Building], ground: Terrain) -> np.ndarray:
+def cover(
+    area: Area, osm: OsmData, buildings: list[Building], ground: Terrain, gardens=()
+) -> np.ndarray:
     """How much of each cover lies at every grid point: [north, east, cover], 0 to 255."""
     shape = ground.heights.shape
     top = ground.south + (shape[0] - 0.5) * STEP
@@ -61,6 +63,8 @@ def cover(area: Area, osm: OsmData, buildings: list[Building], ground: Terrain) 
         near = ndimage.distance_transform_edt(~homes) * STEP
         part = np.clip(1.5 - near / rule["within"], 0, 1)[..., None]
         result = result * (1 - part) + np.array(rule["cover"]) * part
+    beds = points_in(list(gardens)) > 0
+    result[beds] = RULES["garden"]
     # Patches: grass does not grow evenly, and earth shows through where people walk.
     random = np.random.default_rng(5)
     size = max(shape)

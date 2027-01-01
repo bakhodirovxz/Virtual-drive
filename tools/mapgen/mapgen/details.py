@@ -13,7 +13,8 @@ from mapgen.buildings import Building
 from mapgen.houses import LAYER, OVERHANG, RULES, STYLES, Textured, Walls, boxes, rgb
 
 DETAILS = RULES["details"]
-HOMES, FLATS = ("courtyard", "cement"), ("brick", "panel", "newbuild", "renovated")
+HOMES = ("courtyard", "cement", "mahalla", "mahalla_cement", "mahalla_metal")
+FLATS = ("brick", "panel", "newbuild", "renovated")
 PARAPET, PARAPET_THICK = 0.55, 0.22
 WHITE, CONCRETE = np.array([236, 234, 226]), np.array([178, 174, 166])
 MACHINE, GLASS = np.array([226, 228, 226]), np.array([120, 124, 128])
