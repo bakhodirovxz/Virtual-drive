@@ -2,7 +2,13 @@ import { expect, it } from 'vitest';
 import { readRequest } from './request';
 
 it('shows the town when nothing is asked', () => {
-  expect(readRequest('')).toEqual({ scene: 'town', measureSeconds: 0, tour: null, at: null });
+  expect(readRequest('')).toEqual({
+    scene: 'town',
+    measureSeconds: 0,
+    tour: null,
+    at: null,
+    resolution: 1,
+  });
 });
 
 it('reads the bench scene and limits the time', () => {
@@ -24,4 +30,11 @@ it('reads a place, and ignores a broken one', () => {
 it('knows the two tours', () => {
   expect(readRequest('?tour=map').tour).toBe('map');
   expect(readRequest('?tour=x').tour).toBeNull();
+});
+
+it('draws fewer pixels only when asked, and never none', () => {
+  expect(readRequest('?resolution=0.25').resolution).toBe(0.25);
+  expect(readRequest('?resolution=0.001').resolution).toBe(0.1);
+  for (const bad of ['5', '0', '-1', 'x', ''])
+    expect(readRequest(`?resolution=${bad}`).resolution).toBe(1);
 });

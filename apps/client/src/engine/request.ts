@@ -8,6 +8,8 @@ export interface Request {
   tour: 'drive' | 'map' | null;
   /** Where to start: metres east, north and above the ground, then heading and pitch. */
   at: readonly [east: number, north: number, height: number, heading: number, pitch: number] | null;
+  /** Share of the screen's pixels along each side that is drawn. Helps a machine without a GPU. */
+  resolution: number;
 }
 
 export function readRequest(search: string): Request {
@@ -17,6 +19,7 @@ export function readRequest(search: string): Request {
   const tour = query.get('tour');
   const numbers = (query.get('at') ?? '').split(',').map(Number);
   const [east = 0, north = 0, height = 5, heading = 0, pitch = 0] = numbers;
+  const resolution = Number(query.get('resolution'));
   return {
     scene: scene === 'bench' || scene === 'floor' ? scene : 'town',
     measureSeconds: seconds > 0 ? Math.min(seconds, 600) : 0,
@@ -25,5 +28,6 @@ export function readRequest(search: string): Request {
       numbers.length >= 2 && numbers.every(Number.isFinite)
         ? [east, north, height, heading, pitch]
         : null,
+    resolution: resolution > 0 ? Math.min(Math.max(resolution, 0.1), 1) : 1,
   };
 }

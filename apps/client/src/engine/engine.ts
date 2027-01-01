@@ -181,7 +181,7 @@ export class Engine {
     this.#controls = new FreeCamera(this.#camera, options.canvas);
     this.#boxes = this.#buildBoxes(town ? TOWN_BOXES : FLOOR_BOXES);
     if (town && manifest) {
-      this.#sun = new Sun(!isPhone());
+      this.#sun = new Sun(!isPhone(), options.request.resolution);
       this.#buildTownScene(town, this.#sun, manifest);
       // No tile lies there, so the boxes wait out of sight until someone drops them.
       simulation.placeBoxes([1e5, 0, 0]);
@@ -330,7 +330,8 @@ export class Engine {
   #fitCanvas(): void {
     const { clientWidth: width, clientHeight: height } = this.#options.canvas;
     if (width === 0 || height === 0) return;
-    this.#renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
+    const { resolution } = this.#options.request;
+    this.#renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO) * resolution);
     this.#renderer.setSize(width, height, false);
     this.#camera.aspect = width / height;
     this.#camera.updateProjectionMatrix();

@@ -18,7 +18,8 @@ const tourResult = (page: Page) =>
 async function open(page: Page, query = ''): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`/?backend=webgl2${query}`);
+  // CI draws on its processor, so it gets a tenth of the pixels along each side.
+  await page.goto(`/?backend=webgl2&resolution=0.1${query}`);
   await expect(page.getByTestId('stats')).toBeVisible({ timeout: 50_000 });
   return errors;
 }
@@ -56,7 +57,9 @@ test('the map screen moves the camera, and names its sources', async ({ page }) 
   await open(page, '&at=-300,0');
   const small = page.locator('.minimap canvas');
   await expect(small).toBeVisible();
-  const before = await small.screenshot();
+  // Reads the small map itself. A screenshot would wait for the slow scene behind it.
+  const picture = () => small.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  const before = await picture();
   await page.locator('.minimap > button').first().click();
   const map = page.getByRole('dialog').first();
   await expect(map).toBeVisible();
@@ -70,7 +73,7 @@ test('the map screen moves the camera, and names its sources', async ({ page }) 
   await page.mouse.click(box.x + box.width / 2 + 60, box.y + box.height / 2 + 40);
   await expect(map).toBeHidden();
   await expect(small).toBeVisible();
-  await expect.poll(async () => (await small.screenshot()).equals(before)).toBe(false);
+  await expect.poll(picture).not.toBe(before);
 });
 
 test('without a map the client shows the plain floor', async ({ page }) => {

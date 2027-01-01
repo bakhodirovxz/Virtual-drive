@@ -250,4 +250,13 @@ dialog::backdrop {
   .help {
     display: none;
   }
+
+  /* A second row of buttons would push the map into the panel above it. */
+  .bottom {
+    flex-wrap: nowrap;
+  }
+
+  .legend {
+    flex: none;
+  }
 }

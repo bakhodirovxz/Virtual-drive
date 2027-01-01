@@ -1,5 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// CI has no GPU and draws the town on its processor. These tests look at the page and not at
+// the sharpness of the picture, so they ask for a tenth of the pixels along each side.
+const FEW_PIXELS = 'resolution=0.1';
+
 const stats = (page: Page) => page.getByTestId('stats');
 
 async function hasWebGpu(page: Page): Promise<boolean> {
@@ -15,7 +19,7 @@ function watchErrors(page: Page): string[] {
 
 test('uses WebGPU when the browser has an adapter', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto('/');
+  await page.goto(`/?${FEW_PIXELS}`);
   const expected = (await hasWebGpu(page)) ? 'webgpu' : 'webgl2';
   await expect(stats(page)).toHaveAttribute('data-backend', expected);
   expect(errors).toEqual([]);
@@ -23,7 +27,7 @@ test('uses WebGPU when the browser has an adapter', async ({ page }) => {
 
 test('?backend=webgl2 forces the fallback', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto('/?backend=webgl2');
+  await page.goto(`/?backend=webgl2&${FEW_PIXELS}`);
   await expect(stats(page)).toHaveAttribute('data-backend', 'webgl2');
   expect(errors).toEqual([]);
 });
@@ -32,7 +36,7 @@ test('a missing WebGPU adapter falls back to WebGL 2', async ({ page }) => {
   await page.addInitScript(() => {
     if (navigator.gpu) navigator.gpu.requestAdapter = () => Promise.resolve(null);
   });
-  await page.goto('/');
+  await page.goto(`/?${FEW_PIXELS}`);
   await expect(stats(page)).toHaveAttribute('data-backend', 'webgl2');
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
@@ -62,7 +66,7 @@ test('a lost WebGPU device continues on WebGL 2 and says so', async ({ page }) =
 });
 
 test('a lost WebGL 2 context shows a message with a reload button', async ({ page }) => {
-  await page.goto('/?backend=webgl2');
+  await page.goto(`/?backend=webgl2&${FEW_PIXELS}`);
   await expect(stats(page)).toBeVisible();
   await page.evaluate(() => {
     const context = document.querySelector('canvas')?.getContext('webgl2');
@@ -131,7 +135,7 @@ for (const [width, height] of [
   for (const locale of ['uz', 'ru', 'en'] as const) {
     test(`layout fits ${width}x${height} in ${locale}`, async ({ browser }, info) => {
       const page = await browser.newPage({ locale, viewport: { width, height } });
-      await page.goto('/?backend=webgl2');
+      await page.goto(`/?backend=webgl2&${FEW_PIXELS}`);
       await expect(page.locator('.minimap')).toBeVisible();
       await page.getByRole('button', { name: HEIGHTS[locale] }).click();
       const problems = await page.evaluate(() => {
