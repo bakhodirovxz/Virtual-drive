@@ -6,7 +6,8 @@ Hozirgi faza: **Phase 2**, reja: [plans/phase-2.md](plans/phase-2.md).
 | --- | --- |
 | M1 mashina fizikasi, uch mashina | `main` da (pull request #13) |
 | Xarita: Katak mahalla, ulangan uylar, trassa to'sig'i | `main` da (pull request #14) |
-| M2 brauzerda haydash | Ko'rib chiqishda |
+| M2 brauzerda haydash | `main` da (pull request #15) |
+| M2b batafsil mashinalar, o'yin oldidan menyu, haydash ekrani | Navbatda |
 | M3 odam, M4 ovoz, M5 sozlamalar va sensor | Keyin |
 
 ## Phase 1
@@ -43,6 +44,8 @@ nom, logotip yoki sahifa dizayni ko'chirilmaydi:
 - Mashinalar: silliq kuzov, panjara, faralar ichi, eshik choklari, quyma disk, bo'yoq rangini tanlash, 360 daraja aylantirish.
 - O'yin oldidan menyu: mashina sahnada turadi, yonida garaj, sozlamalar (ovoz, grafika, til), joy tanlash va katta
   "Davom etish" tugmasi. Akkaunt Phase 3 da ulanadi, ungacha oxirgi joy brauzerning o'zida saqlanadi.
+- Haydash ekrani: ko'cha nomi, yoqilg'i, yirik tezlik raqami, tezlik chegarasi belgisi, chiroq, burilish va signal
+  tugmalari, tun va qish ko'rinishi.
 
 ## Phase 0
 
