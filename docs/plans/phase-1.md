@@ -63,7 +63,15 @@ Meshopt va KTX2 uchun alohida dasturlar kerak bo'ladi, ular M5 da tanlanadi.
 | Natija har kompyuterda bir xil chiqmasligi | Versiyalarni qotirish, tartiblash, koordinatalarni yaxlitlash; xesh CI'da |
 | Telefon byudjeti hali o'lchanmagan | Bench har bosqichda, telefon natijasi M3 gacha |
 
+## M3 da qabul qilingan qarorlar
+
+- OSM'da bu hududda yo'l kengligi umuman yo'q. Katta yo'llar kengligi `rules/roads.json` dan, kichik ko'chalarniki
+  binolar orasidagi bo'shliqdan olinadi (3,5 m dan tor emas).
+- Ko'prik balandligi OSM'da yo'q. U ostidan nima o'tishiga qarab hisoblanadi: temir yo'l ustida 6,5 m, yo'l ustida 5 m.
+- Temir yo'l relslari hali chizilmaydi, faqat ko'prik balandligiga ta'sir qiladi.
+- M4 uchun qolgani: 552 bino konturi yo'lga 2 m² dan ko'p kirib turibdi, ular kesiladi yoki tashlanadi.
+
 ## Egasidan kerak
 
 1. Taniqli 10 joy nomi (M4 gacha).
-2. Telefonlarda FPS (M3 gacha).
+2. Telefonlarda FPS. M3 usiz boshlandi, lekin tile og'irligini belgilash uchun M5 gacha shart.

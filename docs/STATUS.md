@@ -5,8 +5,9 @@ Hozirgi faza: **Phase 1**, reja: [plans/phase-1.md](plans/phase-1.md).
 | Phase 1 bosqichi | Holat |
 | --- | --- |
 | M1 ma'lumot hisoboti | `main` da (pull request #6): [reports/yangiyol.md](../reports/yangiyol.md). Egasi siljitilgan hududni tanladi |
-| M2 toza ma'lumot, relyef, yo'l grafi | Ko'rib chiqishda |
-| M3 dan M6 gacha | Boshlanmagan. M3 dan oldin telefon FPS kerak |
+| M2 toza ma'lumot, relyef, yo'l grafi | `main` da (pull request #7) |
+| M3 yo'l geometriyasi | Ko'rib chiqishda |
+| M4 dan M6 gacha | Boshlanmagan. Telefon FPS va 10 joy nomi kutilmoqda |
 
 ## Phase 0
 

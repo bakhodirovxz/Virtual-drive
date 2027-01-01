@@ -124,3 +124,18 @@ def test_file_round_trip_and_same_bytes(tmp_path):
     # North is negative Z in the game, and this road runs north.
     assert points["z"][1] < points["z"][0]
     assert points["y"].tolist() == [7, 7]
+
+
+def test_small_street_fits_between_the_buildings():
+    def street(kind: str, gap: float) -> float:
+        result = build(way(1, {1: (-100, 0), 2: (100, 0)}, highway=kind))
+        line = shapely.LineString(result.edges[0].points[:, :2])
+        wall = shapely.offset_curve(line, gap + 5).buffer(5, cap_style="flat")
+        on_the_road = line.centroid.buffer(3)  # a wrong outline must not narrow the street
+        graph.fit_between_buildings(result, [wall, on_the_road])
+        return result.edges[0].half_width
+
+    assert street("living_street", 30) == 2.5
+    assert street("living_street", 2.3) == pytest.approx(2.0, abs=0.02)
+    assert street("living_street", 1.2) == 1.75
+    assert street("primary", 2.3) == 7.5

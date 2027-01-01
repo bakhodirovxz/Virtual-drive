@@ -1,14 +1,124 @@
 {
-  "needs_review": "Speed limits and lane counts are assumptions. The owner must check the speeds against the current Uzbek traffic rules before exams use them.",
+  "needs_review": "Speed limits, lane counts, widths and markings are assumptions. The owner must check speeds and markings against the current Uzbek traffic rules before exams use them.",
   "classes": {
-    "motorway": { "lanes": 4, "speed": 100 },
-    "trunk": { "lanes": 4, "speed": 60 },
-    "primary": { "lanes": 4, "speed": 60 },
-    "secondary": { "lanes": 2, "speed": 60 },
-    "tertiary": { "lanes": 2, "speed": 60 },
-    "unclassified": { "lanes": 2, "speed": 60 },
-    "residential": { "lanes": 2, "speed": 30 },
-    "living_street": { "lanes": 2, "speed": 20 },
-    "service": { "lanes": 2, "speed": 20 }
+    "motorway": {
+      "lanes": 4,
+      "speed": 100,
+      "lane_width": 3.75,
+      "shoulder": 0.5,
+      "marked": true,
+      "side": {
+        "kind": "verge",
+        "width": 1
+      }
+    },
+    "trunk": {
+      "lanes": 4,
+      "speed": 60,
+      "lane_width": 3.5,
+      "shoulder": 0.5,
+      "marked": true,
+      "side": {
+        "kind": "sidewalk",
+        "width": 2.25
+      }
+    },
+    "primary": {
+      "lanes": 4,
+      "speed": 60,
+      "lane_width": 3.5,
+      "shoulder": 0.5,
+      "marked": true,
+      "side": {
+        "kind": "sidewalk",
+        "width": 2.25
+      }
+    },
+    "secondary": {
+      "lanes": 2,
+      "speed": 60,
+      "lane_width": 3.5,
+      "shoulder": 0.5,
+      "marked": true,
+      "side": {
+        "kind": "sidewalk",
+        "width": 2.25
+      }
+    },
+    "tertiary": {
+      "lanes": 2,
+      "speed": 60,
+      "lane_width": 3.25,
+      "shoulder": 0.5,
+      "marked": true,
+      "side": {
+        "kind": "sidewalk",
+        "width": 2.25
+      }
+    },
+    "unclassified": {
+      "lanes": 2,
+      "speed": 60,
+      "lane_width": 3,
+      "shoulder": 0,
+      "marked": false,
+      "side": {
+        "kind": "verge",
+        "width": 1
+      }
+    },
+    "residential": {
+      "lanes": 2,
+      "speed": 30,
+      "lane_width": 3,
+      "shoulder": 0,
+      "marked": false,
+      "side": {
+        "kind": "verge",
+        "width": 1
+      }
+    },
+    "living_street": {
+      "lanes": 2,
+      "speed": 20,
+      "lane_width": 2.5,
+      "shoulder": 0,
+      "marked": false,
+      "side": {
+        "kind": "verge",
+        "width": 1
+      }
+    },
+    "service": {
+      "lanes": 2,
+      "speed": 20,
+      "lane_width": 2.5,
+      "shoulder": 0,
+      "marked": false,
+      "side": {
+        "kind": "verge",
+        "width": 1
+      }
+    }
+  },
+  "markings": {
+    "line_width": 0.12,
+    "dash": 3,
+    "gap": 9,
+    "edge_line_classes": ["motorway", "trunk", "primary"],
+    "double_line_from_lanes": 4,
+    "stop_line_width": 0.4,
+    "zebra_length": 4,
+    "zebra_stripe": 0.4,
+    "zebra_gap": 0.6
+  },
+  "bridges": {
+    "max_grade": 0.05,
+    "deck": 1,
+    "clearance": {
+      "rail": 6.5,
+      "road": 5,
+      "path": 3
+    }
   }
 }

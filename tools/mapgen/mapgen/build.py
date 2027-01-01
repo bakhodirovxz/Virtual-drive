@@ -7,7 +7,17 @@ from pathlib import Path
 
 import numpy as np
 
-from mapgen import buildings, graph, graph_file, terrain
+from mapgen import (
+    buildings,
+    check,
+    graph,
+    graph_file,
+    markings,
+    mesh,
+    profile,
+    streets,
+    terrain,
+)
 from mapgen.area import Area
 from mapgen.fetch import Files
 from mapgen.osm import OsmData
@@ -20,13 +30,22 @@ def run(area: Area, files: Files, osm: OsmData, extra: list[Outline], out: Path)
     houses = buildings.build(area, osm.buildings, extra)
     buildings.save(houses, out / "buildings.parquet")
     print("Terrain ...", flush=True)
-    ground = terrain.build(area, files.elevation, osm.roads, osm.lines)
-    np.save(out / "terrain.npy", ground.heights)
-    print("Road graph ...", flush=True)
-    roads = graph.build(area, osm, ground)
+    bare = terrain.build(area, files.elevation, osm.roads)
+    print("Road graph and heights ...", flush=True)
+    roads = graph.build(area, osm, bare)
+    graph.fit_between_buildings(roads, [b.polygon for b in houses])
+    shaped = profile.shape(area, roads, osm, bare)
     (out / "roads.bin").write_bytes(graph_file.to_bytes(roads))
+    print("Road surfaces ...", flush=True)
+    surfaces, plan = streets.build(roads, shaped)
+    markings.build(surfaces, roads, shaped)
+    triangles = mesh.save(surfaces, out / "road_mesh.npz")
+    ground = profile.lower_under_roads(roads, shaped, surfaces)
+    np.save(out / "terrain.npy", ground.heights)
+    print("Checks ...", flush=True)
+    measured = check.run(area, osm, roads, shaped, surfaces, ground)
 
-    names = ("buildings.parquet", "terrain.npy", "roads.bin")
+    names = ("buildings.parquet", "terrain.npy", "roads.bin", "road_mesh.npz")
     manifest = {
         "area": area.key,
         "origin_epsg32642": area.origin,
@@ -43,6 +62,12 @@ def run(area: Area, files: Files, osm: OsmData, extra: list[Outline], out: Path)
     text = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
     (out / "manifest.json").write_text(text, encoding="utf-8", newline="\n")
     describe(houses, ground, roads, manifest)
+    print("Road triangles: " + ", ".join(f"{k} {n}" for k, n in triangles.items()))
+    in_the_way = check.buildings_on_road([b.polygon for b in houses], plan.asphalt)
+    print(f"Buildings that stand on a road: {in_the_way}")
+    print("Measured: " + ", ".join(f"{k} {v:.2f}" for k, v in measured.items()))
+    if bad := check.problems(measured):
+        raise SystemExit("The road mesh is wrong: " + "; ".join(bad))
     return manifest
 
 
