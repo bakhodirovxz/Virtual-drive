@@ -5,7 +5,7 @@ import struct
 import numpy as np
 import pytest
 import shapely
-from test_streets import AREA, Town, town, way
+from test_streets import AREA, town, way
 from test_town import MIDDLE, house
 
 from mapgen import (
@@ -29,7 +29,7 @@ from mapgen.osm import Feature, OsmData
 from mapgen.terrain import Terrain
 
 
-def street_town() -> tuple[tiles.Files, Town]:
+def street_town() -> tuple:
     here = town(
         way(1, {1: (-700, 0), 5: (0, 0), 2: (700, 0)}, highway="primary"),
         way(2, {3: (0, -300), 5: (0, 0), 4: (20, 300)}, highway="living_street"),
@@ -50,12 +50,12 @@ def street_town() -> tuple[tiles.Files, Town]:
         AREA, here.osm, here.graph, here.shaped, here.plan, here.mesh, homes, mesh, sides, extra,
         things, floor, rails.Tracks(),
     )  # fmt: skip
-    return files, here
+    return files, here, homes, mesh, things, floor
 
 
 @pytest.fixture(scope="module")
 def built():
-    return street_town()
+    return street_town()[:2]
 
 
 def places(part: tiles.Part) -> np.ndarray:
@@ -237,7 +237,7 @@ def test_budget_notices_a_tile_that_is_too_heavy(built):
 
 
 def test_same_bytes_every_time(built):
-    again, _ = street_town()
+    again = street_town()[0]
     files, _ = built
     assert list(files) == list(again)
     for name, parts in files.items():

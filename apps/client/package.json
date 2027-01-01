@@ -10,6 +10,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@tosh/content": "workspace:*",
     "@tosh/i18n": "workspace:*",
     "@tosh/sim-wasm": "workspace:*",
     "react": "19.3.1",

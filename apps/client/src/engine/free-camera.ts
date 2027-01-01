@@ -1,6 +1,8 @@
 import type { PerspectiveCamera } from 'three/webgpu';
 
 const SPEED = 12; // m/s
+/** With Shift held: 120 km/h times two, to cross the map in a reasonable time. */
+const FAST = 67;
 const LOOK_RADIANS_PER_PIXEL = 0.004;
 const STICK_RADIANS_PER_SECOND = 2;
 const STICK_DEAD_ZONE = 0.15;
@@ -19,6 +21,8 @@ const KEYS: Record<string, readonly [right: number, up: number, forward: number]
   ArrowLeft: [-1, 0, 0],
   KeyE: [0, 1, 0],
   KeyQ: [0, -1, 0],
+  ShiftLeft: [0, 0, 0],
+  ShiftRight: [0, 0, 0],
 };
 
 /** Debug camera. Keyboard or left stick: move. Drag or right stick: look. Pinch: forward. */
@@ -64,7 +68,8 @@ export class FreeCamera {
       this.#look(axis(2) * turn, axis(3) * turn);
     }
     const length = Math.hypot(right, up, forward);
-    const metres = (SPEED * seconds) / Math.max(1, length);
+    const fast = this.#held.has('ShiftLeft') || this.#held.has('ShiftRight');
+    const metres = ((fast ? FAST : SPEED) * seconds) / Math.max(1, length);
     this.#move(right * metres, up * metres, forward * metres);
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
   }

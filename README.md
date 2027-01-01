@@ -34,7 +34,18 @@ pnpm dev
 ```
 
 `pnpm dev` WASM'ni yig'adi, `.env` faylini yaratadi, PostgreSQL va Redis'ni yoqadi, so'ng klientni ochadi: http://localhost:5173.
-`http://localhost:5173/?backend=webgl2` WebGL 2 ni majburan yoqadi.
+Shaharni ko'rish uchun avval xarita yig'ilgan bo'lishi kerak, [Xarita quvuri](#xarita-quvuri) ga qarang. Xarita bo'lmasa
+klient oddiy maydonni ko'rsatadi.
+
+Manzilga qo'shsa bo'ladiganlar (`/?a=1&b=2` ko'rinishida):
+
+| Qo'shimcha | Nima qiladi |
+| --- | --- |
+| `backend=webgl2` | WebGL 2 ni majburan yoqadi |
+| `at=-216,771,5,190,-3` | Shu joydan boshlaydi: sharqqa va shimolga metr, balandlik, yo'nalish (0 shimol, 90 sharq), qiyalik |
+| `scene=floor`, `scene=bench` | Xaritasiz oddiy maydon yoki og'ir sinov sahnasi |
+| `tour=drive`, `tour=map` | 120 km/soat bilan 1 km yurish yoki butun xaritani aylanish. Natija `window.tourResult` da |
+
 Klient `Ctrl+C` bilan to'xtaydi. Bazalar ishlab turadi, ularni `pnpm dev:stop` to'xtatadi; ma'lumotlar saqlanib qoladi.
 
 PostgreSQL 55432, Redis 56379 portda va faqat shu kompyuterdan ochiq. Portni `.env` da o'zgartirish mumkin:
@@ -49,6 +60,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm i18n:check
 pnpm test:e2e   # haqiqiy Google Chrome'da, u o'rnatilgan bo'lishi kerak
 ```
 
+`pnpm test:e2e` uchun kichik sinov shahri kerak, uni bir marta yasang (`tools/mapgen` da, Python o'rnatilgach):
+`PYTHONPATH=. .venv/Scripts/python tests/make_demo.py data/build/demo`. PowerShell'da oldin `$env:PYTHONPATH = '.'`.
+
 `pnpm build:wasm` Rust simulyatsiyasini brauzer uchun yig'adi. Rust kodi o'zgarsa, `pnpm test` dan oldin uni qayta bajaring.
 Native va WASM natijalari bitta fayl bilan solishtiriladi: [determinism.json](crates/sim/tests/determinism.json).
 
@@ -56,10 +70,10 @@ Native va WASM natijalari bitta fayl bilan solishtiriladi: [determinism.json](cr
 
 ## Unumdorlik
 
-`pnpm bench` og'ir sahnani (2000 bino, 200 daraxt, soyali quyosh, 100 quti) ikki o'lcham va ikki backend'da o'lchaydi,
-natijani `bench/results/latest.json` ga yozadi va [bench/baseline.json](bench/baseline.json) bilan solishtiradi.
+`pnpm bench` og'ir sahnani (2000 bino, 200 daraxt, soyali quyosh, 100 quti) ikki o'lcham va ikki backend'da, keyin
+haqiqiy shaharda 120 km/soat bilan yurishni ikki backend'da o'lchaydi (xarita yig'ilgan bo'lishi kerak). Natijani `bench/results/latest.json` ga yozadi va [bench/baseline.json](bench/baseline.json) bilan solishtiradi.
 
-- Taxminan bir daqiqa ishlaydi. Shu paytda kompyuterda boshqa og'ir ish qilmang.
+- Taxminan bir yarim daqiqa ishlaydi. Shu paytda kompyuterda boshqa og'ir ish qilmang.
 - Vaqtlar faqat baza olingan kompyuterda solishtiriladi. Boshqasida faqat chizish buyruqlari, uchburchaklar va teksturalar tekshiriladi.
 - Ataylab qilingan o'zgarishdan keyin bazani `pnpm bench:update` yangilaydi. Sababini pull request'da yozing.
 - Kichik ekran o'lchami telefon tezligini ko'rsatmaydi, telefonni alohida o'lchash kerak.
@@ -90,6 +104,7 @@ python -m venv .venv
 | `<x>_<y>/light.glb` | O'rta masofa uchun yengil tile |
 | `<x>_<y>/far.glb` | Uzoq masofa uchun eng yengil, birlashtirilgan tile |
 | `<x>_<y>/collision.bin` | To'qnashuv shakli, ko'rinadigan modeldan alohida. Format: [collision.py](tools/mapgen/mapgen/collision.py) |
+| `outlines.bin` | Bino konturlari, xarita oynasi va balandlik manbasi ko'rinishi uchun. Format: [outlines.py](tools/mapgen/mapgen/outlines.py) |
 | `<x>_<y>/props.bin` | Daraxt va jihozlar qayerda turishi |
 | `models.glb` | Daraxt, chiroq, belgi va boshqa jihozlar modeli, har biri to'liq va yengil |
 | `town.ktx2`, `props.ktx2` | Umumiy teksturalar, videokarta xotirasida ham siqilgan holda turadi |

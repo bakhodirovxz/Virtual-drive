@@ -1,8 +1,11 @@
 import { LOCALES, isLocale, translator, type MessageKey } from '@tosh/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { backendAfterLoss, requestedBackend, requestedBench } from '../engine/backend';
+import { backendAfterLoss, requestedBackend } from '../engine/backend';
 import { Engine, type Stats } from '../engine/engine';
+import { readRequest } from '../engine/request';
+import { HeightLegend } from './HeightLegend';
 import { StatsPanel } from './StatsPanel';
+import { TownMap } from './TownMap';
 import { initialLocale, saveLocale } from './locale';
 
 const LANGUAGE_NAMES = { uz: 'lang.uz', ru: 'lang.ru', en: 'lang.en' } as const;
@@ -14,7 +17,8 @@ export function App() {
   const [error, setError] = useState<MessageKey | null>(null);
   const [fellBack, setFellBack] = useState(false);
   const host = useRef<HTMLDivElement>(null);
-  const engine = useRef<Engine | null>(null);
+  const [engine, setEngine] = useState<Engine | null>(null);
+  const [heights, setHeights] = useState(false);
   const t = useMemo(() => translator(locale), [locale]);
 
   useEffect(() => {
@@ -27,10 +31,11 @@ export function App() {
     const canvas = document.createElement('canvas');
     host.current?.append(canvas);
     let cancelled = false;
+    let running: Engine | null = null;
     Engine.start({
       canvas,
       backend,
-      ...requestedBench(location.search),
+      request: readRequest(location.search),
       onStats: setStats,
       onLost: (lost) => {
         const next = backendAfterLoss(lost);
@@ -43,7 +48,7 @@ export function App() {
     }).then(
       (started) => {
         if (cancelled) started.dispose();
-        else engine.current = started;
+        else setEngine((running = started));
       },
       (reason: unknown) => {
         console.error(reason);
@@ -52,11 +57,13 @@ export function App() {
     );
     return () => {
       cancelled = true;
-      engine.current?.dispose();
-      engine.current = null;
+      running?.dispose();
+      setEngine(null);
       canvas.remove();
     };
   }, [backend]);
+
+  useEffect(() => engine?.setHeightView(heights), [engine, heights]);
 
   return (
     <>
@@ -94,15 +101,31 @@ export function App() {
             {t('app.loading')}
           </p>
         )}
-        {!error && stats && (
+        {!error && stats && engine && (
           <div className="bottom">
+            {engine.hasMap && <TownMap engine={engine} t={t} />}
+            {heights && <HeightLegend t={t} />}
             {fellBack && (
               <p className="panel" role="status">
                 {t('notice.fallback')}
               </p>
             )}
-            <p className="panel">{t('help.camera')}</p>
-            <button type="button" onClick={() => engine.current?.push()}>
+            <p className="panel help">{t(engine.hasMap ? 'help.town' : 'help.camera')}</p>
+            {engine.hasMap && (
+              <>
+                <button
+                  type="button"
+                  aria-pressed={heights}
+                  onClick={() => setHeights((shown) => !shown)}
+                >
+                  {t('heights.title')}
+                </button>
+                <button type="button" onClick={() => engine.dropBoxes()}>
+                  {t('boxes.drop')}
+                </button>
+              </>
+            )}
+            <button type="button" onClick={() => engine.push()}>
               {t('boxes.push')}
             </button>
           </div>

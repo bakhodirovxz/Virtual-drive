@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { backendAfterLoss, requestedBackend, requestedBench } from './backend';
+import { backendAfterLoss, requestedBackend } from './backend';
 import { FixedClock } from './fixed-clock';
 import { FrameMeter } from './frame-meter';
 
@@ -7,12 +7,6 @@ test('only ?backend=webgl2 forces the fallback', () => {
   expect(requestedBackend('?backend=webgl2')).toBe('webgl2');
   expect(requestedBackend('?backend=other')).toBe('webgpu');
   expect(requestedBackend('')).toBe('webgpu');
-});
-
-test('measures only in the bench scene', () => {
-  expect(requestedBench('?scene=bench&measure=8')).toEqual({ bench: true, measureSeconds: 8 });
-  expect(requestedBench('?scene=bench&measure=x')).toEqual({ bench: true, measureSeconds: 0 });
-  expect(requestedBench('?measure=8')).toEqual({ bench: false, measureSeconds: 0 });
 });
 
 test('a lost WebGPU device falls back, a lost WebGL 2 context does not', () => {

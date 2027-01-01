@@ -1,8 +1,11 @@
+import surfaces from '@tosh/content/surfaces.json';
 import { FLOATS_PER_BODY, Simulation, type Push } from '@tosh/sim-wasm';
 import {
+  ACESFilmicToneMapping,
   BoxGeometry,
   Color,
   DirectionalLight,
+  Fog,
   HemisphereLight,
   InstancedMesh,
   Matrix4,
@@ -21,6 +24,12 @@ import { buildBenchScene } from './bench-scene';
 import { FixedClock } from './fixed-clock';
 import { FrameMeter, type FrameTimes } from './frame-meter';
 import { FreeCamera } from './free-camera';
+import { loadManifest, type Manifest } from './map/manifest';
+import type { Outline, Road } from './map/plan-files';
+import { Town } from './map/town';
+import type { Request } from './request';
+import { Sun } from './sun';
+import { around, straight, Tour, type Spot } from './tour';
 
 export interface Stats extends FrameTimes {
   backend: Backend;
@@ -32,17 +41,44 @@ export interface Stats extends FrameTimes {
 export interface EngineOptions {
   canvas: HTMLCanvasElement;
   backend: Backend;
-  /** The fixed heavy scene for `pnpm bench` instead of the plain floor. */
-  bench: boolean;
-  /** Records the bench for this long and stores `window.benchResult`. 0 turns it off. */
-  measureSeconds: number;
+  request: Request;
   onStats: (stats: Stats) => void;
   /** The GPU connection is gone. The engine has stopped and must be disposed. */
   onLost: (backend: Backend) => void;
 }
 
-const BOXES = 100;
+/** What a tour saw. Read by the tests and by bench/run.mjs. */
+export interface TourResult {
+  /** GPU memory in bytes at the start, and at the end once all loading is over. */
+  memoryBefore: number;
+  memoryAfter: number;
+  /** The closest that anything missing, or anything still coarse, came to the camera. */
+  nearestHole: number;
+  nearestFar: number;
+  /** Frames in which the ground under the camera was not solid yet. */
+  framesWithoutGround: number;
+  longestFrameMs: number;
+  failedFiles: number;
+}
+
+declare global {
+  interface Window {
+    /** Set by `?tour=drive` and `?tour=map` at the end of the tour. */
+    tourResult?: TourResult;
+  }
+}
+
+/** What the map screen draws from. */
+export interface PlanData {
+  manifest: Manifest;
+  roads: Road[];
+  outlines: Outline[];
+}
+
+const MAP_BASE = `${import.meta.env.BASE_URL}map/`;
 const SEED = 1;
+const FLOOR_BOXES = 100;
+const TOWN_BOXES = 40;
 /** Same size as the boxes in crates/sim. */
 const BOX_SIZE = [1, 0.8, 0.6] as const;
 const PUSH: Push = [3, 8, -3];
@@ -50,6 +86,19 @@ const PUSH: Push = [3, 8, -3];
 const MAX_PIXEL_RATIO = 2;
 /** In the bench the boxes are pushed this often, because sleeping bodies cost nothing. */
 const BENCH_PUSH_STEPS = 120;
+/** The camera stays this far above whatever is solid below it. */
+const CAMERA_ABOVE_GROUND = 1.2;
+/** Higher than anything in the town. */
+const FROM_ABOVE = 500;
+const TOUR_HEIGHT = 10;
+const TOUR_SPEEDS = { drive: 120 / 3.6, map: 400 };
+/** Everything must have been quiet for this long before GPU memory is read. */
+const QUIET_MS = 1500;
+
+/** A phone gets the phone distances, and no shadows. */
+function isPhone(): boolean {
+  return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+}
 
 export class Engine {
   readonly #renderer: WebGPURenderer;
@@ -63,15 +112,30 @@ export class Engine {
   readonly #meter = new FrameMeter();
   readonly #resize: ResizeObserver;
   readonly #backend: Backend;
-  readonly #recorder: BenchRecorder | null;
+  readonly #town: Town | null;
+  readonly #manifest: Manifest | null;
+  readonly #sun: Sun | null = null;
+  #recorder: BenchRecorder | null = null;
   #steps = 0;
   #lastFrame = 0;
   #pushNext = false;
   #stopped = false;
+  #ground = 0;
+  /** Height above the ground that the camera takes as soon as the ground is known. */
+  #landAt: number | null = null;
+  readonly #before = new Vector3();
+  readonly #velocity = new Vector3();
+  #tour: Tour | null = null;
+  #tourResult: TourResult | null = null;
+  #quietMs = 0;
+  #heaviest = { drawCalls: 0, triangles: 0 };
 
   /** Rejects when neither WebGPU nor WebGL 2 works, or the simulation cannot load. */
   static async start(options: EngineOptions): Promise<Engine> {
-    const simulation = await Simulation.create(SEED, BOXES);
+    const manifest = options.request.scene === 'town' ? await loadManifest(MAP_BASE) : null;
+    const simulation = manifest
+      ? await Simulation.createWithMap(SEED, TOWN_BOXES, manifest.tile, frictions(manifest))
+      : await Simulation.create(SEED, FLOOR_BOXES);
     const renderer = new WebGPURenderer({
       canvas: options.canvas,
       antialias: true,
@@ -80,26 +144,48 @@ export class Engine {
     try {
       // three.js itself moves to WebGL 2 when WebGPU has no adapter.
       await renderer.init();
+      const phone = isPhone();
+      const town = manifest
+        ? await Town.load(
+            {
+              base: MAP_BASE,
+              manifest,
+              lod: manifest.lod[phone ? 'phone' : 'pc'],
+              shadows: !phone,
+              simulation,
+            },
+            renderer,
+          )
+        : null;
+      return new Engine(options, renderer, simulation, town, manifest);
     } catch (error) {
       simulation.dispose();
       throw error;
     }
-    return new Engine(options, renderer, simulation);
   }
 
-  private constructor(options: EngineOptions, renderer: WebGPURenderer, simulation: Simulation) {
+  private constructor(
+    options: EngineOptions,
+    renderer: WebGPURenderer,
+    simulation: Simulation,
+    town: Town | null,
+    manifest: Manifest | null,
+  ) {
     this.#options = options;
     this.#renderer = renderer;
     this.#simulation = simulation;
+    this.#town = town;
+    this.#manifest = manifest;
     this.#backend = 'isWebGPUBackend' in renderer.backend ? 'webgpu' : 'webgl2';
 
-    this.#recorder =
-      options.measureSeconds > 0 ? new BenchRecorder(options.measureSeconds * 1000) : null;
-
-    this.#camera.position.set(3, 6, options.bench ? 40 : 22);
     this.#controls = new FreeCamera(this.#camera, options.canvas);
-    this.#controls.pitch = -0.15;
-    this.#boxes = this.#buildScene();
+    this.#boxes = this.#buildBoxes(town ? TOWN_BOXES : FLOOR_BOXES);
+    if (town && manifest) {
+      this.#sun = new Sun(!isPhone(), options.request.resolution);
+      this.#buildTownScene(town, this.#sun, manifest);
+      // No tile lies there, so the boxes wait out of sight until someone drops them.
+      simulation.placeBoxes([1e5, 0, 0]);
+    } else this.#buildFloorScene();
 
     renderer.onDeviceLost = () => {
       if (this.#stopped) return;
@@ -112,15 +198,51 @@ export class Engine {
     void renderer.setAnimationLoop((time: number) => this.#frame(time));
   }
 
+  get hasMap(): boolean {
+    return this.#town !== null;
+  }
+
+  /** Place and direction of the camera, for the map screen. */
+  view(): { x: number; z: number; yaw: number } {
+    const { x, z } = this.#camera.position;
+    return { x, z, yaw: this.#controls.yaw };
+  }
+
+  /** Jumps to a place, and stands above the ground there. */
+  moveTo(x: number, z: number, height = 5): void {
+    this.#camera.position.set(x, FROM_ABOVE, z);
+    this.#before.copy(this.#camera.position);
+    this.#landAt = height;
+  }
+
+  async plan(): Promise<PlanData | null> {
+    if (!this.#town || !this.#manifest) return null;
+    const [roads, outlines] = await Promise.all([this.#town.roads(), this.#town.outlines()]);
+    return { manifest: this.#manifest, roads, outlines };
+  }
+
+  setHeightView(on: boolean): void {
+    this.#town?.setHeightView(on);
+  }
+
   /** Pushes the boxes on the next simulation step. */
   push(): void {
     this.#pushNext = true;
+  }
+
+  /** Lets the boxes fall in front of the camera. */
+  dropBoxes(): void {
+    const ahead = this.#camera.getWorldDirection(new Vector3()).setY(0).normalize();
+    const { x, y, z } = this.#camera.position.clone().addScaledVector(ahead, 14);
+    const ground = this.#simulation.heightBelow([x, y + 50, z]) ?? this.#ground;
+    this.#simulation.placeBoxes([x, ground + 5, z]);
   }
 
   dispose(): void {
     this.#stop();
     this.#controls.dispose();
     this.#resize.disconnect();
+    this.#town?.dispose();
     this.#scene.traverse((object) => {
       if (!(object instanceof Mesh)) return;
       object.geometry.dispose();
@@ -136,7 +258,24 @@ export class Engine {
     void this.#renderer.setAnimationLoop(null);
   }
 
-  #buildScene(): InstancedMesh {
+  #buildBoxes(count: number): InstancedMesh {
+    const boxes = new InstancedMesh(
+      new BoxGeometry(...BOX_SIZE),
+      new MeshStandardNodeMaterial({ roughness: 0.7 }),
+      count,
+    );
+    const colour = new Color();
+    for (let i = 0; i < count; i++) boxes.setColorAt(i, colour.setHSL((i * 0.618) % 1, 0.55, 0.5));
+    // Its bounds change every frame and it is always near the camera.
+    boxes.frustumCulled = false;
+    this.#scene.add(boxes);
+    return boxes;
+  }
+
+  #buildFloorScene(): void {
+    const bench = this.#options.request.scene === 'bench';
+    this.#camera.position.set(3, 6, bench ? 40 : 22);
+    this.#controls.pitch = -0.15;
     this.#scene.background = new Color(0x9cc4e4);
     const sun = new DirectionalLight(0xfff1d6, 3);
     sun.position.set(20, 40, 15);
@@ -145,29 +284,54 @@ export class Engine {
       new MeshStandardNodeMaterial({ color: 0x8a9a6b, roughness: 1 }),
     );
     floor.rotation.x = -Math.PI / 2;
-    const boxes = new InstancedMesh(
-      new BoxGeometry(...BOX_SIZE),
-      new MeshStandardNodeMaterial({ roughness: 0.7 }),
-      BOXES,
-    );
-    const colour = new Color();
-    for (let i = 0; i < BOXES; i++) boxes.setColorAt(i, colour.setHSL((i * 0.618) % 1, 0.55, 0.5));
-    // Its bounds change every frame and it is always near the camera.
-    boxes.frustumCulled = false;
-    if (this.#options.bench) {
+    if (bench) {
       this.#renderer.shadowMap.enabled = true;
       floor.scale.set(4, 4, 1);
-      floor.receiveShadow = boxes.castShadow = boxes.receiveShadow = true;
+      floor.receiveShadow = this.#boxes.castShadow = this.#boxes.receiveShadow = true;
       this.#scene.add(...buildBenchScene(sun));
     }
-    this.#scene.add(sun, new HemisphereLight(0xcfe6ff, 0x6b6b4a, 1.5), floor, boxes);
-    return boxes;
+    this.#scene.add(sun, new HemisphereLight(0xcfe6ff, 0x6b6b4a, 1.5), floor);
+    this.#startRecording();
+  }
+
+  #buildTownScene(town: Town, sun: Sun, manifest: Manifest): void {
+    const { at } = this.#options.request;
+    const [east, north, heading] = manifest.start;
+    const radians = Math.PI / 180;
+    this.#controls.yaw = -(at?.[3] ?? heading) * radians;
+    this.#controls.pitch = (at?.[4] ?? -5) * radians;
+    this.moveTo(at?.[0] ?? east, -(at?.[1] ?? north), at?.[2]);
+
+    const { far } = manifest.lod[isPhone() ? 'phone' : 'pc'];
+    this.#camera.near = 0.3;
+    this.#camera.far = far * 1.5;
+    this.#camera.updateProjectionMatrix();
+    this.#renderer.toneMapping = ACESFilmicToneMapping;
+    this.#renderer.toneMappingExposure = 1.05;
+    this.#renderer.shadowMap.enabled = sun.light.castShadow;
+    this.#boxes.castShadow = this.#boxes.receiveShadow = sun.light.castShadow;
+    // Without this a corner three kilometres from the origin trembles by a fraction of a mm.
+    this.#renderer.highPrecision = true;
+    this.#scene.background = new Color(0xa9c6de);
+    this.#scene.fog = new Fog(0xb9cddc, 300, far * 0.95);
+    this.#scene.add(
+      sun.light,
+      sun.light.target,
+      new HemisphereLight(0xcfe2f5, 0x8a8272, 1.5),
+      town.group,
+    );
+  }
+
+  #startRecording(): void {
+    const { measureSeconds } = this.#options.request;
+    if (measureSeconds > 0) this.#recorder = new BenchRecorder(measureSeconds * 1000);
   }
 
   #fitCanvas(): void {
     const { clientWidth: width, clientHeight: height } = this.#options.canvas;
     if (width === 0 || height === 0) return;
-    this.#renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
+    const { resolution } = this.#options.request;
+    this.#renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO) * resolution);
     this.#renderer.setSize(width, height, false);
     this.#camera.aspect = width / height;
     this.#camera.updateProjectionMatrix();
@@ -178,16 +342,17 @@ export class Engine {
     this.#lastFrame = time;
     const started = performance.now();
 
+    const { scene } = this.#options.request;
     const steps = this.#clock.advance(elapsed);
     for (let i = 0; i < steps; i++) {
-      const push =
-        this.#pushNext || (this.#options.bench && ++this.#steps % BENCH_PUSH_STEPS === 0);
+      const push = this.#pushNext || (scene === 'bench' && ++this.#steps % BENCH_PUSH_STEPS === 0);
       this.#simulation.step(push ? PUSH : undefined);
       this.#pushNext = false;
     }
     const simMs = steps > 0 ? performance.now() - started : 0;
     this.#placeBoxes();
     this.#controls.update(Math.min(elapsed, 100) / 1000);
+    if (this.#town) this.#updateTown(this.#town, elapsed);
     this.#renderer.render(this.#scene, this.#camera);
 
     const cpuMs = performance.now() - started;
@@ -199,9 +364,103 @@ export class Engine {
       textureBytes: memory.texturesSize,
     };
     const times = this.#meter.add(elapsed, cpuMs);
-    if (times) this.#options.onStats({ ...times, ...load });
-    const result = this.#recorder?.add({ elapsedMs: elapsed, cpuMs, simMs });
-    if (result) window.benchResult = { ...result, ...load };
+    // The loading message stays until the town around the start is complete.
+    if (times && (this.#town?.open ?? true)) this.#options.onStats({ ...times, ...load });
+    if (!this.#recorder) return;
+    // The heaviest frame counts, because a tour sees something else in every frame.
+    this.#heaviest = {
+      drawCalls: Math.max(this.#heaviest.drawCalls, load.drawCalls),
+      triangles: Math.max(this.#heaviest.triangles, load.triangles),
+    };
+    const result = this.#recorder.add({ elapsedMs: elapsed, cpuMs, simMs });
+    if (result) window.benchResult = { ...result, ...load, ...this.#heaviest };
+  }
+
+  #updateTown(town: Town, elapsed: number): void {
+    const { position } = this.#camera;
+    const seconds = elapsed / 1000;
+    if (this.#tour) this.#followTour(this.#tour, town, elapsed);
+    this.#stayAboveGround(position);
+
+    if (elapsed > 0) {
+      const speed = this.#step.copy(position).sub(this.#before).divideScalar(seconds);
+      // Smooth, because frame times jump about. A jump across the map is not a speed.
+      if (speed.length() < 1000) this.#velocity.lerp(speed, Math.min(1, seconds * 4));
+      else this.#velocity.set(0, 0, 0);
+    }
+    this.#before.copy(position);
+    const { x, z } = position;
+    town.update(this.#camera, { x, z, vx: this.#velocity.x, vz: this.#velocity.z });
+    this.#sun?.follow(this.#camera, this.#ground);
+
+    if (town.open && !this.#recorder) this.#startRecording();
+    if (town.open && !this.#tour && !this.#tourResult) this.#startTourWhenQuiet(town, elapsed);
+    if (this.#tourResult && !this.#tour) this.#finishTourWhenQuiet(town, this.#tourResult, elapsed);
+  }
+
+  readonly #step = new Vector3();
+
+  #stayAboveGround(position: Vector3): void {
+    const { x, y, z } = position;
+    const ground = this.#simulation.heightBelow([x, y + 0.5, z]);
+    if (ground === undefined) return;
+    this.#ground = ground;
+    if (this.#landAt !== null) {
+      position.y = ground + this.#landAt;
+      this.#before.copy(position);
+      this.#landAt = null;
+    }
+    position.y = Math.max(position.y, ground + CAMERA_ABOVE_GROUND);
+  }
+
+  #isQuiet(town: Town, elapsed: number): boolean {
+    this.#quietMs = town.report.settled ? this.#quietMs + Math.min(elapsed, 50) : 0;
+    return this.#quietMs > QUIET_MS;
+  }
+
+  #startTourWhenQuiet(town: Town, elapsed: number): void {
+    const { tour } = this.#options.request;
+    if (!tour || !this.#manifest || !this.#isQuiet(town, elapsed)) return;
+    this.#quietMs = 0;
+    const { x, z, yaw } = this.view();
+    const start: Spot = [x, z];
+    const route = tour === 'drive' ? straight(start, yaw) : around(start, this.#manifest.bounds);
+    this.#tour = new Tour(route, TOUR_SPEEDS[tour]);
+    this.#tourResult = {
+      memoryBefore: this.#renderer.info.memory.total,
+      memoryAfter: 0,
+      nearestHole: Infinity,
+      nearestFar: Infinity,
+      framesWithoutGround: 0,
+      longestFrameMs: 0,
+      failedFiles: 0,
+    };
+  }
+
+  #followTour(tour: Tour, town: Town, elapsed: number): void {
+    const { x, z, yaw, done } = tour.advance(elapsed / 1000);
+    const { position } = this.#camera;
+    const ground = this.#simulation.heightBelow([x, FROM_ABOVE, z]);
+    position.set(x, (ground ?? this.#ground) + TOUR_HEIGHT, z);
+    this.#controls.yaw = yaw;
+    this.#camera.rotation.y = yaw;
+    const result = this.#tourResult;
+    if (result) {
+      result.nearestHole = Math.min(result.nearestHole, town.report.nearestHole);
+      result.nearestFar = Math.min(result.nearestFar, town.report.nearestFar);
+      result.longestFrameMs = Math.max(result.longestFrameMs, elapsed);
+      if (ground === undefined) result.framesWithoutGround++;
+    }
+    if (done) this.#tour = null;
+  }
+
+  #finishTourWhenQuiet(town: Town, result: TourResult, elapsed: number): void {
+    if (window.tourResult || !this.#isQuiet(town, elapsed)) return;
+    window.tourResult = {
+      ...result,
+      memoryAfter: this.#renderer.info.memory.total,
+      failedFiles: town.report.failedFiles,
+    };
   }
 
   readonly #position = new Vector3();
@@ -211,7 +470,7 @@ export class Engine {
 
   #placeBoxes(): void {
     const transforms = this.#simulation.readTransforms();
-    for (let i = 0; i < BOXES; i++) {
+    for (let i = 0; i < this.#boxes.count; i++) {
       const at = i * FLOATS_PER_BODY;
       this.#position.fromArray(transforms, at);
       this.#rotation.fromArray(transforms, at + 3);
@@ -219,4 +478,14 @@ export class Engine {
     }
     this.#boxes.instanceMatrix.needsUpdate = true;
   }
+}
+
+/** One number for each surface of the map, and the open ground last. */
+function frictions(manifest: Manifest): number[] {
+  const known: Record<string, { friction: number }> = surfaces.surfaces;
+  return [...manifest.surfaces, 'ground'].map((name) => {
+    const surface = known[name];
+    if (!surface) throw new Error(`packages/content/surfaces.json has no ${name}`);
+    return surface.friction;
+  });
 }

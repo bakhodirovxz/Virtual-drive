@@ -108,6 +108,18 @@ Meshopt va KTX2 uchun alohida dasturlar kerak bo'ladi, ular M5 da tanlanadi.
 - Egasi aytgan joylar tekshirildi: iqtisodiyot kolleji M34 yonida (OSM w1447049869), beton zavod sanoat hududida, Katak
   mahalla uylari xaritada bor. Dehqon bozori deganda yangi bozor nazarda tutilgan.
 
+## M6 da qabul qilingan qarorlar
+
+- Tile fayllari worker'larda ochiladi. Yuklash tartibi: qattiq yer, keyin uzoq, yengil va to'liq ko'rinish. Kamera qayerga
+  ketayotgani 4 soniya oldindan hisobga olinadi. Qo'pol tile faqat yaxshirog'i tayyor bo'lganda almashadi, shuning uchun
+  teshik ko'rinmaydi.
+- Fizika ham xaritadan: `collision.bin` Rapier'ga yuklanadi, har qoplamaning ishqalanishi `packages/content/surfaces.json`
+  da. Bitta tile 10-30 ms olgani uchun kadrlarga bo'lib quriladi. Yeri hali kelmagan jism joyida kutadi.
+- Rapier nuri yer to'rining aynan chizig'iga tushsa, yerni ko'rmaydi. `height_below` ikkinchi nur bilan buni yopadi;
+  Phase 2 da g'ildirak nurlari ham shuni hisobga olishi kerak.
+- three.js ning umumiy glTF o'quvchisi har burchakni uch marta yuklardi, shuning uchun o'zimizning kichik o'quvchi bor.
+- Brauzer testlari haqiqiy xarita o'rniga `tests/make_demo.py` yasagan kichik shaharda ishlaydi.
+
 ## Keyingi fazalar uchun
 
 - Shahar markazidagi soat minorasi (Kurant, OSM tuguni 4464519000) shaharning eng taniqli belgisi. Qo'lda yasaladigan
