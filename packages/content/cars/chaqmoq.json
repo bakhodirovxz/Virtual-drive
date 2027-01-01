@@ -77,6 +77,17 @@
     "harmless": 2.5,
     "ruinous": 22
   },
+  "look": {
+    "colour": "#d9442f",
+    "nose": 0.68,
+    "bonnet": 0.86,
+    "tail": 0.88,
+    "windscreen": [0.82, 1.5],
+    "rear_window": [3.15, 3.5],
+    "pillars": [2.25],
+    "lamps": "round",
+    "badge": "bolt"
+  },
   "expected": {
     "zero_to_100": [11.5, 13.5],
     "stop_from_100": [40, 46],

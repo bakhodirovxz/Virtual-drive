@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "note",
+    "steering",
+    "pedals",
+    "chase",
+    "bonnet",
+    "fast",
+    "look_back_seconds"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "steering": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["keyboard", "gamepad"],
+      "properties": {
+        "keyboard": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["turn_seconds", "return_seconds", "side_force", "spare_degrees", "curve"],
+          "properties": {
+            "turn_seconds": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 2,
+              "description": "from the middle to fully turned"
+            },
+            "return_seconds": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 2,
+              "description": "back to the middle"
+            },
+            "side_force": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 20,
+              "description": "m/s2 in a bend that full steering asks for at speed; lower is calmer"
+            },
+            "spare_degrees": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 20,
+              "description": "turned further than that bend needs, for the slip of the tyres"
+            },
+            "curve": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 4,
+              "description": "1 is even, more is finer around the middle"
+            }
+          }
+        },
+        "gamepad": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["turn_seconds", "return_seconds", "side_force", "spare_degrees", "curve"],
+          "properties": {
+            "turn_seconds": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 2,
+              "description": "from the middle to fully turned"
+            },
+            "return_seconds": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 2,
+              "description": "back to the middle"
+            },
+            "side_force": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 20,
+              "description": "m/s2 in a bend that full steering asks for at speed; lower is calmer"
+            },
+            "spare_degrees": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 20,
+              "description": "turned further than that bend needs, for the slip of the tyres"
+            },
+            "curve": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 4,
+              "description": "1 is even, more is finer around the middle"
+            }
+          }
+        }
+      }
+    },
+    "pedals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["press_seconds", "release_seconds"],
+      "properties": {
+        "press_seconds": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 2,
+          "description": "for keys, from nothing to fully down"
+        },
+        "release_seconds": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 2,
+          "description": "for keys"
+        }
+      }
+    },
+    "chase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["behind", "above", "look_up", "turn_rate", "calm_turn_rate", "fov", "fov_fast"],
+      "properties": {
+        "behind": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "description": "m between the rear bumper and the camera"
+        },
+        "above": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 6,
+          "description": "m above the roof"
+        },
+        "look_up": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "m above the road that it looks at"
+        },
+        "turn_rate": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30,
+          "description": "how quickly it swings in behind the car, per second"
+        },
+        "calm_turn_rate": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30,
+          "description": "the same when the player asked for less motion"
+        },
+        "fov": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 110,
+          "description": "degrees, standing"
+        },
+        "fov_fast": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 110,
+          "description": "degrees at the fast speed"
+        }
+      }
+    },
+    "bonnet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fov", "fov_fast"],
+      "properties": {
+        "fov": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 110,
+          "description": "degrees, standing"
+        },
+        "fov_fast": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 110,
+          "description": "degrees at the fast speed"
+        }
+      }
+    },
+    "fast": {
+      "type": "number",
+      "minimum": 5,
+      "maximum": 100,
+      "description": "m/s at which the cameras are widest"
+    },
+    "look_back_seconds": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 20,
+      "description": "after looking around, until the camera returns behind the car"
+    }
+  }
+}

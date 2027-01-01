@@ -21,6 +21,9 @@ import {
 import type { Backend } from './backend';
 import { BenchRecorder } from './bench-recorder';
 import { buildBenchScene } from './bench-scene';
+import type { CarView } from './car/car-camera';
+import { DriverInput, type Action } from './car/driver-input';
+import { PlayerCar, type DriveState } from './car/player-car';
 import { FixedClock } from './fixed-clock';
 import { FrameMeter, type FrameTimes } from './frame-meter';
 import { FreeCamera } from './free-camera';
@@ -68,6 +71,10 @@ declare global {
   }
 }
 
+/** `free` is the flying camera for looking around. */
+export type View = CarView | 'free';
+const VIEWS: readonly View[] = ['chase', 'bonnet', 'free'];
+
 /** What the map screen draws from. */
 export interface PlanData {
   manifest: Manifest;
@@ -78,7 +85,6 @@ export interface PlanData {
 const MAP_BASE = `${import.meta.env.BASE_URL}map/`;
 const SEED = 1;
 const FLOOR_BOXES = 100;
-const TOWN_BOXES = 40;
 /** Same size as the boxes in crates/sim. */
 const BOX_SIZE = [1, 0.8, 0.6] as const;
 const PUSH: Push = [3, 8, -3];
@@ -88,6 +94,7 @@ const MAX_PIXEL_RATIO = 2;
 const BENCH_PUSH_STEPS = 120;
 /** The camera stays this far above whatever is solid below it. */
 const CAMERA_ABOVE_GROUND = 1.2;
+const FREE_FOV = 60;
 /** Higher than anything in the town. */
 const FROM_ABOVE = 500;
 const TOUR_HEIGHT = 10;
@@ -105,9 +112,13 @@ export class Engine {
   readonly #simulation: Simulation;
   readonly #options: EngineOptions;
   readonly #scene = new Scene();
-  readonly #camera = new PerspectiveCamera(60, 1, 0.1, 500);
+  readonly #camera = new PerspectiveCamera(FREE_FOV, 1, 0.1, 500);
   readonly #controls: FreeCamera;
-  readonly #boxes: InstancedMesh;
+  /** Only on the plain floor. */
+  readonly #boxes: InstancedMesh | null;
+  readonly #input: DriverInput;
+  readonly #car: PlayerCar | null = null;
+  #view: View = 'free';
   readonly #clock = new FixedClock();
   readonly #meter = new FrameMeter();
   readonly #resize: ResizeObserver;
@@ -134,7 +145,7 @@ export class Engine {
   static async start(options: EngineOptions): Promise<Engine> {
     const manifest = options.request.scene === 'town' ? await loadManifest(MAP_BASE) : null;
     const simulation = manifest
-      ? await Simulation.createWithMap(SEED, TOWN_BOXES, manifest.tile, groundOf(manifest))
+      ? await Simulation.createWithMap(SEED, 0, manifest.tile, groundOf(manifest))
       : await Simulation.create(SEED, FLOOR_BOXES);
     const renderer = new WebGPURenderer({
       canvas: options.canvas,
@@ -179,12 +190,13 @@ export class Engine {
     this.#backend = 'isWebGPUBackend' in renderer.backend ? 'webgpu' : 'webgl2';
 
     this.#controls = new FreeCamera(this.#camera, options.canvas);
-    this.#boxes = this.#buildBoxes(town ? TOWN_BOXES : FLOOR_BOXES);
+    this.#boxes = town ? null : this.#buildBoxes(FLOOR_BOXES);
+    this.#input = new DriverInput(options.canvas, (action) => this.#act(action));
     if (town && manifest) {
       this.#sun = new Sun(!isPhone(), options.request.resolution);
+      this.#car = new PlayerCar(simulation, this.#scene, !isPhone());
       this.#buildTownScene(town, this.#sun, manifest);
-      // No tile lies there, so the boxes wait out of sight until someone drops them.
-      simulation.placeBoxes([1e5, 0, 0]);
+      this.#startDriving(town, this.#car);
     } else this.#buildFloorScene();
 
     renderer.onDeviceLost = () => {
@@ -204,12 +216,22 @@ export class Engine {
 
   /** Place and direction of the camera, for the map screen. */
   view(): { x: number; z: number; yaw: number } {
+    if (this.#view !== 'free' && this.#car?.ready) {
+      const { x, z } = this.#car.position;
+      return { x, z, yaw: this.#car.yaw };
+    }
     const { x, z } = this.#camera.position;
     return { x, z, yaw: this.#controls.yaw };
   }
 
-  /** Jumps to a place, and stands above the ground there. */
-  moveTo(x: number, z: number, height = 5): void {
+  /** Jumps to a place, with the car unless the free camera is on. */
+  moveTo(x: number, z: number): void {
+    if (this.#view !== 'free') this.#car?.place(x, z, this.#car.yaw);
+    this.#flyTo(x, z);
+  }
+
+  /** Takes the camera to a place, where it stands above the ground as soon as that is known. */
+  #flyTo(x: number, z: number, height = 5): void {
     this.#camera.position.set(x, FROM_ABOVE, z);
     this.#before.copy(this.#camera.position);
     this.#landAt = height;
@@ -230,17 +252,65 @@ export class Engine {
     this.#pushNext = true;
   }
 
-  /** Lets the boxes fall in front of the camera. */
-  dropBoxes(): void {
-    const ahead = this.#camera.getWorldDirection(new Vector3()).setY(0).normalize();
-    const { x, y, z } = this.#camera.position.clone().addScaledVector(ahead, 14);
-    const ground = this.#simulation.heightBelow([x, y + 50, z]) ?? this.#ground;
-    this.#simulation.placeBoxes([x, ground + 5, z]);
+  /** What the player sees and how the car is doing. The car is null while it is on its way. */
+  driving(): { view: View; drive: DriveState | null } {
+    return { view: this.#view, drive: this.#car?.state() ?? null };
+  }
+
+  nextView(): void {
+    if (!this.#car || this.#tour) return;
+    this.#setView(VIEWS[(VIEWS.indexOf(this.#view) + 1) % VIEWS.length] ?? 'chase');
+  }
+
+  resetCar(): void {
+    if (this.#view !== 'free') this.#car?.reset();
+  }
+
+  nextCar(): void {
+    if (this.#view !== 'free') this.#car?.next();
+  }
+
+  #act(action: Action): void {
+    if (action === 'camera') this.nextView();
+    else if (action === 'reset') this.resetCar();
+    else this.nextCar();
+  }
+
+  #setView(view: View): void {
+    const car = this.#car;
+    if (!car) return;
+    this.#view = view;
+    this.#input.driving = view !== 'free';
+    this.#input.release();
+    if (view === 'free') {
+      this.#camera.fov = FREE_FOV;
+      this.#camera.updateProjectionMatrix();
+      this.#controls.takeOver();
+      return;
+    }
+    this.#controls.active = false;
+    car.view = view;
+    const { x, z } = this.#camera.position;
+    if (!car.placed) car.place(x, z, this.#controls.yaw);
+  }
+
+  /** A visit to a given place, and every tour, begin with the free camera. */
+  #startDriving(town: Town, car: PlayerCar): void {
+    town.roads().then(
+      (roads) => car.setRoads(roads),
+      (error: unknown) => {
+        if (!this.#stopped) console.error(error);
+      },
+    );
+    const { at, tour } = this.#options.request;
+    if (!at && !tour) this.#setView('chase');
   }
 
   dispose(): void {
     this.#stop();
     this.#controls.dispose();
+    this.#input.dispose();
+    this.#car?.dispose();
     this.#resize.disconnect();
     this.#town?.dispose();
     this.#scene.traverse((object) => {
@@ -248,7 +318,7 @@ export class Engine {
       object.geometry.dispose();
       object.material.dispose();
     });
-    this.#boxes.dispose();
+    this.#boxes?.dispose();
     this.#renderer.dispose();
     this.#simulation.dispose();
   }
@@ -287,7 +357,8 @@ export class Engine {
     if (bench) {
       this.#renderer.shadowMap.enabled = true;
       floor.scale.set(4, 4, 1);
-      floor.receiveShadow = this.#boxes.castShadow = this.#boxes.receiveShadow = true;
+      floor.receiveShadow = true;
+      if (this.#boxes) this.#boxes.castShadow = this.#boxes.receiveShadow = true;
       this.#scene.add(...buildBenchScene(sun));
     }
     this.#scene.add(sun, new HemisphereLight(0xcfe6ff, 0x6b6b4a, 1.5), floor);
@@ -300,7 +371,7 @@ export class Engine {
     const radians = Math.PI / 180;
     this.#controls.yaw = -(at?.[3] ?? heading) * radians;
     this.#controls.pitch = (at?.[4] ?? -5) * radians;
-    this.moveTo(at?.[0] ?? east, -(at?.[1] ?? north), at?.[2]);
+    this.#flyTo(at?.[0] ?? east, -(at?.[1] ?? north), at?.[2]);
 
     const { far } = manifest.lod[isPhone() ? 'phone' : 'pc'];
     this.#camera.near = 0.3;
@@ -309,7 +380,6 @@ export class Engine {
     this.#renderer.toneMapping = ACESFilmicToneMapping;
     this.#renderer.toneMappingExposure = 1.05;
     this.#renderer.shadowMap.enabled = sun.light.castShadow;
-    this.#boxes.castShadow = this.#boxes.receiveShadow = sun.light.castShadow;
     // Without this a corner three kilometres from the origin trembles by a fraction of a mm.
     this.#renderer.highPrecision = true;
     this.#scene.background = new Color(0xa9c6de);
@@ -343,15 +413,19 @@ export class Engine {
     const started = performance.now();
 
     const { scene } = this.#options.request;
+    const seconds = Math.min(elapsed, 100) / 1000;
+    this.#car?.drive(this.#input.read(seconds), seconds);
     const steps = this.#clock.advance(elapsed);
     for (let i = 0; i < steps; i++) {
       const push = this.#pushNext || (scene === 'bench' && ++this.#steps % BENCH_PUSH_STEPS === 0);
       this.#simulation.step(push ? PUSH : undefined);
       this.#pushNext = false;
+      this.#car?.stepped();
     }
     const simMs = steps > 0 ? performance.now() - started : 0;
-    this.#placeBoxes();
-    this.#controls.update(Math.min(elapsed, 100) / 1000);
+    if (this.#boxes) this.#placeBoxes(this.#boxes);
+    this.#controls.update(seconds);
+    this.#followCar(seconds);
     if (this.#town) this.#updateTown(this.#town, elapsed);
     this.#renderer.render(this.#scene, this.#camera);
 
@@ -376,11 +450,22 @@ export class Engine {
     if (result) window.benchResult = { ...result, ...load, ...this.#heaviest };
   }
 
+  #followCar(seconds: number): void {
+    const look = this.#input.takeLook();
+    const car = this.#car;
+    if (!car?.ready) return;
+    car.draw(this.#clock.share);
+    if (this.#view === 'free') return;
+    car.follow(this.#camera, look, seconds);
+    this.#ground = car.position.y;
+    this.#landAt = null;
+  }
+
   #updateTown(town: Town, elapsed: number): void {
     const { position } = this.#camera;
     const seconds = elapsed / 1000;
     if (this.#tour) this.#followTour(this.#tour, town, elapsed);
-    this.#stayAboveGround(position);
+    if (this.#view === 'free' || !this.#car?.ready) this.#stayAboveGround(position);
 
     if (elapsed > 0) {
       const speed = this.#step.copy(position).sub(this.#before).divideScalar(seconds);
@@ -468,15 +553,15 @@ export class Engine {
   readonly #scale = new Vector3(1, 1, 1);
   readonly #matrix = new Matrix4();
 
-  #placeBoxes(): void {
+  #placeBoxes(boxes: InstancedMesh): void {
     const transforms = this.#simulation.readTransforms();
-    for (let i = 0; i < this.#boxes.count; i++) {
+    for (let i = 0; i < boxes.count; i++) {
       const at = i * FLOATS_PER_BODY;
       this.#position.fromArray(transforms, at);
       this.#rotation.fromArray(transforms, at + 3);
-      this.#boxes.setMatrixAt(i, this.#matrix.compose(this.#position, this.#rotation, this.#scale));
+      boxes.setMatrixAt(i, this.#matrix.compose(this.#position, this.#rotation, this.#scale));
     }
-    this.#boxes.instanceMatrix.needsUpdate = true;
+    boxes.instanceMatrix.needsUpdate = true;
   }
 }
 

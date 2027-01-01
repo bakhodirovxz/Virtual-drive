@@ -12,6 +12,7 @@
     "tyres",
     "fuel",
     "damage",
+    "look",
     "expected"
   ],
   "additionalProperties": false,
@@ -437,6 +438,84 @@
           "description": "m/s lost in one crash that ruins the car"
         }
       }
+    },
+    "look": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "colour",
+        "nose",
+        "bonnet",
+        "tail",
+        "windscreen",
+        "rear_window",
+        "pillars",
+        "lamps",
+        "badge"
+      ],
+      "properties": {
+        "colour": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$"
+        },
+        "nose": {
+          "type": "number",
+          "minimum": 0.4,
+          "maximum": 2.5,
+          "description": "m above the road, top of the front end"
+        },
+        "bonnet": {
+          "type": "number",
+          "minimum": 0.4,
+          "maximum": 2.5,
+          "description": "m above the road where the bonnet meets the windscreen"
+        },
+        "tail": {
+          "type": "number",
+          "minimum": 0.4,
+          "maximum": 2.5,
+          "description": "m above the road, top of the rear end"
+        },
+        "windscreen": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 14
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "m behind the front bumper: foot and top"
+        },
+        "rear_window": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 14
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "m behind the front bumper: top and foot"
+        },
+        "pillars": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 14
+          },
+          "description": "m behind the front bumper, between the side windows"
+        },
+        "lamps": {
+          "enum": ["round", "wide", "square"]
+        },
+        "badge": {
+          "enum": ["bolt", "caravan", "gem"]
+        }
+      },
+      "description": "Original shape. Only the picture, the physics does not read it."
     },
     "expected": {
       "type": "object",

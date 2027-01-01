@@ -27,6 +27,8 @@ const KEYS: Record<string, readonly [right: number, up: number, forward: number]
 
 /** Debug camera. Keyboard or left stick: move. Drag or right stick: look. Pinch: forward. */
 export class FreeCamera {
+  /** While this is off, nothing moves and keys are not remembered. */
+  active = true;
   yaw = 0;
   pitch = 0;
   readonly #held = new Set<string>();
@@ -49,6 +51,7 @@ export class FreeCamera {
   }
 
   update(seconds: number): void {
+    if (!this.active) return;
     let [right, up, forward] = [0, 0, 0];
     for (const code of this.#held) {
       const [x, y, z] = KEYS[code] ?? [0, 0, 0];
@@ -74,6 +77,14 @@ export class FreeCamera {
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
   }
 
+  /** Starts from where the camera looks now. */
+  takeOver(): void {
+    this.#releaseAll();
+    const { x, y } = this.camera.rotation;
+    [this.pitch, this.yaw] = [x, y];
+    this.active = true;
+  }
+
   dispose(): void {
     this.#listeners.abort();
     this.#releaseAll();
@@ -86,12 +97,21 @@ export class FreeCamera {
 
   #keyDown(event: KeyboardEvent): void {
     const typing = event.target instanceof Element && event.target.closest('select, input');
-    if (!(event.code in KEYS) || typing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (
+      !this.active ||
+      !(event.code in KEYS) ||
+      typing ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    )
+      return;
     event.preventDefault();
     this.#held.add(event.code);
   }
 
   #pointerDown(event: PointerEvent, canvas: HTMLCanvasElement): void {
+    if (!this.active) return;
     canvas.setPointerCapture(event.pointerId);
     this.#pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   }

@@ -7,6 +7,11 @@ export class FixedClock {
   /** At most `maxSteps`: after a long pause the lost time is dropped, not caught up. */
   constructor(private readonly maxSteps = 5) {}
 
+  /** How far the time has gone from the last step to the next one, from 0 to 1. */
+  get share(): number {
+    return Math.min(1, this.#rest / STEP_MS);
+  }
+
   advance(elapsedMs: number): number {
     this.#rest += Math.max(0, elapsedMs);
     // The small margin keeps a steady 60 Hz display at one step per frame.

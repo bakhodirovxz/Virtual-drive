@@ -8,11 +8,12 @@ it('reads roads', () => {
   const edge = 32 + 2 * 16;
   file.setUint32(edge + 20, 2, true); // points
   file.setUint8(edge + 32, 2);
+  file.setUint8(edge + 35, 1); // against the line only
   file.setUint16(edge + 38, 1250, true);
   [10, 1, -20, 30, 2, -40].forEach((v, i) => file.setFloat32(edge + 40 + i * 4, v, true));
   const [road, ...rest] = readRoads(file.buffer);
   expect(rest).toEqual([]);
-  expect(road).toMatchObject({ roadClass: 2, width: 12.5 });
+  expect(road).toMatchObject({ roadClass: 2, width: 12.5, oneWay: -1 });
   expect([...(road?.line ?? [])]).toEqual([10, -20, 30, -40]);
 });
 

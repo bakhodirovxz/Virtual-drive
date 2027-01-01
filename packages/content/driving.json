@@ -1,0 +1,39 @@
+{
+  "$schema": "./schema/driving.schema.json",
+  "note": "How the controls and cameras feel. The cars themselves are in cars/.",
+  "steering": {
+    "keyboard": {
+      "turn_seconds": 0.28,
+      "return_seconds": 0.16,
+      "side_force": 5.5,
+      "spare_degrees": 3.5,
+      "curve": 1
+    },
+    "gamepad": {
+      "turn_seconds": 0.1,
+      "return_seconds": 0.1,
+      "side_force": 9,
+      "spare_degrees": 6,
+      "curve": 1.6
+    }
+  },
+  "pedals": {
+    "press_seconds": 0.16,
+    "release_seconds": 0.08
+  },
+  "chase": {
+    "behind": 3.4,
+    "above": 0.75,
+    "look_up": 0.95,
+    "turn_rate": 4.5,
+    "calm_turn_rate": 9,
+    "fov": 58,
+    "fov_fast": 74
+  },
+  "bonnet": {
+    "fov": 66,
+    "fov_fast": 78
+  },
+  "fast": 38,
+  "look_back_seconds": 1.5
+}

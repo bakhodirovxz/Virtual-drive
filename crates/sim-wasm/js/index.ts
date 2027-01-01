@@ -121,6 +121,11 @@ export class Simulation {
     return this.#world.height_below(...point);
   }
 
+  /** Share of the straight way between two points that no wall and no ground blocks. */
+  clearWay(from: Point, to: Point): number {
+    return this.#world.clear_way(...from, ...to);
+  }
+
   /** Stacks every box above a point. */
   placeBoxes(point: Point): void {
     this.#world.place_boxes(...point);

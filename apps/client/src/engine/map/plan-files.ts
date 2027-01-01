@@ -5,6 +5,8 @@ export interface Road {
   /** Number into DRIVABLE in tools/mapgen: 0 is a motorway, 8 a service road. */
   roadClass: number;
   width: number;
+  /** 1 when cars go along the line only, -1 when only against it, 0 both ways. */
+  oneWay: -1 | 0 | 1;
   /** x and z in turn, in metres. */
   line: Float32Array;
 }
@@ -43,7 +45,13 @@ export function readRoads(file: ArrayBuffer): Road[] {
       line[j * 2] = view.getFloat32(start + j * POINT, true);
       line[j * 2 + 1] = view.getFloat32(start + j * POINT + 8, true);
     }
-    return { roadClass: view.getUint8(at + 32), width: view.getUint16(at + 38, true) / 100, line };
+    const [forward, backward] = [view.getUint8(at + 34) > 0, view.getUint8(at + 35) > 0];
+    return {
+      roadClass: view.getUint8(at + 32),
+      width: view.getUint16(at + 38, true) / 100,
+      oneWay: forward === backward ? 0 : forward ? 1 : -1,
+      line,
+    };
   });
 }
 

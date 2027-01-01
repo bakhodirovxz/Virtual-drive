@@ -5,8 +5,8 @@ Hozirgi faza: **Phase 2**, reja: [plans/phase-2.md](plans/phase-2.md).
 | Phase 2 bosqichi | Holat |
 | --- | --- |
 | M1 mashina fizikasi, uch mashina | `main` da (pull request #13) |
-| Xarita: Katak mahalla, ulangan uylar, trassa to'sig'i | Ko'rib chiqishda |
-| M2 brauzerda haydash | Ishlanmoqda |
+| Xarita: Katak mahalla, ulangan uylar, trassa to'sig'i | `main` da (pull request #14) |
+| M2 brauzerda haydash | Ko'rib chiqishda |
 | M3 odam, M4 ovoz, M5 sozlamalar va sensor | Keyin |
 
 ## Phase 1
@@ -33,6 +33,16 @@ O'yin boshlanishidan oldingi ekran (2027-01-01 da so'ralgan, Phase 3 ga mos kela
 - Akkauntga kirish: hozircha Google akkaunt yoki elektron pochta orqali. Phase 3 da mehmon akkaunt va uni yo'qotishsiz haqiqiy akkauntga aylantirish bor.
 - "Davom ettirish": o'yinchi oxirgi to'xtagan joyidan boshlaydi. Phase 3 matnida bu yozilmagan, rejaga qo'shilishi kerak:
   joy, yo'nalish va mashina serverda saqlanadi.
+
+Mashinalar (2027-01-02): egasi "real modellardan olish kerak" dedi. Real marka, logotip va taniladigan nusxa 3-qoidaga
+zid. Internetdagi CC0 modellar multfilmga o'xshash, pullik brendsiz modellarni esa ochiq repoga qo'yib bo'lmaydi. Hozircha
+o'z shaklimiz batafsilroq qilinadi.
+Egasi namuna sifatida boshqa o'yinning bosh sahifasi va menyusini ko'rsatdi. Undan faqat g'oya olinadi, rasm, model,
+nom, logotip yoki sahifa dizayni ko'chirilmaydi:
+
+- Mashinalar: silliq kuzov, panjara, faralar ichi, eshik choklari, quyma disk, bo'yoq rangini tanlash, 360 daraja aylantirish.
+- O'yin oldidan menyu: mashina sahnada turadi, yonida garaj, sozlamalar (ovoz, grafika, til), joy tanlash va katta
+  "Davom etish" tugmasi. Akkaunt Phase 3 da ulanadi, ungacha oxirgi joy brauzerning o'zida saqlanadi.
 
 ## Phase 0
 
