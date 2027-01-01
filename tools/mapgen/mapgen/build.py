@@ -11,6 +11,7 @@ import numpy as np
 import shapely
 
 from mapgen import (
+    barriers,
     budget,
     buildings,
     check,
@@ -20,6 +21,7 @@ from mapgen import (
     graph,
     graph_file,
     houses,
+    mahalla,
     markings,
     outlines,
     profile,
@@ -34,7 +36,7 @@ from mapgen.area import TILE, Area
 from mapgen.fetch import Files
 from mapgen.ground import COVERS
 from mapgen.mesh import merged
-from mapgen.osm import OsmData
+from mapgen.osm import OsmData, with_local_knowledge
 from mapgen.overture import Building as Outline
 
 
@@ -45,6 +47,7 @@ def run(area: Area, files: Files, osm: OsmData, extra: list[Outline], out: Path)
         shutil.rmtree(fresh)
     fresh.mkdir(parents=True)
     print("Buildings ...", flush=True)
+    osm = with_local_knowledge(osm, area.additions, area.corrections)
     found = buildings.refine(area, buildings.build(area, osm.buildings, extra), osm)
     print("Terrain ...", flush=True)
     bare = terrain.build(area, files.elevation, osm.roads)
@@ -63,14 +66,30 @@ def run(area: Area, files: Files, osm: OsmData, extra: list[Outline], out: Path)
     tracks = rails.build(area, osm, plan, ground)
     print("Houses, yard walls, trees and street furniture ...", flush=True)
     standing, dropped = buildings.clear_roads(found, plan.asphalt)
+    quarter = mahalla.build(area, osm, roads, shaped, plan, standing)
+    standing = quarter.buildings
     buildings.save(standing, fresh / "buildings.parquet")
     (fresh / "outlines.bin").write_bytes(outlines.to_bytes(standing, ground))
     town, sides = houses.build(standing, roads, shaped, ground)
     extra_detail = houses.Textured()
     closed = _no_walls_here(area, osm, roads, shaped)
+    blocks = barriers.blocks(town, area, osm, roads, shaped, closed)
+    gates = barriers.lift_gates(extra_detail, area, osm, shaped, ground)
+    closed += [yard.shape.buffer(0.6) for yard in quarter.yards]
     walls = houses.yard_walls(town, extra_detail, standing, roads, shaped, plan, ground, closed)
+    walls += mahalla.walls(town, extra_detail, quarter, ground)
     things = props.place(
-        area, osm, roads, shaped, plan, standing, walls, stops, ground, tracks.masts
+        area,
+        osm,
+        roads,
+        shaped,
+        plan,
+        standing,
+        walls,
+        stops,
+        ground,
+        tracks.masts,
+        quarter.gardens,
     )
 
     print("Tiles ...", flush=True)
@@ -88,6 +107,7 @@ def run(area: Area, files: Files, osm: OsmData, extra: list[Outline], out: Path)
         things,
         ground,
         tracks,
+        quarter.gardens,
     )
     export.write(models, fresh)
     plain = collision.files(
@@ -105,6 +125,10 @@ def run(area: Area, files: Files, osm: OsmData, extra: list[Outline], out: Path)
     describe(standing, ground, roads)
     metres = sum(w.length for w in walls) / 1000
     print(f"Yard walls: {metres:.0f} km. Buildings dropped because of a road: {dropped}")
+    print(
+        f"Old quarters: {len(quarter.yards)} yards. Blocks between lanes: "
+        f"{sum(b.length for b in blocks):.0f} m. Lift gates: {gates}"
+    )
     counts = Counter(shapes.KINDS[k] for k in things.kinds).most_common()
     print("Props: " + ", ".join(f"{k} {n}" for k, n in counts))
     print("Measured: " + ", ".join(f"{k} {v:.2f}" for k, v in measured.items()))

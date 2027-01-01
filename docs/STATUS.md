@@ -4,8 +4,9 @@ Hozirgi faza: **Phase 2**, reja: [plans/phase-2.md](plans/phase-2.md).
 
 | Phase 2 bosqichi | Holat |
 | --- | --- |
-| M1 mashina fizikasi, uch mashina | Ko'rib chiqishda |
-| M2 brauzerda haydash | Navbatda |
+| M1 mashina fizikasi, uch mashina | `main` da (pull request #13) |
+| Xarita: Katak mahalla, ulangan uylar, trassa to'sig'i | Ko'rib chiqishda |
+| M2 brauzerda haydash | Ishlanmoqda |
 | M3 odam, M4 ovoz, M5 sozlamalar va sensor | Keyin |
 
 ## Phase 1

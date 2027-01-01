@@ -83,6 +83,7 @@ def place(
     stops: list[tuple[float, float, float]],
     ground: Terrain,
     masts: list[tuple[float, float, float]] = (),
+    gardens: list[shapely.Polygon] = (),
 ) -> Props:
     window = area.to_local(shapely.box(*area.bbox))
     wishes = _Wishes()
@@ -94,6 +95,7 @@ def place(
     _from_osm(wishes, area, osm, graph, shaped)
     _along_roads(wishes, graph, shaped)
     _groves(wishes, area, osm, window)
+    _gardens(wishes, gardens)
     _yards(wishes, buildings)
     return _keep_possible(wishes, window, area, osm, graph, shaped, plan, buildings, walls, ground)
 
@@ -301,11 +303,29 @@ def _groves(wishes: _Wishes, area: Area, osm: OsmData, window: shapely.Geometry)
                 wishes.add("bench", px + step / 2, py, random.uniform(0, 2 * np.pi))
 
 
+def _gardens(wishes: _Wishes, gardens: list[shapely.Polygon]) -> None:
+    """Fruit trees and a few low plants behind the houses of an old quarter."""
+    rule = RULES["gardens"]
+    for garden in gardens:
+        centre = garden.centroid
+        random = _random(f"garden/{centre.x:.1f}/{centre.y:.1f}")
+        west, south, east, north = garden.bounds
+        for kind, every in (("yard", rule["tree_every"]), ("bush", rule["bush_every"])):
+            count = int(garden.area / every + random.random())
+            spots = random.uniform((west, south), (east, north), (count * 3, 2))
+            spots = spots[shapely.contains_xy(garden, spots)][:count]
+            for x, y in spots:
+                if kind == "yard":
+                    _tree(wishes, "yard", x, y, random)
+                else:
+                    wishes.add("bush", x, y, random.uniform(0, 6.28), random.uniform(0.5, 0.9))
+
+
 def _yards(wishes: _Wishes, buildings: list[Building]) -> None:
     for building in buildings:
         if building.kind == "apartments":
             _around_block(wishes, building)
-        if building.kind != "house":
+        if building.kind != "house" or building.id.startswith("mahalla/"):
             continue
         random = _random(building.id)
         if random.random() < RULES["yard_tree_chance"]:
@@ -373,6 +393,13 @@ def _keep_possible(
         area.to_local(w.geometry) for w in osm.roads if w.tags["highway"] in ("footway", "path")
     ]
     keep_away(paths, np.full(len(points), 1.0))
+
+    paved = [
+        area.to_local(p.geometry)
+        for p in osm.pois
+        if p.tags.get("amenity") == "parking" and p.geometry.geom_type != "Point"
+    ]
+    keep_away(paved, np.full(len(points), 1.0))
 
     # Earlier wishes win over later ones that come too close.
     index = np.flatnonzero(good)

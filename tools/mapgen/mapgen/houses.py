@@ -133,6 +133,8 @@ def pick(key: str, choices: list, salt: str = "") -> object:
 
 
 def style_of(building: Building) -> str:
+    if building.style:
+        return building.style
     if building.kind == "apartments":
         levels = round(building.height / 3)
         steps = RULES["apartments_by_levels"]
@@ -280,8 +282,12 @@ def _faces_street(middle: np.ndarray, outward: np.ndarray, shaped: Shaped) -> np
 
 
 def _roofs(mesh, buildings, shapes, styles, tints, top, gables: list) -> None:
-    roof_tints = [rgb(t) for t in RULES["roof_tints"]]
-    colours = np.array([pick(b.id, roof_tints, "roof") for b in buildings])
+    colours = np.array(
+        [
+            rgb(pick(b.id, STYLES[s].get("roof_tints", RULES["roof_tints"]), "roof"))
+            for b, s in zip(buildings, styles, strict=True)
+        ]
+    )
     layers = np.array([LAYER[STYLES[s]["roof_layer"]] for s in styles])
     flat, sloped = [], []
     for number, (shape, style) in enumerate(zip(shapes, styles, strict=True)):

@@ -37,6 +37,7 @@ class Building:
     height: float  # from the ground to the eaves
     height_rule: str  # osm_height, osm_levels, overture_height, overture_levels or estimate
     polygon: shapely.Polygon  # metres east and north of the area's origin
+    style: str = ""  # from styles.json; empty lets the kind and the id decide
 
 
 def build(area: Area, osm: list[Feature], extra: list[Outline]) -> list[Building]:

@@ -37,12 +37,13 @@ def models(
     things: Props,
     floor: Terrain,
     tracks: rails.Tracks,
+    gardens: list = (),
 ) -> tiles.Files:
     """Every model file, as parts that the packer compresses."""
     fine = houses.joined(extra, details.build(standing, walls))
     props.wires(fine, things)
     rails.wires(fine, tracks)
-    cover = ground.cover(area, osm, standing, floor)
+    cover = ground.cover(area, osm, standing, floor, gardens)
     lake = tiles.water(ground.water(area, osm, shaped))
     owners = town.joined()["owners"] if town.corners else None
     light = [(tiles.town(town), owners), (lake, None)]

@@ -2,7 +2,7 @@
 
 import hashlib
 import pickle
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import osmium
@@ -54,6 +54,28 @@ class OsmData:
     places: list[Feature] = field(default_factory=list)  # land use, water, trees, fences
     restrictions: list[Restriction] = field(default_factory=list)
     broken: int = 0  # objects whose geometry could not be built
+
+
+def with_local_knowledge(data: OsmData, additions, corrections: dict) -> OsmData:
+    """Adds what the file of the area says and OpenStreetMap does not have (yet)."""
+
+    def corrected(features: list) -> list:
+        return [
+            replace(f, tags=f.tags | corrections[f.id]) if f.id in corrections else f
+            for f in features
+        ]
+
+    places, pois = corrected(data.places), corrected(data.pois)
+    for number, extra in enumerate(additions):
+        shape = (
+            shapely.Point(extra["point"]) if "point" in extra else shapely.Polygon(extra["ring"])
+        )
+        feature = Feature(f"local{number}", extra["tags"], shape)
+        if any(key in feature.tags for key in PLACE_KEYS):
+            places.append(feature)
+        if any(key in feature.tags for key in POI_KEYS):
+            pois.append(feature)
+    return replace(data, places=places, pois=pois)
 
 
 def read_cached(path: Path, bbox: BBox, cache: Path) -> OsmData:

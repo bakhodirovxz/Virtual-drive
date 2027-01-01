@@ -71,6 +71,50 @@
       "roof_layer": "metal",
       "tints": ["#f0ead8", "#e6ecee"]
     },
+    "mahalla": {
+      "floor": 3.3,
+      "bay": 3.4,
+      "ground": "window_house",
+      "body": "window_house",
+      "side": "blank_plaster",
+      "roof": "pitched",
+      "roof_layer": "slate",
+      "tints": ["#e8dcc0", "#dcd2bd", "#e9d2b4", "#ece8e0"],
+      "roof_tints": ["#a4a39c", "#9a968c", "#b0b2ae", "#a89a88", "#8d8f8c", "#8f857a"]
+    },
+    "mahalla_cement": {
+      "floor": 3.3,
+      "bay": 3.4,
+      "ground": "window_grille",
+      "body": "window_grille",
+      "side": "blank_plaster",
+      "roof": "pitched",
+      "roof_layer": "slate",
+      "tints": ["#a8a092", "#b4ac9c", "#9c968a", "#cda46c"],
+      "roof_tints": ["#a4a39c", "#9a968c", "#8d8f8c", "#a89a88", "#857d73"]
+    },
+    "mahalla_metal": {
+      "floor": 3.3,
+      "bay": 3.4,
+      "ground": "window_house",
+      "body": "window_house",
+      "side": "blank_plaster",
+      "roof": "pitched",
+      "roof_layer": "metal",
+      "tints": ["#f1ead9", "#dfe6e4", "#ece8e0"],
+      "roof_tints": ["#c3ccd2", "#b9c9d4", "#aebcc6", "#d0d4d4", "#8a5a48", "#9fb6c8"]
+    },
+    "greenhouse": {
+      "floor": 2.6,
+      "bay": 1.5,
+      "ground": "plain",
+      "body": "plain",
+      "side": "plain",
+      "roof": "pitched",
+      "roof_layer": "metal",
+      "tints": ["#aebdbd", "#bcc8c6"],
+      "roof_tints": ["#a9babd", "#b7c6c6", "#9aabad"]
+    },
     "shed": {
       "floor": 2.6,
       "bay": 3,
@@ -135,6 +179,7 @@
   "by_kind": {
     "house": ["cement", "courtyard", "cement"],
     "shed": ["shed"],
+    "greenhouse": ["greenhouse"],
     "commercial": ["shop"],
     "market": ["bazaar"],
     "school": ["school"],
