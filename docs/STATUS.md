@@ -1,0 +1,12 @@
+# Holat
+
+Hozirgi faza: **Phase 0**, reja: [plans/phase-0.md](plans/phase-0.md).
+
+| Bosqich | Holat |
+| --- | --- |
+| M1 repo, `pnpm dev`, CI | Kod tayyor. CI GitHub'da hali ishga tushmagan: remote yo'q |
+| M2 simulyatsiya va WASM | Boshlanmagan |
+| M3 klient va uch til | Boshlanmagan |
+| M4 bench va telefon | Boshlanmagan |
+
+Egasidan kutilmoqda: GitHub repozitoriysi, FPS o'lchanadigan telefon modellari.

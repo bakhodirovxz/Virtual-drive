@@ -1,6 +1,6 @@
 # Phase 0 rejasi: poydevor
 
-Holat: **egasining tasdig'i kutilmoqda** (2027-01-01). Kod hali yozilmagan.
+Holat: **tasdiqlangan** (2027-01-01). Jarayon: [STATUS.md](../STATUS.md).
 
 ## Bosqichlar
 
@@ -51,7 +51,7 @@ Har biri alohida branch va pull request.
 o'qilmagan. U kutubxona ishlatiladigan bosqichda o'qiladi.
 
 TypeScript'ning eng yangi versiyasi 7.1.2, lekin typescript-eslint 8.79.0 `<6.1.0` talab qiladi.
-Shuning uchun 6.0.3 tanlandi. PostgreSQL va Redis image versiyalari M1 da tanlanadi.
+Shuning uchun 6.0.3 tanlandi. PostgreSQL va Redis image versiyalari: 18.7 va 8.12.2 (Docker Hub, M1 da tanlandi).
 
 ## Oldindan tekshirilgani
 
