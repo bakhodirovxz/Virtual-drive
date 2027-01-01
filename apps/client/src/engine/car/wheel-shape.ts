@@ -38,7 +38,7 @@ export function shapeWheel(
   ];
   // The plain wheel leaves out the roundings that only show from near.
   const extra = [0, 2, 3, 6, 9, 12, 13, 14, 16];
-  const profile = fine ? full : full.filter((_, i) => !extra.includes(i));
+  const profile = full.filter((_, i) => (fine ? i !== 2 && i !== 14 : !extra.includes(i)));
   // Each material on its own, so that the edge between rubber and metal stays sharp.
   for (let from = 0; from + 1 < profile.length;) {
     const look = profile[from]?.[2] ?? TYRE;

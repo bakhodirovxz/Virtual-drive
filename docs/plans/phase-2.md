@@ -56,7 +56,8 @@ O'yin endi mashina bilan eng yaqin yo'l bo'lagida ochiladi. `?at=` va `?tour=` a
   saqlansa, mashina o'yinni qayta ochmasdan o'zgaradi.
 - Kuzov shakli har mashinaning JSON faylidagi o'lcham va `look` bo'limidan chiziladi. Real marka nusxasi emas.
   Silliq kuzov, faralar, panjara, tumanga qarshi chiroq, eshik choklari, tutqich, oyna, oyna tozalagich va quyma disk bor.
-  Kompyuterda oyna shaffof: o'rindiqlar, panel va rul ko'rinadi. Bo'yoq, xrom va oyna osmon va ko'chani aks ettiradi.
+  Kompyuterda oyna shaffof: haydovchi, o'rindiqlar, panel va rul ko'rinadi, orqa oynalar to'qroq. Faralar kuzovga
+  botirilgan: ichida reflektor va linza, ustida shisha bor. Bo'yoq, xrom va oyna osmon va ko'chani aks ettiradi.
   Davlat raqami o'ylab topilgan, `look.plate` da.
   Tormoz va orqaga yurish chiroqlari yonadi. Ranglar ro'yxati `look.colours` da.
 - Kompyuterda bitta mashina 18 000 uchburchakdan kam, telefon uchun yengil shakli 4 000 dan kam, test buni tekshiradi.

@@ -1,12 +1,19 @@
 import type { CarFile } from './cars';
-import { mix, type Point } from './shape';
+import { cross, mix, sub, unit, type Point } from './shape';
 
 /** How square the corners of the car are, seen from above. 2 would be round. */
-const BODY_POWER = 3;
+const BODY_POWER = 3.4;
 const CABIN_POWER = 2.6;
 /** Radius in metres of the edge between the sides and the top. */
-const SHOULDER = 0.06;
-const LIP = 0.08;
+const SHOULDER = 0.045;
+const LIP = 0.05;
+/** Metres that the bumpers stand out. */
+const BUMPER = 0.016;
+/** Level of the sharp line along the sides, and how far it stands out below. */
+const CREASE = 0.735;
+const OVERHANG = 0.026;
+/** Metres that the middle of the bonnet is raised. */
+const DOME = 0.018;
 /** Radius of the edge of the roof. */
 const EAVES = 0.05;
 const ROOF_CROWN = 0.07;
@@ -48,7 +55,7 @@ export class CarSkin {
   constructor(private readonly file: CarFile) {
     const { body, wheels } = file;
     this.axles = [body.front_overhang, body.front_overhang + wheels.base];
-    this.arch = wheels.radius * 1.17;
+    this.arch = wheels.radius * 1.14;
     this.#front = -(wheels.base / 2 + body.front_overhang);
     // Metres along the skin from the middle of each end, to place things by a tape measure.
     const measure = (from: number) => {
@@ -90,10 +97,14 @@ export class CarSkin {
     return outline(v, 0, body.length, 1, corners, BODY_POWER).s;
   }
 
-  /** The place on the side of the outline that is `s` metres behind the front bumper. */
+  /** The place on the outline that is `s` metres behind the front bumper. */
   sideAt(s: number): number {
     const { body, look } = this.file;
     const [front = 0, rear = 0] = look.corners;
+    const around = (share: number) =>
+      (Math.acos(clamp(1 - share) ** (BODY_POWER / 2)) * 2) / Math.PI;
+    if (s < front) return around(s / front);
+    if (s > body.length - rear) return 3 - around((body.length - s) / rear);
     return 1 + clamp((s - front) / (body.length - front - rear));
   }
 
@@ -109,29 +120,79 @@ export class CarSkin {
     return end === 'front' ? v : 3 - v;
   }
 
+  /** How far along the skin a place is from the middle of an end, the reverse of `measured`. */
+  metres(end: 'front' | 'rear', v: number): number {
+    const sums = this.#lengths[end];
+    const at = Math.min(149.99, (end === 'front' ? v : 3 - v) * 100);
+    return mix(sums[Math.floor(at)] ?? 0, sums[Math.floor(at) + 1] ?? 0, at % 1);
+  }
+
+  /** Height of the gap above a bumper. */
+  joint(end: 'front' | 'rear'): number {
+    const lamp = end === 'front' ? this.file.look.headlamp : this.file.look.tail_lamp;
+    return lamp.y - lamp.high - 0.03;
+  }
+
+  /** The level of a height is 0 at the lower edge, 1 at the top, and 0.5 on the bumper's gap. */
+  #middle(v: number): number {
+    const { clearance, length } = this.file.body;
+    const top = this.top(this.along(v));
+    const { end } = outline(
+      v,
+      0,
+      length,
+      1,
+      this.file.look.corners as [number, number],
+      BODY_POWER,
+    );
+    const joint = this.joint(v < 1.5 ? 'front' : 'rear');
+    return mix((clearance + top) / 2, joint, clamp(end * 2.5));
+  }
+
+  height(v: number, level: number): number {
+    const middle = this.#middle(v);
+    const top = this.top(this.along(v));
+    if (level > 0.5) return mix(middle, top, level * 2 - 1);
+    return mix(this.file.body.clearance, middle, level * 2);
+  }
+
+  #level(v: number, y: number, top: number): number {
+    const { clearance } = this.file.body;
+    const middle = this.#middle(v);
+    return y > middle
+      ? 0.5 + clamp((y - middle) / (top - middle)) / 2
+      : clamp((y - clearance) / (middle - clearance)) / 2;
+  }
+
+  /** Where the skin looks. */
+  normal(v: number, y: number, side: number): Point {
+    const [a, b] = [v - 0.006, v + 0.006].map((at) => this.body(at, y, side)) as [Point, Point];
+    const [c, d] = [y - 0.004, y + 0.004].map((at) => this.body(v, at, side)) as [Point, Point];
+    const [nx, ny, nz] = unit(cross(sub(d, c), sub(b, a)));
+    return nx * a[0] + nz * a[2] > 0 ? [nx, ny, nz] : [-nx, -ny, -nz];
+  }
+
   body(v: number, y: number, side: number): Point {
     const { body, look } = this.file;
     const s = this.along(v);
     const top = this.top(s);
-    const rise = clamp((y - body.clearance) / (top - body.clearance));
-    // From below: tucked in under the door, a hollow deepest near its upper edge, and leaning in to the glass.
-    const tuck = 0.055 * (1 - clamp(rise / 0.28)) ** 2;
-    const dent = clamp((rise - 0.3) / 0.44);
-    const hollow = 0.12 * dent ** 2 * (1 - dent);
-    const lean = 0.035 * clamp((rise - 0.74) / 0.26) ** 1.5;
-    const flare = Math.max(
-      ...this.axles.map((axle) => {
-        const away = Math.hypot(s - axle, y - this.file.wheels.radius) - this.arch;
-        return away < 0.09 ? 0.014 * (1 - clamp(away / 0.09)) ** 2 : 0;
-      }),
-    );
-    const width =
-      body.width / 2 - 0.014 - tuck - hollow - lean - rounded(SHOULDER, top - y) + flare;
-    const back = (end: 0 | 1) =>
-      0.07 * (1 - clamp(rise / 0.35)) ** 2 +
-      (look.lean[end] ?? 0) * clamp((rise - 0.5) / 0.5) ** 2 +
-      rounded(LIP, top - y);
+    const level = this.#level(v, y, top);
+    // From below: tucked in under the door, a hollow that ends in a sharp line, and leaning in
+    // to the glass above it.
     const corners = look.corners as [number, number];
+    // The line ends before the lamps.
+    const { end: round } = outline(v, 0, body.length, 1, corners, BODY_POWER);
+    const line = OVERHANG * (1 - clamp(round * 1.3));
+    const tuck = 0.045 * (1 - clamp(level / 0.24));
+    const hollow = level > CREASE ? 0 : line * clamp((level - 0.36) / 0.35) ** 1.5;
+    const step = clamp((CREASE + 0.01 - level) / 0.02);
+    const lean = 0.04 * clamp((level - CREASE) / (1 - CREASE)) ** 1.3;
+    const width = body.width / 2 - 0.006 - tuck - hollow * step - lean - rounded(SHOULDER, top - y);
+    const back = (end: 0 | 1) =>
+      0.06 * (1 - clamp(level / 0.3)) ** 2 +
+      BUMPER * clamp((level - 0.49) / 0.02) +
+      (look.lean[end] ?? 0) * clamp((level - 0.5) / 0.5) ** 2 +
+      rounded(LIP, top - y);
     const place = outline(v, 0, body.length, width, corners, BODY_POWER);
     const pull = place.end * (v < 1.5 ? back(0) : -back(1));
     return [side * place.x, y, this.#front + place.s + pull];
@@ -148,7 +209,9 @@ export class CarSkin {
     const tail = clamp((body.length - (z - this.#front)) / 0.5);
     const rim = x / (body.width / 2);
     const crown = BONNET_CROWN * (rim ** 2 - across ** 2) * ends * tail;
-    return [side * x * (1 - inwards), y + crown, z];
+    const fade = clamp((middle + 0.1 - s) / 0.35);
+    const dome = DOME * clamp((inwards - 0.3) / 0.03) * ends * rim * fade;
+    return [side * x * (1 - inwards), y + crown + dome, z];
   }
 
   /** Windows and their frames. `rise` goes from 0 at the foot to 1 at the roof. */
@@ -189,7 +252,7 @@ export class CarSkin {
   /** What closes the cabin at the height of the window sills, a little above the bonnet. */
   sill(v: number, inwards: number, side: number): Point {
     const [x, y, z] = this.cabin(v, 0.12, 1);
-    return [side * x * (1 - inwards), y + BONNET_CROWN * (1 - (1 - inwards) ** 2), z];
+    return [side * x * (1 - inwards), y + (BONNET_CROWN + DOME) * (1 - (1 - inwards) ** 2), z];
   }
 
   /** Metres from the middle of the car to a place so far behind the front bumper. */

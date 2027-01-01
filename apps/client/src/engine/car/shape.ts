@@ -13,13 +13,13 @@ export interface Look {
   shine?: number;
 }
 
-const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const cross = (a: Point, b: Point): Point => [
+export const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const cross = (a: Point, b: Point): Point => [
   a[1] * b[2] - a[2] * b[1],
   a[2] * b[0] - a[0] * b[2],
   a[0] * b[1] - a[1] * b[0],
 ];
-const unit = (v: Point): Point => {
+export const unit = (v: Point): Point => {
   const length = Math.hypot(...v) || 1;
   return [v[0] / length, v[1] / length, v[2] / length];
 };
@@ -75,7 +75,7 @@ export class Shape {
 export type Net = readonly (readonly Point[])[];
 
 /** The direction of a net at each of its points, smooth across its cells. */
-function directions(net: Net, flip: boolean, closed: boolean): Point[][] {
+export function directions(net: Net, flip: boolean, closed = false): Point[][] {
   const sums = net.map((row) => row.map((): [number, number, number] => [0, 0, 0]));
   net.forEach((row, r) =>
     row.forEach((a, c) => {
@@ -113,15 +113,24 @@ interface NetOptions {
   lift?: number;
   /** Takes its directions from this net instead, to look deeper than it is. */
   shading?: Net;
+  /** The direction at each point, where the net alone does not tell it well. */
+  normals?: Net;
 }
 
 /** Draws the cells of a net, each into the shape and with the look that `pick` names. */
 export function drawNet(
   net: Net,
   pick: (row: number, column: number) => [Shape, Look] | null,
-  { flip = false, closed = false, half = false, lift = 0, shading = net }: NetOptions = {},
+  {
+    flip = false,
+    closed = false,
+    half = false,
+    lift = 0,
+    shading = net,
+    normals: given,
+  }: NetOptions = {},
 ): void {
-  const normals = directions(shading, flip, closed).map((row, r) =>
+  const normals = (given ?? directions(shading, flip, closed)).map((row, r) =>
     row.map((n, c) => (half && Math.abs(net[r]?.[c]?.[0] ?? 1) < 1e-5 ? unit([0, n[1], n[2]]) : n)),
   );
   const known = new Map<Shape, Map<string, number>>();
@@ -130,6 +139,13 @@ export function drawNet(
     for (let c = 0; c + 1 < width; c++) {
       const choice = pick(r, c);
       if (!choice) continue;
+      // Where a net draws together, some of its triangles have no area.
+      const [p, q, s, u] = [net[r]?.[c], net[r + 1]?.[c], net[r]?.[c + 1], net[r + 1]?.[c + 1]];
+      if (!p || !q || !s || !u) continue;
+      const areas = [cross(sub(q, p), sub(s, p)), cross(sub(q, s), sub(u, s))].map(
+        (area) => Math.hypot(...area) > 1e-9,
+      );
+      if (!areas.includes(true)) continue;
       const [shape, look] = choice;
       const numbers = known.get(shape) ?? new Map<string, number>();
       known.set(shape, numbers);
@@ -148,7 +164,7 @@ export function drawNet(
         return fresh;
       };
       const [a, b, d, e] = [at(r, c), at(r + 1, c), at(r, c + 1), at(r + 1, c + 1)];
-      if (flip) shape.indices.push(a, d, b, d, e, b);
-      else shape.indices.push(a, b, d, d, b, e);
+      if (areas[0]) shape.indices.push(...(flip ? [a, d, b] : [a, b, d]));
+      if (areas[1]) shape.indices.push(...(flip ? [d, e, b] : [d, b, e]));
     }
 }
