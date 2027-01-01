@@ -7,8 +7,9 @@ Hozirgi faza: **Phase 1**, reja: [plans/phase-1.md](plans/phase-1.md).
 | M1 ma'lumot hisoboti | `main` da (pull request #6): [reports/yangiyol.md](../reports/yangiyol.md). Egasi siljitilgan hududni tanladi |
 | M2 toza ma'lumot, relyef, yo'l grafi | `main` da (pull request #7) |
 | M3 yo'l geometriyasi | `main` da (pull request #8) |
-| M4 binolar, daraxtlar, jihozlar | Ko'rib chiqishda. Egasi 10 joyni ko'rib tasdiqlashi kerak |
-| M5 va M6 | Boshlanmagan. Telefon FPS va 10 joy nomi kutilmoqda |
+| M4 binolar, daraxtlar, jihozlar | `main` da (pull request #9). Egasi 12 joy nomini berdi, rasmlarni ko'rib tasdiqlashi kerak |
+| M5 tile'lar, LOD, collision, detallar | Ko'rib chiqishda |
+| M6 klientda oqim bilan yuklash | Boshlanmagan. Telefon FPS kutilmoqda |
 
 ## Phase 0
 

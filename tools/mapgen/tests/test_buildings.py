@@ -92,6 +92,19 @@ def test_places_decide_what_a_plain_building_is():
     assert result[3].height == 9  # levels from OSM stay
 
 
+def test_large_shop_wins_over_an_office_inside_it():
+    hall = [Feature("w1", {"building": "yes"}, at(0, 0, 40, 30))]
+    inside = shapely.centroid(at(0, 0, 40, 30))
+    places = OsmData(
+        pois=[
+            Feature("n1", {"amenity": "post_office"}, inside),
+            Feature("n2", {"shop": "supermarket"}, inside),
+        ]
+    )
+    result = buildings.refine(AREA, buildings.build(AREA, hall, []), places)
+    assert [b.kind for b in result] == ["commercial"]
+
+
 def test_buildings_give_way_to_roads():
     def make(name: str, shape: shapely.Geometry) -> buildings.Building:
         return buildings.Building(name, "", "", "house", "area", 4, "estimate", shape)

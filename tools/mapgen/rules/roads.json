@@ -1,5 +1,6 @@
 {
   "needs_review": "Speed limits, lane counts, widths and markings are assumptions. The owner must check speeds and markings against the current Uzbek traffic rules before exams use them.",
+  "wear": { "patch_every": 45, "manhole_every": 55 },
   "classes": {
     "motorway": {
       "lanes": 4,

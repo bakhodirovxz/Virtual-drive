@@ -68,7 +68,7 @@ def build(mesh: Mesh, graph: Graph, shaped: Shaped) -> list[tuple[float, float, 
             # Traffic keeps right: towards the end that is the right of the line.
             middle = -(kerb - width / 2) if at_end else kerb - width / 2
             _ribbon(mesh, shaped, track, a, a + deep, middle, width)
-            stops.append(_beside(track, a, -1 if at_end else 1, edge.half_width + 0.6))
+            stops.append(beside(track, a, -1 if at_end else 1, edge.half_width + 0.6))
             if at_end:
                 stop = min(stop, a)
             else:
@@ -81,7 +81,7 @@ def build(mesh: Mesh, graph: Graph, shaped: Shaped) -> list[tuple[float, float, 
     return stops
 
 
-def _beside(track: Track, at: float, side: int, away: float) -> tuple[float, float, float]:
+def beside(track: Track, at: float, side: int, away: float) -> tuple[float, float, float]:
     """A point left (1) or right (-1) of the road, for traffic that has it on its right."""
     i = min(int(np.searchsorted(track.along, at, side="right")), len(track.along) - 1)
     ahead = track.points[i, :2] - track.points[i - 1, :2]
@@ -180,8 +180,45 @@ def _zebra(mesh: Mesh, graph: Graph, shaped: Shaped, meeting: list[tuple[int, bo
             _ribbon(mesh, shaped, track, a, b, offset, PAINT["zebra_stripe"])
 
 
+def wear(mesh: Mesh, graph: Graph, shaped: Shaped) -> None:
+    """Mended holes and manhole covers. Where they really are is not known."""
+    rule = ROAD_RULES["wear"]
+    for number, (edge, track) in enumerate(zip(graph.edges, shaped.tracks, strict=True)):
+        length = track.along[-1]
+        random = np.random.default_rng([edge.way % 2**32, number])
+        half = edge.half_width - 0.3
+        for _ in range(random.poisson(length / rule["patch_every"])):
+            long, wide = random.uniform(0.8, 4.5), random.uniform(0.6, min(2.4, half))
+            at = random.uniform(0, length)
+            aside = random.uniform(-1, 1) * (half - wide / 2)
+            if at + long < length:
+                _ribbon(mesh, shaped, track, at, at + long, aside, wide, "patch", 0.012)
+        if edge.road_class == "service":
+            continue
+        for at in np.arange(
+            random.uniform(5, rule["manhole_every"]), length, rule["manhole_every"]
+        ):
+            i = min(int(np.searchsorted(track.along, at, side="right")), len(track.along) - 1)
+            if track.deck[i - 1]:
+                continue
+            side = random.uniform(-0.6, 0.6) * half
+            x, y, _ = beside(track, at, 1, side)
+            square = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)]) * 0.36 + (x, y)
+            up = shaped.surface.at(square[:, 0], square[:, 1]) + 0.016
+            p = np.column_stack([square, up])
+            mesh.add([p[[0, 1, 2]], p[[0, 2, 3]]], "manhole")
+
+
 def _ribbon(
-    mesh: Mesh, shaped: Shaped, track: Track, a: float, b: float, offset: float, width: float
+    mesh: Mesh,
+    shaped: Shaped,
+    track: Track,
+    a: float,
+    b: float,
+    offset: float,
+    width: float,
+    material: str = "marking",
+    above: float = ABOVE,
 ) -> None:
     """A painted strip from a to b metres along the road, `offset` metres left of its middle."""
     if b - a < 0.05:
@@ -211,7 +248,7 @@ def _ribbon(
         on_deck = track.deck[before] | track.deck[after]
         up = shaped.surface.at(row[:, 0], row[:, 1])
         up = np.where(on_deck | deck, np.interp(stations, track.along, track.points[:, 2]), up)
-        points.append(np.column_stack([row, up + ABOVE]))
+        points.append(np.column_stack([row, up + above]))
     one, two = points
-    mesh.add(np.stack([one[:-1], two[:-1], two[1:]], axis=1), "marking")
-    mesh.add(np.stack([one[:-1], two[1:], one[1:]], axis=1), "marking")
+    mesh.add(np.stack([one[:-1], two[:-1], two[1:]], axis=1), material)
+    mesh.add(np.stack([one[:-1], two[1:], one[1:]], axis=1), material)

@@ -1,0 +1,41 @@
+{
+  "needs_review": "What lies between the houses is an assumption where OpenStreetMap has no land use.",
+  "covers": ["grass", "dirt", "field", "paved"],
+  "elsewhere": [0.68, 0.32, 0, 0],
+  "around_houses": { "within": 12, "cover": [0.25, 0.75, 0, 0] },
+  "by_tag": {
+    "landuse": {
+      "farmland": [0.1, 0.1, 0.8, 0],
+      "orchard": [0.7, 0.3, 0, 0],
+      "vineyard": [0.4, 0.2, 0.4, 0],
+      "grass": [1, 0, 0, 0],
+      "meadow": [0.85, 0.15, 0, 0],
+      "forest": [0.8, 0.2, 0, 0],
+      "cemetery": [0.45, 0.55, 0, 0],
+      "residential": [0.62, 0.38, 0, 0],
+      "retail": [0, 0.1, 0, 0.9],
+      "commercial": [0.1, 0.2, 0, 0.7],
+      "industrial": [0.1, 0.5, 0, 0.4],
+      "railway": [0.1, 0.5, 0, 0.4],
+      "construction": [0, 1, 0, 0]
+    },
+    "leisure": {
+      "park": [0.95, 0.05, 0, 0],
+      "garden": [0.95, 0.05, 0, 0],
+      "pitch": [0.9, 0.1, 0, 0],
+      "stadium": [0.9, 0.1, 0, 0],
+      "water_park": [0.5, 0, 0, 0.5]
+    },
+    "amenity": {
+      "marketplace": [0, 0.1, 0, 0.9],
+      "parking": [0, 0, 0, 1],
+      "fuel": [0, 0, 0, 1],
+      "school": [0.5, 0.15, 0, 0.35],
+      "kindergarten": [0.6, 0.15, 0, 0.25],
+      "college": [0.5, 0.1, 0, 0.4],
+      "hospital": [0.5, 0.1, 0, 0.4],
+      "place_of_worship": [0.2, 0.1, 0, 0.7]
+    },
+    "natural": { "wood": [0.8, 0.2, 0, 0], "scrub": [0.6, 0.4, 0, 0], "sand": [0, 1, 0, 0] }
+  }
+}

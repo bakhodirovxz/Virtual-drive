@@ -5,6 +5,8 @@
     "small": { "every": 13, "chance": 0.5, "beyond_side": -0.35 }
   },
   "yard_tree_chance": 0.65,
+  "yard_bush_chance": 0.5,
+  "apartment_trees": { "every": 9, "chance": 0.6, "from_wall": [3.5, 11] },
   "groves": { "park": 9, "forest": 7, "cemetery": 12, "orchard": 6 },
   "lamps_every": 35,
   "poles_every": 42,
@@ -12,8 +14,9 @@
   "kinds": {
     "main": ["plane", "plane", "poplar"],
     "small": ["mulberry", "mulberry", "poplar"],
-    "yard": ["fruit", "fruit", "mulberry"],
-    "park": ["plane", "mulberry", "poplar"],
+    "yard": ["fruit", "fruit", "mulberry", "fruit", "pine"],
+    "apartments": ["mulberry", "plane", "poplar", "fruit", "pine"],
+    "park": ["plane", "pine", "mulberry", "pine", "poplar"],
     "forest": ["poplar", "mulberry"],
     "cemetery": ["mulberry"],
     "orchard": ["fruit"],

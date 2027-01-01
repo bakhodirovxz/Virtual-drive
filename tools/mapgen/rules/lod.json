@@ -1,0 +1,21 @@
+{
+  "note": "Metres from the camera. A 250 m quarter is drawn in full detail up to `full`, then light up to `light`. A 500 m tile further away comes from the far mesh, up to `far`. Budgets are those of CLAUDE.md.",
+  "phone": {
+    "full": 50,
+    "light": 300,
+    "far": 1600,
+    "props_full": 45,
+    "props_light": 200,
+    "triangles": 400000,
+    "draw_calls": 150
+  },
+  "pc": {
+    "full": 200,
+    "light": 700,
+    "far": 4000,
+    "props_full": 120,
+    "props_light": 500,
+    "triangles": 2000000,
+    "draw_calls": 500
+  }
+}

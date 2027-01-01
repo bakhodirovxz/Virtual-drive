@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,12 +13,14 @@ from scipy.spatial import cKDTree
 from mapgen.area import Area
 from mapgen.buildings import Building
 from mapgen.graph import RULES as ROADS
-from mapgen.graph import Graph
-from mapgen.mesh import squares, to_game
+from mapgen.graph import Graph, NodeFlag
+from mapgen.houses import Textured
+from mapgen.markings import beside, junction_reach
+from mapgen.mesh import squares
 from mapgen.osm import OsmData
 from mapgen.profile import Shaped
-from mapgen.shapes import KINDS, TREES, models
-from mapgen.streets import KERB, Plan
+from mapgen.shapes import KINDS, TREES
+from mapgen.streets import CORNER, KERB, Plan
 from mapgen.terrain import WATER, Terrain
 
 RULES = json.loads(
@@ -29,6 +32,8 @@ ROOM = {
     "mulberry": (0.4, 2.2, 4.0),
     "poplar": (0.35, 1.5, 3.0),
     "fruit": (0.4, 1.6, 3.0),
+    "pine": (0.4, 2.0, 3.5),
+    "bush": (0.5, 0.9, 1.6),
     "lamp": (0.25, 0.4, 1.0),
     "pole": (0.25, 0.4, 1.0),
     "signal": (0.2, 0.3, 0.5),
@@ -36,6 +41,9 @@ ROOM = {
     "bench": (0.8, 1.0, 1.5),
     "bin": (0.4, 0.5, 1.0),
     "water_tower": (1.5, 1.5, 3.0),
+    "sign_crossing": (0.25, 0.4, 0.8),
+    "sign_yield": (0.25, 0.4, 0.8),
+    "sign_main": (0.25, 0.4, 0.8),
 }
 
 
@@ -78,6 +86,7 @@ def place(
     wishes = _Wishes()
     for x, y, heading in stops:
         wishes.add("signal", x, y, heading + np.pi)  # the lights look at the driver
+    _signs(wishes, graph, shaped)
     _from_osm(wishes, area, osm, graph, shaped)
     _along_roads(wishes, graph, shaped)
     _groves(wishes, area, osm, window)
@@ -128,6 +137,89 @@ def _tree(wishes: _Wishes, where: str, x: float, y: float, random: np.random.Gen
     kinds = RULES["kinds"][where]
     kind = kinds[int(random.integers(len(kinds)))]
     wishes.add(kind, x, y, random.uniform(0, 2 * np.pi), random.uniform(0.75, 1.2))
+
+
+def _signs(wishes: _Wishes, graph: Graph, shaped: Shaped) -> None:
+    """Signs at zebra crossings, and where a small street meets a main road."""
+    ends = defaultdict(list)
+    for number, edge in enumerate(graph.edges):
+        ends[edge.start].append((number, False))
+        ends[edge.end].append((number, True))
+    lines = [shapely.LineString(track.points[:, :2]) for track in shaped.tracks]
+    marked = [ROADS[edge.road_class]["marked"] for edge in graph.edges]
+
+    def put(kind: str, number: int, at_end: bool, before: float) -> None:
+        """On the right of traffic that drives to this end of the road."""
+        edge, track = graph.edges[number], shaped.tracks[number]
+        if (edge.forward if at_end else edge.backward) == 0 or track.along[-1] < before + 5:
+            return
+        at = track.along[-1] - before if at_end else before
+        side = -1 if at_end else 1
+        x, y, heading = beside(track, at, side, edge.half_width + 0.55)
+        wishes.add(kind, x, y, heading + np.pi)
+
+    for node, meeting in sorted(ends.items()):
+        flag = graph.node_flags[node]
+        if flag & NodeFlag.CROSSING and len(meeting) == 2:
+            for number, at_end in meeting:
+                put("sign_crossing", number, at_end, 2.6)
+        main = [n for n, _ in meeting if marked[n]]
+        if len(meeting) < 3 or not main or flag & NodeFlag.SIGNALS:
+            continue
+        for number, at_end in meeting:
+            if graph.edges[number].road_class == "service":
+                continue
+            reach = junction_reach(graph, lines, meeting, (number, at_end), False) + CORNER
+            if not marked[number]:
+                put("sign_yield", number, at_end, reach + 1)
+            elif any(not marked[n] and graph.edges[n].road_class != "service" for n, _ in meeting):
+                put("sign_main", number, at_end, reach + 6)
+
+
+def wires(mesh: Textured, things: Props) -> None:
+    """Three sagging wires between neighbouring poles of a street."""
+    poles = np.flatnonzero(things.kinds == KINDS.index("pole"))
+    if len(poles) < 2:
+        return
+    points, across = things.points[poles], things.yaws[poles] + np.pi / 2
+    arm = np.column_stack([np.cos(across), np.sin(across)])
+    ahead = np.column_stack([arm[:, 1], -arm[:, 0]])
+    tree, pairs = cKDTree(points[:, :2]), set()
+    for i, near in enumerate(tree.query_ball_point(points[:, :2], RULES["poles_every"] * 1.25)):
+        for way in (1, -1):
+            best = None
+            for j in sorted(near):
+                step = points[j, :2] - points[i, :2]
+                far = np.hypot(*step)
+                if j == i or step @ ahead[i] * way < 0.92 * far or abs(ahead[i] @ ahead[j]) < 0.75:
+                    continue
+                if best is None or far < best[0]:
+                    best = (far, j)
+            if best:
+                pairs.add((min(i, best[1]), max(i, best[1])))
+    if not pairs:
+        return
+    a, b = np.array(sorted(pairs)).T
+    same = np.where((arm[a] * arm[b]).sum(axis=1) < 0, -1, 1)[:, None]
+    parts = np.linspace(0, 1, 6)
+    for offset in (-0.8, 0, 0.8):
+        p, q = points[a, :2] + arm[a] * offset, points[b, :2] + arm[b] * offset * same
+        for s, t in zip(parts[:-1], parts[1:], strict=True):
+            one, two = p + (q - p) * s, p + (q - p) * t
+            up, down = (
+                points[a, 2] + (points[b, 2] - points[a, 2]) * v + 7.92 - 2.4 * v * (1 - v)
+                for v in (s, t)
+            )
+            for start, end, z0, z1 in ((one, two, up, down), (two, one, down, up)):
+                corners = [
+                    np.column_stack([start, z0 - 0.02]),
+                    np.column_stack([end, z1 - 0.02]),
+                    np.column_stack([end, z1 + 0.02]),
+                    np.column_stack([start, z0 + 0.02]),
+                ]
+                for f in ((0, 1, 2), (0, 2, 3)):
+                    flat = np.full((len(start), 3, 2), 0.5)
+                    mesh.add(np.stack([corners[i] for i in f], 1), flat, 0, [[52, 52, 54]], -1)
 
 
 def _along_roads(wishes: _Wishes, graph: Graph, shaped: Shaped) -> None:
@@ -192,6 +284,14 @@ def _groves(wishes: _Wishes, area: Area, osm: OsmData, window: shapely.Geometry)
         for px, py in points:
             _tree(wishes, name, px, py, random)
         if name == "park":
+            for px, py in points[1::3]:
+                wishes.add(
+                    "bush",
+                    px + step / 2,
+                    py + step / 3,
+                    random.uniform(0, 6.28),
+                    random.uniform(0.7, 1.3),
+                )
             count = int(shape.area / RULES["park_bench_every"])
             for px, py in points[:: max(1, len(points) // max(1, count))][:count]:
                 wishes.add("bench", px + step / 2, py, random.uniform(0, 2 * np.pi))
@@ -199,6 +299,8 @@ def _groves(wishes: _Wishes, area: Area, osm: OsmData, window: shapely.Geometry)
 
 def _yards(wishes: _Wishes, buildings: list[Building]) -> None:
     for building in buildings:
+        if building.kind == "apartments":
+            _around_block(wishes, building)
         if building.kind != "house":
             continue
         random = _random(building.id)
@@ -213,6 +315,28 @@ def _yards(wishes: _Wishes, buildings: list[Building]) -> None:
                 centre.y + np.sin(turn) * away,
                 random,
             )
+            if random.random() < RULES["yard_bush_chance"]:
+                turn += random.uniform(0.6, 2)
+                x, y = centre.x + np.cos(turn) * away, centre.y + np.sin(turn) * away
+                wishes.add("bush", x, y, turn, random.uniform(0.7, 1.4))
+
+
+def _around_block(wishes: _Wishes, building: Building) -> None:
+    """Trees, bushes and a few benches around a block of flats."""
+    random, rule = _random(building.id), RULES["apartment_trees"]
+    ring = building.polygon.exterior
+    for s in np.arange(rule["every"] / 2, ring.length, rule["every"]):
+        a, b = ring.interpolate(s - 0.1), ring.interpolate(s + 0.1)
+        ahead = np.array([b.x - a.x, b.y - a.y]) / max(a.distance(b), 1e-9)
+        out = np.array([ahead[1], -ahead[0]]) * (1 if ring.is_ccw else -1)
+        chance, kind, away = random.random(), random.random(), random.uniform(*rule["from_wall"])
+        x, y = np.array([a.x, a.y]) + out * away
+        if chance < rule["chance"]:
+            _tree(wishes, "apartments", x, y, random)
+        elif kind < 0.6:
+            wishes.add("bush", x, y, kind * 10, random.uniform(0.7, 1.4))
+        elif kind < 0.72:
+            wishes.add("bench", x, y, np.arctan2(*-out[::-1]))
 
 
 def _keep_possible(
@@ -265,18 +389,3 @@ def _keep_possible(
             on[shapely.STRtree(squares(shape)).query(points, predicate="intersects")[0]] = True
         up = np.where(on, surface + lift, up)
     return Props(kinds, np.column_stack([rows[:, :2], up]), rows[:, 2], rows[:, 3])
-
-
-def save(props: Props, path: Path) -> None:
-    """Every thing as a kind, a place, a turn and a size, and the models they share."""
-    arrays = {
-        "kinds": props.kinds.astype(np.uint8),
-        "positions": to_game(props.points),
-        "yaws": props.yaws.astype("<f4"),
-        "scales": props.scales.astype("<f4"),
-        "names": np.array(KINDS),
-    }
-    for name, (corners, colours) in models().items():
-        arrays[f"{name}_positions"] = to_game(corners)
-        arrays[f"{name}_colours"] = colours
-    np.savez(path, **arrays)

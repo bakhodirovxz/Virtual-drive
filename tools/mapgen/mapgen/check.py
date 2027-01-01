@@ -108,7 +108,7 @@ def ground_above_road(mesh: Mesh, terrain: Terrain) -> float:
 
 def buildings_on_road(buildings: list[shapely.Polygon], asphalt: shapely.Geometry) -> int:
     """Outlines with more than 2 m² on the road: our width is a guess, or the outline is off."""
-    shapes, parts = np.array(buildings), squares(asphalt)
+    shapes, parts = np.array(buildings, object), squares(asphalt)
     building, part = shapely.STRtree(parts).query(shapes, predicate="intersects")
     covered = np.zeros(len(shapes))
     np.add.at(covered, building, shapely.area(shapely.intersection(shapes[building], parts[part])))
@@ -130,7 +130,10 @@ def town_problems(
         found.append(f"{count} yard walls cross a road")
     if len(props.points):
         points = shapely.points(props.points[:, :2])
-        for name, tree in (("on a road", road), ("in a building", shapely.STRtree(buildings))):
+        for name, tree in (
+            ("on a road", road),
+            ("in a building", shapely.STRtree(np.array(buildings, object))),
+        ):
             if count := len(np.unique(tree.query(points, predicate="intersects")[0])):
                 found.append(f"{count} trees or poles stand {name}")
     return found
