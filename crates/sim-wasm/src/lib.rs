@@ -81,6 +81,11 @@ impl WasmWorld {
         self.world.height_below([x, y, z])
     }
 
+    /// See [`World::clear_way`].
+    pub fn clear_way(&self, x: f32, y: f32, z: f32, to_x: f32, to_y: f32, to_z: f32) -> f32 {
+        self.world.clear_way([x, y, z], [to_x, to_y, to_z])
+    }
+
     pub fn place_boxes(&mut self, x: f32, y: f32, z: f32) {
         self.world.place_boxes([x, y, z]);
     }

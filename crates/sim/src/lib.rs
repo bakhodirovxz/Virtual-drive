@@ -231,6 +231,17 @@ impl World {
         heights.into_iter().flatten().reduce(f32::max)
     }
 
+    /// Share of the straight way between two points that is free of solid ground and walls.
+    /// Cars do not count. The camera uses it to stay out of walls.
+    pub fn clear_way(&self, from: [f32; 3], to: [f32; 3]) -> f32 {
+        let (from, to) = (Vector::from(from), Vector::from(to));
+        let ray = Ray::new(from, to - from);
+        let hit = self
+            .physics
+            .cast_ray(&ray, 1.0, true, QueryFilter::only_fixed());
+        hit.map_or(1.0, |(_, share)| share)
+    }
+
     /// Stacks every box above a point, at rest.
     pub fn place_boxes(&mut self, [x, y, z]: [f32; 3]) {
         if ![x, y, z].iter().all(|v| v.is_finite()) {

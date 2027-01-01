@@ -104,6 +104,17 @@ fn grass_slows_the_car_and_the_road_beside_it_does_not() {
 }
 
 #[test]
+fn walls_and_ground_block_the_view_but_cars_do_not() {
+    let file = tile(FLAT, &[([-50.0, 50.0, -60.0, -55.0, 3.0], GRASS)]);
+    let (world, _) = on_tile(&file, spec("karvon"), [0.0, 0.0, 0.0], 0.0);
+    let [x, z] = [SIZE / 2.0, -SIZE / 2.0];
+    let clear = |to: [f32; 3]| world.clear_way([x, 1.0, z + 10.0], to);
+    assert_eq!(clear([x, 1.0, z - 40.0]), 1.0);
+    assert!((clear([x, 1.0, z - 120.0]) - 0.5).abs() < 0.01);
+    assert!((clear([x + 3.0, -1.0, z + 10.0]) - 0.5).abs() < 0.01);
+}
+
+#[test]
 fn a_wall_stops_every_car() {
     let file = tile(FLAT, &[([-50.0, 50.0, -60.0, -55.0, 3.0], GRASS)]);
     for (name, _) in CARS {

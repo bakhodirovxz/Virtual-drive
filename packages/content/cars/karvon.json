@@ -77,6 +77,17 @@
     "harmless": 2.5,
     "ruinous": 22
   },
+  "look": {
+    "colour": "#e8e6df",
+    "nose": 0.68,
+    "bonnet": 0.88,
+    "tail": 0.93,
+    "windscreen": [1.22, 1.95],
+    "rear_window": [3.2, 3.85],
+    "pillars": [2.55],
+    "lamps": "wide",
+    "badge": "caravan"
+  },
   "expected": {
     "zero_to_100": [10, 12],
     "stop_from_100": [40, 46],
