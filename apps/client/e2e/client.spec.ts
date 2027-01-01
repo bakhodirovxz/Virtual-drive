@@ -98,11 +98,17 @@ test('keys move the camera and stop when the window loses focus', async ({ page 
   await page.goto('/?backend=webgl2');
   await expect(stats(page)).toBeVisible();
   // Only the scene itself may change the picture, and only once the boxes have settled.
+  // Without a GPU the scene runs slower than real time, so wait for a still picture.
+  test.setTimeout(120_000);
   await page.addStyleTag({ content: '.ui { visibility: hidden }' });
-  await page.waitForTimeout(8000);
   const canvas = page.locator('canvas');
-  const still = await canvas.screenshot();
-  expect((await canvas.screenshot()).equals(still)).toBe(true);
+  let still = await canvas.screenshot();
+  await expect(async () => {
+    const before = still;
+    await page.waitForTimeout(1000);
+    still = await canvas.screenshot();
+    expect(still.equals(before)).toBe(true);
+  }).toPass({ timeout: 90_000 });
   await page.keyboard.down('KeyE');
   await page.waitForTimeout(400);
   await page.evaluate(() => dispatchEvent(new Event('blur')));
