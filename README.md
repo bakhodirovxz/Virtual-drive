@@ -33,7 +33,8 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` `.env` faylini yaratadi, PostgreSQL va Redis'ni yoqadi, so'ng klientni ochadi: http://localhost:5173.
+`pnpm dev` WASM'ni yig'adi, `.env` faylini yaratadi, PostgreSQL va Redis'ni yoqadi, so'ng klientni ochadi: http://localhost:5173.
+`http://localhost:5173/?backend=webgl2` WebGL 2 ni majburan yoqadi.
 Klient `Ctrl+C` bilan to'xtaydi. Bazalar ishlab turadi, ularni `pnpm dev:stop` to'xtatadi; ma'lumotlar saqlanib qoladi.
 
 PostgreSQL 55432, Redis 56379 portda va faqat shu kompyuterdan ochiq. Portni `.env` da o'zgartirish mumkin:
@@ -45,6 +46,7 @@ PostgreSQL 55432, Redis 56379 portda va faqat shu kompyuterdan ochiq. Portni `.e
 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 pnpm build:wasm
 pnpm typecheck && pnpm lint && pnpm test && pnpm i18n:check
+pnpm test:e2e   # haqiqiy Google Chrome'da, u o'rnatilgan bo'lishi kerak
 ```
 
 `pnpm build:wasm` Rust simulyatsiyasini brauzer uchun yig'adi. Rust kodi o'zgarsa, `pnpm test` dan oldin uni qayta bajaring.

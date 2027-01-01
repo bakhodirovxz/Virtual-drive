@@ -12,6 +12,15 @@ export default defineConfig([
   {
     files: ['apps/client/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
-    rules: reactHooks.configs.recommended.rules,
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXText[value=/[A-Za-zА-Яа-я]/]',
+          message: 'User-facing text belongs in packages/i18n.',
+        },
+      ],
+    },
   },
 ]);

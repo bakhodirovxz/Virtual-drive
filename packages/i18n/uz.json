@@ -1,4 +1,23 @@
 {
   "app.title": "Toshkent viloyati",
-  "app.status": "Loyiha poydevori tayyorlanmoqda. Oʻyin hali boshlanmagan."
+  "app.loading": "Yuklanmoqda…",
+  "lang.label": "Til",
+  "lang.uz": "Oʻzbekcha",
+  "lang.ru": "Русский",
+  "lang.en": "English",
+  "boxes.push": "Qutilarni turtish",
+  "help.camera": "Qarash: suring. Yurish: WASD, pastga va yuqoriga: Q, E. Telefonda oldinga yurish: ikki barmoqni yoying.",
+  "stats.fps": "FPS",
+  "stats.frame": "Kadr vaqti",
+  "stats.cpu": "Protsessor",
+  "stats.drawCalls": "Chizish buyruqlari",
+  "stats.triangles": "Uchburchaklar",
+  "stats.textures": "Teksturalar",
+  "stats.backend": "Grafika",
+  "unit.ms": "{n} ms",
+  "unit.mb": "{n} MB",
+  "notice.fallback": "WebGPU uzildi, oʻyin WebGL 2 da davom etmoqda.",
+  "error.start": "Grafikani ishga tushirib boʻlmadi. Brauzerni yangilang yoki boshqa brauzerda oching.",
+  "error.lost": "Grafika bilan aloqa uzildi. Sahifani qayta yuklang.",
+  "error.reload": "Qayta yuklash"
 }

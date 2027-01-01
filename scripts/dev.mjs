@@ -1,4 +1,4 @@
-// `pnpm dev`: PostgreSQL and Redis in Docker, then the client dev server.
+// `pnpm dev`: the WASM build, PostgreSQL and Redis in Docker, then the client dev server.
 // `pnpm dev:stop`: stops the two containers. Their data stays in Docker volumes.
 import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync } from 'node:fs';
@@ -19,6 +19,11 @@ if (!existsSync('.env')) {
 const docker = spawnSync('docker', ['info'], { stdio: 'ignore' });
 if (docker.error) fail('Docker is not installed. See README.md.');
 if (docker.status !== 0) fail('Docker is not running. Start Docker Desktop and try again.');
+
+if (!process.argv.includes('--stop')) {
+  const wasm = spawnSync(process.execPath, ['scripts/build-wasm.mjs'], { stdio: 'inherit' });
+  if (wasm.status !== 0) process.exit(wasm.status ?? 1);
+}
 
 const compose = (...args) =>
   spawnSync(
