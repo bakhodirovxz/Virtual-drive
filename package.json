@@ -9,15 +9,18 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:stop": "node scripts/dev.mjs --stop",
+    "build:wasm": "node scripts/build-wasm.mjs",
     "build": "pnpm --filter client build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:e2e": "pnpm build && playwright test",
     "i18n:check": "node packages/i18n/check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",

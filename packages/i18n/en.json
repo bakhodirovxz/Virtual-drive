@@ -1,4 +1,23 @@
 {
   "app.title": "Tashkent Region",
-  "app.status": "The project foundation is being built. There is no game yet."
+  "app.loading": "Loading…",
+  "lang.label": "Language",
+  "lang.uz": "Oʻzbekcha",
+  "lang.ru": "Русский",
+  "lang.en": "English",
+  "boxes.push": "Push the boxes",
+  "help.camera": "Look: drag. Move: WASD, down and up: Q, E. To go forward on a phone, spread two fingers.",
+  "stats.fps": "FPS",
+  "stats.frame": "Frame time",
+  "stats.cpu": "CPU",
+  "stats.drawCalls": "Draw calls",
+  "stats.triangles": "Triangles",
+  "stats.textures": "Textures",
+  "stats.backend": "Graphics",
+  "unit.ms": "{n} ms",
+  "unit.mb": "{n} MB",
+  "notice.fallback": "WebGPU stopped. The game continues on WebGL 2.",
+  "error.start": "Graphics could not start. Update your browser or try another one.",
+  "error.lost": "The connection to the graphics card was lost. Reload the page.",
+  "error.reload": "Reload"
 }

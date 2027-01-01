@@ -1,0 +1,112 @@
+import { LOCALES, isLocale, translator, type MessageKey } from '@tosh/i18n';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { backendAfterLoss, requestedBackend } from '../engine/backend';
+import { Engine, type Stats } from '../engine/engine';
+import { StatsPanel } from './StatsPanel';
+import { initialLocale, saveLocale } from './locale';
+
+const LANGUAGE_NAMES = { uz: 'lang.uz', ru: 'lang.ru', en: 'lang.en' } as const;
+
+export function App() {
+  const [locale, setLocale] = useState(initialLocale);
+  const [backend, setBackend] = useState(() => requestedBackend(location.search));
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
+  const [fellBack, setFellBack] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  const engine = useRef<Engine | null>(null);
+  const t = useMemo(() => translator(locale), [locale]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = t('app.title');
+  }, [locale, t]);
+
+  useEffect(() => {
+    // A canvas keeps its first context type for life, so every start needs a new one.
+    const canvas = document.createElement('canvas');
+    host.current?.append(canvas);
+    let cancelled = false;
+    Engine.start({
+      canvas,
+      backend,
+      onStats: setStats,
+      onLost: (lost) => {
+        const next = backendAfterLoss(lost);
+        setStats(null);
+        if (next) {
+          setFellBack(true);
+          setBackend(next);
+        } else setError('error.lost');
+      },
+    }).then(
+      (started) => {
+        if (cancelled) started.dispose();
+        else engine.current = started;
+      },
+      (reason: unknown) => {
+        console.error(reason);
+        if (!cancelled) setError('error.start');
+      },
+    );
+    return () => {
+      cancelled = true;
+      engine.current?.dispose();
+      engine.current = null;
+      canvas.remove();
+    };
+  }, [backend]);
+
+  return (
+    <>
+      <div ref={host} className="scene" />
+      <div className="ui">
+        <div className="top">
+          {stats && <StatsPanel stats={stats} locale={locale} t={t} />}
+          <select
+            className="panel"
+            aria-label={t('lang.label')}
+            value={locale}
+            onChange={({ target }) => {
+              if (!isLocale(target.value)) return;
+              setLocale(target.value);
+              saveLocale(target.value);
+            }}
+          >
+            {LOCALES.map((code) => (
+              <option key={code} value={code} lang={code}>
+                {t(LANGUAGE_NAMES[code])}
+              </option>
+            ))}
+          </select>
+        </div>
+        {error && (
+          <div className="panel message" role="alert">
+            <p>{t(error)}</p>
+            <button type="button" onClick={() => location.reload()}>
+              {t('error.reload')}
+            </button>
+          </div>
+        )}
+        {!error && !stats && (
+          <p className="panel message" role="status">
+            {t('app.loading')}
+          </p>
+        )}
+        {!error && stats && (
+          <div className="bottom">
+            {fellBack && (
+              <p className="panel" role="status">
+                {t('notice.fallback')}
+              </p>
+            )}
+            <p className="panel">{t('help.camera')}</p>
+            <button type="button" onClick={() => engine.current?.push()}>
+              {t('boxes.push')}
+            </button>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

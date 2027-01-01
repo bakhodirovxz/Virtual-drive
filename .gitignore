@@ -1,6 +1,7 @@
 node_modules/
 dist/
 target/
+crates/sim-wasm/pkg/
 .env
 .env.*
 !.env.example
