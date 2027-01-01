@@ -47,7 +47,7 @@ function mirrored(least: Node<'float'>): Node<'float'> {
 export class CarMaterials {
   readonly paint = new MeshStandardNodeMaterial({ roughness: 0.3 });
   readonly parts = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.45 });
-  readonly glass = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.12 });
+  readonly glass = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.42 });
   readonly plates: MeshStandardNodeMaterial;
   readonly #braking = uniform(0);
   readonly #reversing = uniform(0);

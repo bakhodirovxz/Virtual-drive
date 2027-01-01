@@ -56,9 +56,13 @@ body {
   justify-content: flex-end;
 }
 
-.bottom .help {
+/* At the top, because the car is in the middle and at the bottom. */
+.help {
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 50%;
   max-width: 24rem;
-  margin-right: auto;
+  transform: translateX(-50%);
 }
 
 .panel {
@@ -295,7 +299,7 @@ dialog::backdrop {
 }
 
 /* A phone has no keyboard and no room for the keyboard help. */
-@media (max-height: 30rem), (max-width: 30rem) {
+@media (max-height: 30rem), (max-width: 56rem) {
   .help {
     display: none;
   }

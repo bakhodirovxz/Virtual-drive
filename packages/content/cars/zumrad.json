@@ -96,7 +96,7 @@
     "roof": 0.88,
     "pillars": [1.5, 2.45],
     "last_window": 1.95,
-    "corners": [0.3, 0.2],
+    "corners": [0.27, 0.18],
     "lean": [0.05, 0.02],
     "side_strip": 0.56,
     "headlamp": {
