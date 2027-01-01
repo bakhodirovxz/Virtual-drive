@@ -63,8 +63,26 @@ describe.each(CAR_NAMES)('%s', (name) => {
     expect(count).toBeLessThan(most);
   });
 
+  test('the seats stay behind the glass', () => {
+    const { parts } = shapeCar(file);
+    const { look, wheels, body } = file;
+    const [head = 0, foot = 0] = look.rear_window;
+    const front = -(wheels.base / 2 + body.front_overhang);
+    let seats = 0;
+    for (let i = 0; i < parts.positions.length; i += 3) {
+      // The colour of the seats.
+      if (parts.colours[i + 2] !== 0.085) continue;
+      seats++;
+      const [y = 0, z = 0] = parts.positions.slice(i + 1, i + 3);
+      const share = (y - look.bonnet) / (height - 0.05 - look.bonnet);
+      expect(z - front).toBeLessThan(foot + (head - foot) * share);
+      expect(y).toBeLessThan(height - 0.05);
+    }
+    expect(seats).toBeGreaterThan(100);
+  });
+
   test('every number in it is usable', () => {
-    for (const { positions, normals } of Object.values(shapeCar(file))) {
+    for (const { positions, normals } of [paint, glass, wheel, shapeCar(file).parts]) {
       expect([...positions, ...normals].every(Number.isFinite)).toBe(true);
       for (let i = 0; i < normals.length; i += 3)
         expect(Math.hypot(...normals.slice(i, i + 3))).toBeCloseTo(1, 3);

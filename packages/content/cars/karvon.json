@@ -91,8 +91,8 @@
     "nose": 0.74,
     "bonnet": 0.9,
     "tail": 0.95,
-    "windscreen": [1.2, 1.98],
-    "rear_window": [3.1, 3.85],
+    "windscreen": [1.14, 1.9],
+    "rear_window": [3.2, 3.9],
     "roof": 0.76,
     "pillars": [2.5],
     "last_window": 1.88,
@@ -137,7 +137,8 @@
       "twin": true
     },
     "badge": "caravan",
-    "emblem": [0.655, 0.8]
+    "emblem": [0.655, 0.8],
+    "plate": "10 C 507 DA"
   },
   "expected": {
     "zero_to_100": [10, 12],

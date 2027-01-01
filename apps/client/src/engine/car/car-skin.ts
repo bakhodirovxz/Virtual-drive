@@ -114,9 +114,10 @@ export class CarSkin {
     const s = this.along(v);
     const top = this.top(s);
     const rise = clamp((y - body.clearance) / (top - body.clearance));
-    // From below: tucked in under the door, a soft hollow, an edge, and leaning in to the glass.
+    // From below: tucked in under the door, a hollow deepest near its upper edge, and leaning in to the glass.
     const tuck = 0.055 * (1 - clamp(rise / 0.28)) ** 2;
-    const hollow = 0.014 * Math.sin(Math.PI * clamp((rise - 0.42) / 0.32)) ** 2;
+    const dent = clamp((rise - 0.3) / 0.44);
+    const hollow = 0.12 * dent ** 2 * (1 - dent);
     const lean = 0.035 * clamp((rise - 0.74) / 0.26) ** 1.5;
     const flare = Math.max(
       ...this.axles.map((axle) => {
@@ -180,8 +181,20 @@ export class CarSkin {
     const across = (x * (1 - inwards)) / half;
     const middle = this.#front + (head + rearHead) / 2;
     const length = Math.abs(z - middle) / ((rearHead - head) / 2 - EAVES);
-    const crown = ROOF_CROWN * (1 - clamp(across) ** 2.6) * (1 - clamp(length) ** 3);
+    const rim = clamp(x / half);
+    const crown = ROOF_CROWN * (rim ** 2.6 - clamp(across) ** 2.6) * (1 - clamp(length) ** 3);
     return [side * x * (1 - inwards), y + crown, z];
+  }
+
+  /** What closes the cabin at the height of the window sills, a little above the bonnet. */
+  sill(v: number, inwards: number, side: number): Point {
+    const [x, y, z] = this.cabin(v, 0.12, 1);
+    return [side * x * (1 - inwards), y + BONNET_CROWN * (1 - (1 - inwards) ** 2), z];
+  }
+
+  /** Metres from the middle of the car to a place so far behind the front bumper. */
+  middle(s: number): number {
+    return this.#front + s;
   }
 
   /** The window post that stands `s` metres behind the bumper, half way up. */

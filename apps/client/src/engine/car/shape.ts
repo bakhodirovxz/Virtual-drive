@@ -9,6 +9,8 @@ export type Glow = (typeof GLOW)[keyof typeof GLOW];
 export interface Look {
   colour: Colour;
   glow?: Glow;
+  /** Share of the surroundings that it mirrors, and of glass the share of light it holds back. */
+  shine?: number;
 }
 
 const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -30,13 +32,15 @@ export class Shape {
   readonly normals: number[] = [];
   readonly colours: number[] = [];
   readonly glows: number[] = [];
+  readonly shines: number[] = [];
   readonly indices: number[] = [];
 
-  corner(place: Point, normal: Point, { colour, glow = GLOW.never }: Look): number {
+  corner(place: Point, normal: Point, { colour, glow = GLOW.never, shine = 0 }: Look): number {
     this.positions.push(...place);
     this.normals.push(...normal);
     this.colours.push(...colour);
     this.glows.push(glow);
+    this.shines.push(shine);
     return this.glows.length - 1;
   }
 
@@ -107,15 +111,17 @@ interface NetOptions {
   half?: boolean;
   /** Moved outwards by this many metres. */
   lift?: number;
+  /** Takes its directions from this net instead, to look deeper than it is. */
+  shading?: Net;
 }
 
 /** Draws the cells of a net, each into the shape and with the look that `pick` names. */
 export function drawNet(
   net: Net,
   pick: (row: number, column: number) => [Shape, Look] | null,
-  { flip = false, closed = false, half = false, lift = 0 }: NetOptions = {},
+  { flip = false, closed = false, half = false, lift = 0, shading = net }: NetOptions = {},
 ): void {
-  const normals = directions(net, flip, closed).map((row, r) =>
+  const normals = directions(shading, flip, closed).map((row, r) =>
     row.map((n, c) => (half && Math.abs(net[r]?.[c]?.[0] ?? 1) < 1e-5 ? unit([0, n[1], n[2]]) : n)),
   );
   const known = new Map<Shape, Map<string, number>>();
@@ -128,7 +134,7 @@ export function drawNet(
       const numbers = known.get(shape) ?? new Map<string, number>();
       known.set(shape, numbers);
       const at = (i: number, j: number): number => {
-        const key = `${i}/${j}/${look.colour.join()}/${look.glow ?? 0}`;
+        const key = `${i}/${j}/${look.colour.join()}/${look.glow ?? 0}/${look.shine ?? 0}`;
         const old = numbers.get(key);
         if (old !== undefined) return old;
         const p = net[i]?.[j] ?? [0, 0, 0];

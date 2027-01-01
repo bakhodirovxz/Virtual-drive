@@ -137,7 +137,8 @@
       "twin": false
     },
     "badge": "bolt",
-    "emblem": [0.63, 0.72]
+    "emblem": [0.63, 0.72],
+    "plate": "10 A 214 BK"
   },
   "expected": {
     "zero_to_100": [11.5, 13.5],
