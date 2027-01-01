@@ -3,11 +3,11 @@
 import numpy as np
 import pytest
 import shapely
+from test_streets import AREA, Town, town, way
 
 from mapgen import buildings, check, facades, houses, markings, profile, props, shapes
 from mapgen.buildings import Building
 from mapgen.houses import Textured
-from tests.test_streets import AREA, Town, town, way
 
 MIDDLE = AREA.to_local(shapely.Point(69.061, 41.1125))
 
