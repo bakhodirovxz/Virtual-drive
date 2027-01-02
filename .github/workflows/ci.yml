@@ -24,20 +24,25 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: pnpm/action-setup@v6.1.1
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: 26
-          cache: pnpm
-      - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2.9.3
-      - run: cargo install wasm-bindgen-cli --version 0.2.132 --locked
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build:wasm
+      - uses: ./.github/actions/web-setup
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm i18n:check
+      - run: pnpm build
+      - run: pnpm size
+      - run: docker compose --env-file .env.example -f infra/docker-compose.yml config --quiet
+  # These machines have no GPU and draw the town on their processor, so the tests are shared out.
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/web-setup
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.13'
@@ -46,9 +51,7 @@ jobs:
       - name: Build the small town that the browser tests visit
         working-directory: tools/mapgen
         run: pip install -e ".[dev]" && python tests/make_demo.py data/build/demo
-      - run: pnpm test:e2e
-      - run: pnpm size
-      - run: docker compose --env-file .env.example -f infra/docker-compose.yml config --quiet
+      - run: pnpm test:e2e --shard=${{ matrix.part }}/3
   mapgen:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

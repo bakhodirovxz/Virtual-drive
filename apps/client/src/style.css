@@ -42,7 +42,6 @@ body {
 }
 
 .top {
-  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
 }
@@ -85,8 +84,8 @@ body {
 }
 
 .stats {
-  flex: none;
-  min-width: 11rem;
+  flex: 0 1 auto;
+  min-width: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -94,6 +93,13 @@ body {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
+}
+
+/* On a narrow screen the numbers matter more than their names. */
+.stats dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .stats dd {
