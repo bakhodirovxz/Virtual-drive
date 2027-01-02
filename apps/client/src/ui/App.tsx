@@ -2,12 +2,21 @@ import { LOCALES, isLocale, translator, type MessageKey } from '@tosh/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { backendAfterLoss, requestedBackend } from '../engine/backend';
 import { Engine, type Stats } from '../engine/engine';
-import { readRequest } from '../engine/request';
+import { initialQuality } from '../engine/quality';
+import { readRequest, wantsMenu } from '../engine/request';
+import { readGame } from '../engine/saved-game';
+import { load, store } from '../storage';
 import { DrivePanel } from './DrivePanel';
 import { HeightLegend } from './HeightLegend';
+import { Menu } from './Menu';
 import { StatsPanel } from './StatsPanel';
 import { TownMap } from './TownMap';
 import { initialLocale, saveLocale } from './locale';
+
+const GAME_KEY = 'game';
+const GRAPHICS_KEY = 'graphics';
+/** A browser may end without a word, so the place is kept this often. */
+const SAVE_MS = 5000;
 
 const LANGUAGE_NAMES = { uz: 'lang.uz', ru: 'lang.ru', en: 'lang.en' } as const;
 
@@ -17,6 +26,10 @@ export function App() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
   const [fellBack, setFellBack] = useState(false);
+  const [request] = useState(() => readRequest(location.search));
+  const [menu, setMenu] = useState(() => wantsMenu(request));
+  const [quality, setQuality] = useState(() => initialQuality(load(GRAPHICS_KEY)));
+  const [known, setKnown] = useState(() => readGame(load(GAME_KEY)) !== null);
   const host = useRef<HTMLDivElement>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
   const [heights, setHeights] = useState(false);
@@ -33,10 +46,19 @@ export function App() {
     host.current?.append(canvas);
     let cancelled = false;
     let running: Engine | null = null;
+    const save = () => {
+      const game = running?.save();
+      if (game) store(GAME_KEY, JSON.stringify(game));
+    };
+    const timer = setInterval(save, SAVE_MS);
+    addEventListener('pagehide', save);
     Engine.start({
       canvas,
       backend,
-      request: readRequest(location.search),
+      request,
+      quality,
+      saved: readGame(load(GAME_KEY)),
+      onMenu: () => setMenu((open) => !open),
       onStats: setStats,
       onLost: (lost) => {
         const next = backendAfterLoss(lost);
@@ -58,36 +80,48 @@ export function App() {
     );
     return () => {
       cancelled = true;
+      clearInterval(timer);
+      removeEventListener('pagehide', save);
+      save();
       running?.dispose();
       setEngine(null);
+      setStats(null);
       canvas.remove();
     };
-  }, [backend]);
+  }, [backend, quality, request]);
 
   useEffect(() => engine?.setHeightView(heights), [engine, heights]);
 
+  const ready = !error && stats !== null && engine !== null;
+  const playing = ready && engine.hasMap && !menu;
   return (
     <>
       <div ref={host} className="scene" />
       <div className="ui">
         <div className="top">
-          {stats && <StatsPanel stats={stats} locale={locale} t={t} />}
-          <select
-            className="panel"
-            aria-label={t('lang.label')}
-            value={locale}
-            onChange={({ target }) => {
-              if (!isLocale(target.value)) return;
-              setLocale(target.value);
-              saveLocale(target.value);
-            }}
-          >
-            {LOCALES.map((code) => (
-              <option key={code} value={code} lang={code}>
-                {t(LANGUAGE_NAMES[code])}
-              </option>
-            ))}
-          </select>
+          {request.debug && stats && <StatsPanel stats={stats} locale={locale} t={t} />}
+          {playing ? (
+            <button type="button" className="open-menu" onClick={() => setMenu(true)}>
+              {t('menu.open')}
+            </button>
+          ) : (
+            <select
+              className="panel"
+              aria-label={t('lang.label')}
+              value={locale}
+              onChange={({ target }) => {
+                if (!isLocale(target.value)) return;
+                setLocale(target.value);
+                saveLocale(target.value);
+              }}
+            >
+              {LOCALES.map((code) => (
+                <option key={code} value={code} lang={code}>
+                  {t(LANGUAGE_NAMES[code])}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         {error && (
           <div className="panel message" role="alert">
@@ -102,24 +136,42 @@ export function App() {
             {t('app.loading')}
           </p>
         )}
-        {!error && stats && engine && (
+        {fellBack && ready && (
+          <p className="panel notice" role="status">
+            {t('notice.fallback')}
+          </p>
+        )}
+        {ready && engine.hasMap && menu && (
+          <Menu
+            engine={engine}
+            known={known}
+            quality={quality}
+            onQuality={(chosen) => {
+              store(GRAPHICS_KEY, chosen);
+              setQuality(chosen);
+            }}
+            onPlay={() => {
+              setKnown(true);
+              setMenu(false);
+            }}
+            t={t}
+          />
+        )}
+        {ready && !(engine.hasMap && menu) && (
           <div className="bottom">
             {engine.hasMap && <TownMap engine={engine} t={t} />}
             {heights && <HeightLegend t={t} />}
-            {fellBack && (
-              <p className="panel" role="status">
-                {t('notice.fallback')}
-              </p>
-            )}
             {engine.hasMap ? (
               <>
-                <button
-                  type="button"
-                  aria-pressed={heights}
-                  onClick={() => setHeights((shown) => !shown)}
-                >
-                  {t('heights.title')}
-                </button>
+                {request.debug && (
+                  <button
+                    type="button"
+                    aria-pressed={heights}
+                    onClick={() => setHeights((shown) => !shown)}
+                  >
+                    {t('heights.title')}
+                  </button>
+                )}
                 <DrivePanel engine={engine} locale={locale} t={t} />
               </>
             ) : (

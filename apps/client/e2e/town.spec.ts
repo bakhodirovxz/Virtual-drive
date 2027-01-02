@@ -19,7 +19,7 @@ async function open(page: Page, query = ''): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   // CI draws on its processor, so it gets a tenth of the pixels along each side.
-  await page.goto(`/?backend=webgl2&resolution=0.1${query}`);
+  await page.goto(`/?backend=webgl2&debug&resolution=0.1${query}`);
   await expect(page.getByTestId('stats')).toBeVisible({ timeout: 50_000 });
   return errors;
 }

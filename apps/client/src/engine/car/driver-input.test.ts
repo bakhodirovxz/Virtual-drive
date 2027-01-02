@@ -41,6 +41,16 @@ test('leaving the window lets go of everything', () => {
   expect(input.read(0).throttle).toBe(0);
 });
 
+test('a key that is still held after release() counts only when pressed anew', () => {
+  key('keydown', 'KeyW');
+  input.release();
+  key('keydown', 'KeyW', { repeat: true });
+  expect(input.read(0).throttle).toBe(0);
+  key('keyup', 'KeyW');
+  key('keydown', 'KeyW');
+  expect(input.read(0).throttle).toBe(1);
+});
+
 test('a shortcut acts once, and browser shortcuts stay free', () => {
   key('keydown', 'KeyR');
   key('keydown', 'KeyR', { repeat: true });

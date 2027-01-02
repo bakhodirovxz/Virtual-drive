@@ -1,0 +1,15 @@
+{
+  "$schema": "./schema/places.schema.json",
+  "note": "Places to start from, for each map: metres east and north of its origin. The car stands in the nearest lane. Found in OpenStreetMap, and two of them by local knowledge.",
+  "yangiyol": {
+    "centre": [-216, 771],
+    "station": [79, 746],
+    "park": [82, 958],
+    "mosque": [-384, 888],
+    "bazaar": [-196, 583],
+    "culture": [-568, 222],
+    "college": [702, -1184],
+    "katak": [-356, -1063],
+    "waterpark": [-383, -1722]
+  }
+}

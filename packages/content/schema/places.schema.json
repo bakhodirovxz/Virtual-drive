@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["$schema", "note"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "note": { "type": "string" }
+  },
+  "additionalProperties": {
+    "type": "object",
+    "minProperties": 1,
+    "additionalProperties": {
+      "description": "East and north, within the 4 km that physics allows.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "number", "minimum": -4000, "maximum": 4000 }
+    }
+  }
+}

@@ -1,0 +1,147 @@
+import places from '@tosh/content/places.json';
+import type { MessageKey, Translate } from '@tosh/i18n';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { CAR_NAMES, carFile } from '../engine/car/cars';
+import type { Engine } from '../engine/engine';
+import { QUALITIES, type Quality } from '../engine/quality';
+import { Credits } from './Credits';
+import { CAR_LABELS } from './DrivePanel';
+
+/** The maps that have a list of places, and a name for every place. */
+const PLACES: Record<string, Partial<Record<Place, number[]>>> = { yangiyol: places.yangiyol };
+type Place = keyof typeof places.yangiyol;
+const PLACE_NAMES = {
+  centre: 'place.centre',
+  station: 'place.station',
+  park: 'place.park',
+  mosque: 'place.mosque',
+  bazaar: 'place.bazaar',
+  culture: 'place.culture',
+  college: 'place.college',
+  katak: 'place.katak',
+  waterpark: 'place.waterpark',
+} as const satisfies Record<Place, MessageKey>;
+const QUALITY_NAMES = {
+  low: 'graphics.low',
+  medium: 'graphics.medium',
+  high: 'graphics.high',
+} as const satisfies Record<Quality, MessageKey>;
+
+interface Props {
+  engine: Engine;
+  /** The player has been on the road before. */
+  known: boolean;
+  quality: Quality;
+  onQuality: (quality: Quality) => void;
+  onPlay: () => void;
+  t: Translate;
+}
+
+/** Stands beside the car: garage, place, graphics, and the button that starts the drive. */
+export function Menu({ engine, known, quality, onQuality, onPlay, t }: Props) {
+  const box = useRef<HTMLElement>(null);
+  const [garage, setGarage] = useState(() => engine.garage());
+  const [here] = useState(() => engine.view());
+
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    // The car stands beside the menu, or above it on an upright screen.
+    const fit = () => {
+      const { right, top } = element.getBoundingClientRect();
+      const upright = innerWidth < innerHeight;
+      engine.setMenu({
+        left: upright ? 0 : right / innerWidth,
+        below: upright ? 1 - top / innerHeight : 0,
+      });
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    observer.observe(document.body);
+    return () => {
+      observer.disconnect();
+      engine.setMenu(null);
+    };
+  }, [engine]);
+
+  if (!garage) return null;
+  const change = (act: () => void) => () => {
+    act();
+    setGarage(engine.garage());
+  };
+  const list = PLACES[engine.area ?? ''] ?? {};
+  const names = Object.keys(list) as Place[];
+  return (
+    <main ref={box} className="panel menu">
+      <h1>{t('app.title')}</h1>
+      <div role="group" aria-label={t('menu.garage')}>
+        <div className="cars">
+          {CAR_NAMES.map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={name === garage.car}
+              onClick={change(() => engine.chooseCar(name))}
+            >
+              {t(CAR_LABELS[name])}
+            </button>
+          ))}
+        </div>
+        <div className="colours">
+          {carFile(garage.car).look.colours.map((colour, index) => (
+            <button
+              key={colour}
+              type="button"
+              aria-label={t('menu.colour', { n: String(index + 1) })}
+              aria-pressed={index === garage.paint}
+              onClick={change(() => engine.paintCar(index))}
+            >
+              <i style={{ background: colour }} />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="choices">
+        {names.length > 0 && (
+          <label>
+            {t('menu.place')}
+            <select
+              defaultValue=""
+              onChange={({ target }) => {
+                const [east, north] = list[target.value as Place] ?? [here.x, -here.z];
+                engine.moveTo(east ?? 0, -(north ?? 0));
+              }}
+            >
+              <option value="">{t('place.here')}</option>
+              {names.map((name) => (
+                <option key={name} value={name}>
+                  {t(PLACE_NAMES[name])}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label>
+          {t('menu.graphics')}
+          <select
+            value={quality}
+            onChange={({ target }) => {
+              const chosen = QUALITIES.find((name) => name === target.value);
+              if (chosen) onQuality(chosen);
+            }}
+          >
+            {QUALITIES.map((name) => (
+              <option key={name} value={name}>
+                {t(QUALITY_NAMES[name])}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <button type="button" className="go" data-testid="play" onClick={onPlay} autoFocus>
+        {t(known ? 'menu.continue' : 'menu.start')}
+      </button>
+      <Credits t={t} />
+    </main>
+  );
+}

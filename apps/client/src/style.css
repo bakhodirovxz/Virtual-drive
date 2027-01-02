@@ -46,7 +46,8 @@ body {
   justify-content: space-between;
 }
 
-.top select {
+.top select,
+.open-menu {
   margin-left: auto;
 }
 
@@ -88,6 +89,10 @@ body {
 .stats dd {
   margin: 0;
   white-space: nowrap;
+}
+
+.notice {
+  align-self: center;
 }
 
 .message {
@@ -298,6 +303,97 @@ dialog::backdrop {
   color: #f2b632;
 }
 
+/* Beside the car, and under it on an upright screen. Its size decides where the car stands. */
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(26rem, 100%);
+  min-height: 0;
+  margin-block: auto;
+  padding: 0.75rem;
+  overflow: auto;
+  pointer-events: auto;
+}
+
+.menu h1 {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.cars,
+.colours,
+.choices {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 0.25rem;
+}
+
+.cars button,
+.colours button {
+  padding: 0.25rem;
+  background: none;
+  color: inherit;
+}
+
+.cars button[aria-pressed='true'] {
+  background: #f4f6f8;
+  color: #14181c;
+}
+
+.colours button {
+  display: grid;
+  place-items: center;
+}
+
+.colours i {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-radius: 50%;
+}
+
+.colours button[aria-pressed='true'] i {
+  outline: 2px solid #f4f6f8;
+  outline-offset: 3px;
+}
+
+.choices {
+  gap: 0.75rem;
+}
+
+.choices select {
+  display: block;
+  width: 100%;
+  padding-inline: 0.5rem;
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-radius: 0.5rem;
+  background: #14181c;
+  color: inherit;
+}
+
+.go {
+  min-height: 3.25rem;
+  font-size: 1.125rem;
+}
+
+/* On a phone that is held upright eight colours need two rows. */
+@media (max-width: 26rem) {
+  .colours {
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-flow: row;
+  }
+}
+
+@media (orientation: portrait) {
+  .menu {
+    align-self: center;
+    margin-bottom: 0;
+  }
+}
+
 /* A phone has no keyboard and no room for the keyboard help. */
 @media (max-height: 30rem), (max-width: 56rem) {
   .help {
@@ -306,6 +402,14 @@ dialog::backdrop {
 }
 
 @media (max-height: 30rem) {
+  /* The menu needs the whole height, so the rest of the page moves to its side. */
+  .ui:has(.menu) .top {
+    position: absolute;
+    right: max(0.75rem, env(safe-area-inset-right));
+    flex-direction: column-reverse;
+    align-items: flex-end;
+  }
+
   /* A second row of buttons would push the map into the panel above it. */
   .bottom {
     flex-wrap: nowrap;
