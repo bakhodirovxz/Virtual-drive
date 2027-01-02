@@ -97,6 +97,8 @@ fn road_wall_and_post_are_solid() {
     let post = world.height_below([350.0, 100.0, -250.0]).unwrap();
     assert!((post - 4.0).abs() < 0.01);
     assert_eq!(height(700.0), None);
+    let surface = |x: f32| world.ground_below([x, 100.0, -250.5]).map(|(_, s)| s);
+    assert_ne!(surface(255.0), surface(300.0));
 }
 
 #[test]

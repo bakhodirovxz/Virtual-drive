@@ -488,24 +488,31 @@ dialog::backdrop {
   grid-column: span 2;
 }
 
-@media (max-height: 30rem) {
-  /* All choices in one row, for which the menu is wider. */
-  .menu {
-    width: min(33rem, 70%);
-  }
-
+@media (max-height: 45rem) {
   .choices {
-    grid-template-columns: 1.4fr repeat(4, 1fr);
-    gap: 0.25rem;
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .choices label:first-child:nth-last-child(odd) {
     grid-column: auto;
   }
 
-  .choices select {
+  .menu .choices select {
     padding-inline: 0.25rem;
     text-overflow: ellipsis;
+  }
+}
+
+@media (max-height: 30rem) {
+  /* All choices in one row, for which the menu is wider. */
+  .menu {
+    width: min(38rem, 76%);
+  }
+
+  .choices {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    gap: 0.25rem;
   }
 }
 

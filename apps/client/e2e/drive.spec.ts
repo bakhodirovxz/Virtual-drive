@@ -132,3 +132,54 @@ test('the player gets out, walks away, and calls the car; a reload keeps the pla
   await expect(dashboard).toBeVisible({ timeout: 40_000 });
   expect(errors).toEqual([]);
 });
+
+test('sound starts with the first click, follows the volume, and is really there', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    const Original = window.AudioContext;
+    const heard = { contexts: [] as AudioContext[], meter: null as AnalyserNode | null };
+    Object.assign(window, { heard });
+    window.AudioContext = class extends Original {
+      constructor() {
+        super();
+        heard.contexts.push(this);
+        heard.meter = this.createAnalyser();
+      }
+    };
+    const connect = AudioNode.prototype.connect as (to: AudioNode) => AudioNode;
+    AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode) {
+      if (to instanceof AudioDestinationNode && heard.meter) connect.call(this, heard.meter);
+      return connect.call(this, to);
+    } as typeof AudioNode.prototype.connect;
+  });
+  type Heard = { heard: { contexts: AudioContext[]; meter: AnalyserNode | null } };
+  const states = () =>
+    page.evaluate(() => (window as unknown as Heard).heard.contexts.map(({ state }) => state));
+  const loudness = () =>
+    page.evaluate(() => {
+      const { meter } = (window as unknown as Heard).heard;
+      const samples = new Float32Array(meter?.fftSize ?? 0);
+      meter?.getFloatTimeDomainData(samples);
+      return Math.max(0, ...samples.map(Math.abs));
+    });
+
+  await page.goto('/?backend=webgl2&resolution=0.1&time=day');
+  const play = page.getByTestId('play');
+  await expect(play).toBeVisible({ timeout: 50_000 });
+  expect(await states()).toEqual([]);
+  await play.click();
+  await expect(page.getByTestId('dashboard')).toBeVisible();
+  await expect.poll(states).toEqual(['running']);
+  await expect.poll(loudness).toBeGreaterThan(0.005);
+
+  await page.keyboard.press('Escape');
+  await page.getByTestId('volume').selectOption('off');
+  await expect.poll(states).toEqual(['suspended']);
+  await page.getByTestId('volume').selectOption('normal');
+  await expect.poll(states).toEqual(['running']);
+  expect(errors).toEqual([]);
+});

@@ -24,7 +24,8 @@ import { buildBenchScene } from './bench-scene';
 import type { CarView, Stage } from './car/car-camera';
 import type { CarName } from './car/cars';
 import { DriverInput, type Action } from './car/driver-input';
-import { Horn } from './car/horn';
+import { Hearing } from './sound/hearing';
+import { Sounds, type Volume } from './sound/sounds';
 import { PlayerCar, type DriveState } from './car/player-car';
 import type { Signals } from './car/signals';
 import type { TimeChoice } from './daytime';
@@ -143,12 +144,15 @@ export class Engine {
   readonly #boxes: InstancedMesh | null;
   readonly #input: DriverInput;
   readonly #car: PlayerCar | null = null;
+  #surfaces: readonly string[] = [];
   readonly #person: PlayerPerson | null = null;
   /** Why the door did not open, and for how many seconds to say it. */
   #refusal: { why: DoorProblem; left: number } | null = null;
-  readonly #horn = new Horn();
+  readonly #sounds = new Sounds();
+  #hearing: Hearing | null = null;
   /** The button on the screen is held. */
   #hornButton = false;
+  #hornHeld = false;
   /** It is dark or foggy. */
   #needsLight = false;
   #view: View = 'free';
@@ -242,6 +246,8 @@ export class Engine {
       const { fine } = GRAPHICS[options.quality];
       this.#sun = new Sun(fine, options.request.resolution);
       this.#car = new PlayerCar(simulation, this.#scene, fine);
+      this.#surfaces = surfaceNames(manifest);
+      this.#hearing = new Hearing(this.#sounds, this.#surfaces);
       this.#person = new PlayerPerson(simulation, this.#scene, fine);
       this.#buildTownScene(town, this.#sun, manifest);
       this.#startDriving(town, this.#car);
@@ -395,6 +401,33 @@ export class Engine {
     this.#hornButton = held;
   }
 
+  setVolume(volume: Volume): void {
+    this.#sounds.volume = volume;
+  }
+
+  #listen(): void {
+    const [car, person] = [this.#car, this.#person];
+    if (!car || !person || !this.#hearing) return;
+    const { air, wet, white } = this.#weather;
+    const { signals } = car;
+    this.#hearing.update({
+      car: car.numbers,
+      limit: car.limit,
+      // The free camera leaves the car behind.
+      riding: !person.onFoot && this.#view !== 'free',
+      lit: signals.lit('left') || signals.lit('right'),
+      horn: this.#hornHeld,
+      steps: person.steps,
+      landings: person.landings,
+      walking: person.speed,
+      ground: () => {
+        const { x, y, z } = person.position;
+        return this.#surfaces[this.#simulation.surfaceBelow([x, y + 0.3, z]) ?? 0];
+      },
+      air: { rain: air.rain, storm: Math.max(air.dust, air.snow), wet, white },
+    });
+  }
+
   /** The name of the map, for the places on it. */
   get area(): string | undefined {
     return this.#manifest?.area;
@@ -407,6 +440,7 @@ export class Engine {
     car.stage = stage;
     if (this.#menu === (stage !== null)) return;
     this.#menu = stage !== null;
+    this.#sounds.menu = this.#menu;
     this.#setView(this.#view === 'free' ? 'chase' : this.#view);
   }
 
@@ -480,13 +514,16 @@ export class Engine {
     if (!person || !car?.ready || this.#view === 'free' || this.#menu) return;
     this.#input.release();
     if (person.onFoot) {
-      if (person.enter()) this.#glide();
+      if (!person.enter()) return;
+      this.#glide();
+      this.#sounds.play('door');
       return;
     }
     if (!person.atWheel) return;
     this.#refusal = null;
     if (person.leave()) {
       this.#glide();
+      this.#sounds.play('door');
       return;
     }
     const moving = Math.abs(car.state()?.speed ?? 0) > walker.car_speed;
@@ -556,7 +593,7 @@ export class Engine {
     this.#stop();
     this.#controls.dispose();
     this.#input.dispose();
-    this.#horn.dispose();
+    this.#sounds.dispose();
     this.#car?.dispose();
     this.#person?.dispose();
     this.#resize.disconnect();
@@ -680,8 +717,7 @@ export class Engine {
     const seconds = Math.min(elapsed, 100) / 1000;
     const held = this.#input.read(seconds);
     const onFoot = this.#person?.onFoot ?? false;
-    const horn = held.horn || (this.#hornButton && this.#input.driving);
-    this.#horn.sound(horn && !onFoot);
+    this.#hornHeld = held.horn || (this.#hornButton && this.#input.driving);
     if (onFoot) {
       this.#person?.walk(held.walk);
       this.#car?.stand(seconds);
@@ -700,6 +736,7 @@ export class Engine {
     if (this.#boxes) this.#placeBoxes(this.#boxes);
     this.#controls.update(seconds);
     this.#followCar(seconds);
+    this.#listen();
     if (this.#town) this.#updateTown(this.#town, elapsed);
     this.#renderer.render(this.#scene, this.#camera);
 
@@ -883,10 +920,13 @@ function savedPlace(saved: SavedGame | null, { area, bounds }: Manifest): SavedG
   return inside ? saved : null;
 }
 
+/** In the order in which the simulation counts them. */
+const surfaceNames = (manifest: Manifest) => [...manifest.surfaces, 'ground'];
+
 /** Every surface of the map, and the open ground last. */
 function groundOf(manifest: Manifest): Surface[] {
   const known: Record<string, Surface> = surfaces.surfaces;
-  return [...manifest.surfaces, 'ground'].map((name) => {
+  return surfaceNames(manifest).map((name) => {
     const surface = known[name];
     if (!surface) throw new Error(`packages/content/surfaces.json has no ${name}`);
     return surface;

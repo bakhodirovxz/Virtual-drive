@@ -106,5 +106,9 @@
   "walk.leave": "Выйти",
   "car.call": "Вызвать машину",
   "door.moving": "Сначала остановитесь",
-  "door.room": "Здесь не выйти"
+  "door.room": "Здесь не выйти",
+  "menu.sound": "Звук",
+  "sound.off": "Выключен",
+  "sound.quiet": "Тихо",
+  "sound.normal": "Обычный"
 }

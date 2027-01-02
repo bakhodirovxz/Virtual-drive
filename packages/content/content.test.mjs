@@ -18,6 +18,12 @@ test('the driving feel matches its schema', () => {
   expect(check('./schema/driving.schema.json')(read('./driving.json'))).toEqual([]);
 });
 
+test('the sounds match their schema, and every surface has a step', () => {
+  expect(check('./schema/sounds.schema.json')(read('./sounds.json'))).toEqual([]);
+  const names = (json) => Object.keys(json).sort();
+  expect(names(read('./sounds.json').steps)).toEqual(names(read('./surfaces.json').surfaces));
+});
+
 test('the walker matches its schema', () => {
   expect(check('./schema/walking.schema.json')(read('./walking.json'))).toEqual([]);
   expect(check('./schema/walker.schema.json')(read('./walker.json'))).toEqual([]);

@@ -21,6 +21,8 @@ const FROM_ABOVE = 500;
 const LOST_BELOW = 60;
 /** How quickly the picture follows a change between ground and air, and of the speed. */
 const SETTLE = 12;
+/** Part of a step after which the foot in front comes down, see `walking` in poses.ts. */
+const FOOT_DOWN = 0.6;
 
 /** The player as a body: in the car, or on foot. */
 export class PlayerPerson {
@@ -33,6 +35,7 @@ export class PlayerPerson {
   #wish: Spot | null = null;
   #riding = true;
   #lastHeight = 0;
+  #landings = 0;
   /** From 0 on foot to 1 in the seat, and where it goes. */
   #seated = 1;
   readonly #motion: Motion = { time: 0, walked: 0, speed: 0, air: 0, rise: 0, sitting: 0 };
@@ -76,6 +79,20 @@ export class PlayerPerson {
   /** A car is within reach. */
   get nearCar(): boolean {
     return this.onFoot && (this.#now[WALKER_LAYOUT.near] ?? -1) >= 0;
+  }
+
+  /** Feet that have touched the ground so far, while walking and after a jump. */
+  get steps(): number {
+    return Math.floor(this.#motion.walked / Math.PI - FOOT_DOWN);
+  }
+
+  get landings(): number {
+    return this.#landings;
+  }
+
+  /** Over the ground, in m/s, as it is seen. */
+  get speed(): number {
+    return this.#motion.speed;
   }
 
   /** Null while they sit in the car. */
@@ -152,6 +169,8 @@ export class PlayerPerson {
     this.#read();
     const [x = 0, y = 0, z = 0, yaw = 0] = this.#now;
     if (!this.onFoot) return;
+    const [fell, lands] = [this.#before, this.#now].map((of) => of[WALKER_LAYOUT.grounded] ?? 0);
+    if (!fell && lands) this.#landings++;
     if (y < this.#lastHeight - LOST_BELOW) this.stand({ x, z, yaw });
     else if ((this.#now[WALKER_LAYOUT.grounded] ?? 0) > 0) this.#lastHeight = y;
   }
