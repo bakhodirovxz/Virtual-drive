@@ -2,9 +2,10 @@ import places from '@tosh/content/places.json';
 import type { MessageKey, Translate } from '@tosh/i18n';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { CAR_NAMES, carFile } from '../engine/car/cars';
-import { DAYTIMES, type Daytime } from '../engine/daytime';
+import { TIME_CHOICES, type TimeChoice } from '../engine/daytime';
 import type { Engine } from '../engine/engine';
 import { QUALITIES, type Quality } from '../engine/quality';
+import { SEASONS, type Season } from '../engine/season';
 import { WEATHER_CHOICES, type WeatherChoice } from '../engine/weather';
 import { Credits } from './Credits';
 import { CAR_LABELS } from './DrivePanel';
@@ -30,10 +31,18 @@ const QUALITY_NAMES = {
 } as const satisfies Record<Quality, MessageKey>;
 
 const TIME_NAMES = {
+  running: 'time.running',
   day: 'time.day',
   dusk: 'time.dusk',
   night: 'time.night',
-} as const satisfies Record<Daytime, MessageKey>;
+} as const satisfies Record<TimeChoice, MessageKey>;
+
+const SEASON_NAMES = {
+  spring: 'season.spring',
+  summer: 'season.summer',
+  autumn: 'season.autumn',
+  winter: 'season.winter',
+} as const satisfies Record<Season, MessageKey>;
 
 const WEATHER_NAMES = {
   changing: 'weather.changing',
@@ -51,8 +60,10 @@ interface Props {
   known: boolean;
   quality: Quality;
   onQuality: (quality: Quality) => void;
-  time: Daytime;
-  onTime: (time: Daytime) => void;
+  time: TimeChoice;
+  onTime: (time: TimeChoice) => void;
+  season: Season;
+  onSeason: (season: Season) => void;
   weather: WeatherChoice;
   onWeather: (weather: WeatherChoice) => void;
   onPlay: () => void;
@@ -62,6 +73,7 @@ interface Props {
 /** Stands beside the car: garage, place, graphics, and the button that starts the drive. */
 export function Menu(props: Props) {
   const { engine, known, quality, onQuality, time, onTime, weather, onWeather, onPlay, t } = props;
+  const { season, onSeason } = props;
   const box = useRef<HTMLElement>(null);
   const [garage, setGarage] = useState(() => engine.garage());
   const [here] = useState(() => engine.view());
@@ -149,13 +161,29 @@ export function Menu(props: Props) {
           <select
             value={time}
             onChange={({ target }) => {
-              const chosen = DAYTIMES.find((name) => name === target.value);
+              const chosen = TIME_CHOICES.find((name) => name === target.value);
               if (chosen) onTime(chosen);
             }}
           >
-            {DAYTIMES.map((name) => (
+            {TIME_CHOICES.map((name) => (
               <option key={name} value={name}>
                 {t(TIME_NAMES[name])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t('menu.season')}
+          <select
+            value={season}
+            onChange={({ target }) => {
+              const chosen = SEASONS.find((name) => name === target.value);
+              if (chosen) onSeason(chosen);
+            }}
+          >
+            {SEASONS.map((name) => (
+              <option key={name} value={name}>
+                {t(SEASON_NAMES[name])}
               </option>
             ))}
           </select>

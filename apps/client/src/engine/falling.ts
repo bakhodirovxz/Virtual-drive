@@ -21,7 +21,7 @@ import {
   PlaneGeometry,
   Vector3,
 } from 'three/webgpu';
-import { GLOW_LAYER, lampsOn } from './night';
+import { GLOW_LAYER, lampsOn, powered } from './night';
 import type { Air } from './weather';
 
 /** Rain and snow fall in a box of this many metres around the camera. */
@@ -78,7 +78,10 @@ export class Falling {
       .toVarying();
     const round = smoothstep(0.5, 0.25, positionGeometry.xy.length());
     const solid = mix(float(0.3), round.mul(0.85), this.#snowing);
-    material.colorNode = vec4(vec3(0.24, 0.2, 0.15).mul(lampsOn).add(this.#colour), 1);
+    material.colorNode = vec4(
+      vec3(0.24, 0.2, 0.15).mul(lampsOn).mul(powered(cameraPosition.xz)).add(this.#colour),
+      1,
+    );
     material.opacityNode = solid.mul(fades).mul(this.#amount);
 
     this.mesh = new Mesh(geometry, material);

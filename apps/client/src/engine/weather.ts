@@ -2,6 +2,7 @@ import type { Weather as Ground } from '@tosh/sim-wasm';
 import { Color } from 'three/webgpu';
 import { renderGroup, uniform } from 'three/tsl';
 import type { Look } from './daytime';
+import type { Season } from './season';
 
 export const WEATHERS = ['clear', 'cloudy', 'fog', 'dust', 'rain', 'snow'] as const;
 export type WeatherName = (typeof WEATHERS)[number];
@@ -58,6 +59,14 @@ const NEXT: Record<WeatherName, readonly WeatherName[]> = {
   snow: ['cloudy', 'clear'],
 };
 
+/** What never comes in a season. Snow in July can still be chosen. */
+const NEVER: Record<Season, readonly WeatherName[]> = {
+  spring: ['snow', 'fog'],
+  summer: ['snow', 'fog'],
+  autumn: ['snow', 'dust'],
+  winter: ['dust'],
+};
+
 const towards = (from: number, to: number, step: number) =>
   from < to ? Math.min(to, from + step) : Math.max(to, from - step);
 
@@ -66,6 +75,7 @@ export class WeatherClock {
   readonly air: Air = { ...AIRS.clear };
   wet = 0;
   white = 0;
+  season: Season = 'summer';
   #name: WeatherName = 'clear';
   #changing = false;
   #left = 0;
@@ -106,7 +116,8 @@ export class WeatherClock {
 
   advance(seconds: number): void {
     if (this.#changing && (this.#left -= seconds) <= 0) {
-      const after = NEXT[this.#name];
+      const never = NEVER[this.season];
+      const after = NEXT[this.#name].filter((name) => !never.includes(name));
       this.#name = after[Math.floor(this.chance() * after.length)] ?? 'clear';
       this.#from = { ...this.air };
       this.#turned = 0;

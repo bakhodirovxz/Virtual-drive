@@ -82,6 +82,12 @@ O'yin endi mashina bilan eng yaqin yo'l bo'lagida ochiladi. `?at=` va `?tour=` a
   tanlansa, har 2-5 daqiqada sekin almashadi. Yo'l asta ho'llanadi yoki oqaradi va keyin quriydi, g'ildirak
   [surfaces.json](../../packages/content/surfaces.json) dagi ho'l yoki qorli yo'l qiymatini oladi. Sinash: `?weather=rain`.
   Hozir ob-havoni brauzer tanlaydi, ko'p o'yinchili o'yinda buni server hal qiladi.
+- Soat: "O'tib turadi" da bir kun 48 daqiqa: [life.json](../../packages/content/life.json). Quyosh yo'li faslga bog'liq,
+  qishda erta botadi. Kechasi derazalar birin-ketin o'chadi. Fasl boshida bugungi sanadan olinadi.
+- Fasllar: kuzda barglar sarg'ayadi, qishda daraxtlar yalang'och, maysa quruq. Qor faqat qishda o'zi yog'adi.
+- Chiroq o'chishi: qishda har 3-7 daqiqada yaqin atrofda 450 m radiusda 1-3 daqiqaga:
+  [power-cuts.ts](../../apps/client/src/engine/power-cuts.ts). Faralar yonib turadi, ayrim derazalarda xira sham.
+  Sinash: `?time=running&hour=17.5&season=winter&dark`.
 - Grafika: "Yuqori" soyali va to'liq masofali, "O'rtacha" telefon masofalarida va soyasiz, "Past" bundan tashqari kam pikselli.
 - FPS paneli va "Balandlik manbasi" endi faqat `?debug` bilan ko'rinadi, `?scene=bench` da doim ko'rinadi.
 - Mashina almashganda yoki yo'lga qaytganda bosib turilgan gaz unutiladi. Ilgari yangi mashina o'zi yurib ketardi.

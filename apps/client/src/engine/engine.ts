@@ -24,13 +24,14 @@ import type { CarView, Stage } from './car/car-camera';
 import type { CarName } from './car/cars';
 import { DriverInput, type Action } from './car/driver-input';
 import { PlayerCar, type DriveState } from './car/player-car';
-import { LOOKS, type Daytime } from './daytime';
+import type { TimeChoice } from './daytime';
 import { Falling } from './falling';
 import { FixedClock } from './fixed-clock';
 import { FrameMeter, type FrameTimes } from './frame-meter';
 import { FreeCamera } from './free-camera';
 import { loadManifest, type Manifest } from './map/manifest';
-import { GLOW_LAYER, lampsOn, StreetLamps, windowsLit } from './night';
+import { GLOW_LAYER, headlights, lampsOn, powerCut, StreetLamps, windowsLit } from './night';
+import { PowerCuts } from './power-cuts';
 import type { Outline, Road } from './map/plan-files';
 import { Town } from './map/town';
 import { GRAPHICS, type Quality } from './quality';
@@ -38,7 +39,9 @@ import type { Request } from './request';
 import type { SavedGame } from './saved-game';
 import { Shade } from './shade';
 import { Sky } from './sky';
+import { autumn, winter, type Season } from './season';
 import { Sun } from './sun';
+import { TownClock } from './town-clock';
 import { haze, lookIn, wetness, WeatherClock, whiteness, type WeatherChoice } from './weather';
 import { around, straight, Tour, type Spot } from './tour';
 
@@ -112,8 +115,11 @@ const TOUR_HEIGHT = 10;
 const TOUR_SPEEDS = { drive: 120 / 3.6, map: 400 };
 /** Everything must have been quiet for this long before GPU memory is read. */
 const QUIET_MS = 1500;
-/** Seconds between two pictures of the light from all sides, while the weather turns. */
-const SKY_EVERY = 1;
+/** Seconds between two pictures of the light from all sides, while the weather turns or only the
+ * hours pass. */
+const SKY_EVERY = { weather: 1, hours: 5 };
+/** From this much fog or dusk on, the headlights burn. */
+const DRIVERS_LIGHT = { haze: 0.0015, lamps: 0.35 };
 
 export class Engine {
   readonly #renderer: WebGPURenderer;
@@ -140,7 +146,8 @@ export class Engine {
   #shade: Shade | null = null;
   #lamps: StreetLamps | null = null;
   #lampVersion = -1;
-  #time: Daytime = 'day';
+  readonly #hours = new TownClock();
+  readonly #power = new PowerCuts();
   readonly #weather = new WeatherClock();
   #falling: Falling | null = null;
   #skyAge = 0;
@@ -264,16 +271,19 @@ export class Engine {
     return { manifest: this.#manifest, roads, outlines };
   }
 
-  setTime(time: Daytime): void {
-    this.#time = time;
-    const look = LOOKS[time];
+  setTime(time: TimeChoice): void {
+    this.#hours.choose(time);
     this.#showSky(true);
-    this.#renderer.toneMappingExposure = look.exposure;
-    lampsOn.value = look.lamps;
-    windowsLit.value = look.windows;
-    // Lights that are left out cost nothing. The materials are then made again.
-    if (this.#lamps) this.#lamps.group.visible = look.lamps > 0;
-    if (this.#car) this.#car.headlights = look.lamps > 0;
+  }
+
+  setSeason(season: Season): void {
+    this.#hours.season = this.#weather.season = season;
+    this.#showSky(true);
+  }
+
+  /** What the clock of the town shows, from 0 up to 24. */
+  get hour(): number {
+    return this.#hours.hour;
   }
 
   setWeather(choice: WeatherChoice): void {
@@ -282,24 +292,38 @@ export class Engine {
   }
 
   #showSky(fully: boolean): void {
-    const look = lookIn(LOOKS[this.#time], this.#weather.air);
+    const look = lookIn(this.#hours.look, this.#weather.air);
+    this.#renderer.toneMappingExposure = look.exposure;
+    lampsOn.value = look.lamps;
+    windowsLit.value = look.windows;
+    if (this.#lamps) this.#lamps.group.visible = look.lamps > 0;
+    const needed = look.lamps > DRIVERS_LIGHT.lamps || this.#weather.air.haze > DRIVERS_LIGHT.haze;
+    headlights.value = Number(needed);
+    autumn.value = Number(this.#hours.season === 'autumn');
+    winter.value = Number(this.#hours.season === 'winter');
     this.#sun?.show(look);
     this.#sky?.show(look, this.#weather.air, fully);
     if (fully) this.#skyAge = 0;
-    if (!this.#weather.turning) this.#sky?.rest();
+    if (!this.#weather.turning && !this.#hours.running) this.#sky?.rest();
   }
 
-  #updateWeather(seconds: number): void {
+  #updateSky(seconds: number): void {
     const weather = this.#weather;
+    const hours = this.#hours;
     const turned = weather.turning;
     weather.advance(seconds);
+    hours.advance(seconds);
+    const { x, z } = this.#camera.position;
+    this.#power.advance(seconds, hours.season, x, z);
+    powerCut.value.set(this.#power.x, this.#power.z, this.#power.radius, this.#power.dark);
     // Every frame, because another engine may start and stop at the same time as this one.
     haze.value = weather.air.haze;
     wetness.value = weather.wet;
     whiteness.value = weather.white;
     this.#simulation.setWeather(weather.ground);
     this.#skyAge += seconds;
-    if (turned) this.#showSky(!weather.turning || this.#skyAge > SKY_EVERY);
+    const old = this.#skyAge > (turned ? SKY_EVERY.weather : SKY_EVERY.hours);
+    if (turned || hours.running) this.#showSky(old || (turned && !weather.turning));
     if (this.#sky) this.#falling?.update(weather.air, this.#velocity, this.#sky.air, seconds);
   }
 
@@ -349,7 +373,7 @@ export class Engine {
   /** Everything that the next visit needs. Null when there is no car yet. */
   save(): SavedGame | null {
     const game = this.#car?.save();
-    return game && this.#manifest ? { area: this.#manifest.area, ...game } : null;
+    return game && this.#manifest ? { area: this.#manifest.area, ...game, hour: this.hour } : null;
   }
 
   nextView(): void {
@@ -504,7 +528,11 @@ export class Engine {
     this.#falling = new Falling(GRAPHICS[this.#options.quality].drops);
     this.#scene.add(sun.light, sun.light.target, town.group);
     this.#scene.add(this.#lamps.group, this.#falling.mesh);
-    this.setTime(this.#options.request.time ?? 'day');
+    const { request, saved } = this.#options;
+    this.#hours.hour = request.hour ?? saved?.hour ?? this.#hours.hour;
+    const { x, z } = this.#camera.position;
+    if (request.dark) this.#power.force(x, z);
+    this.#showSky(true);
   }
 
   #startRecording(): void {
@@ -596,7 +624,7 @@ export class Engine {
     town.update(this.#camera, { x, z, vx: this.#velocity.x, vz: this.#velocity.z });
     this.#sun?.follow(this.#camera);
     this.#sky?.follow(seconds);
-    this.#updateWeather(seconds);
+    this.#updateSky(seconds);
     this.#lightLamps(town);
     this.#shade?.render(this.#camera);
 

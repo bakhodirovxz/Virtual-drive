@@ -11,6 +11,8 @@ export interface SavedGame {
   z: number;
   /** 0 looks north, and it grows to the left. */
   yaw: number;
+  /** What the clock of the town showed. */
+  hour?: number;
 }
 
 /** Anybody can edit the storage of a browser, and old versions may have written it. */
@@ -32,7 +34,10 @@ export function readGame(text: string | null): SavedGame | null {
     const paint = given[name];
     if (isNumber(paint) && Number.isInteger(paint) && paint >= 0) paints[name] = paint;
   }
-  return { area, car, paints, x, z, yaw };
+  const game: SavedGame = { area, car, paints, x, z, yaw };
+  const { hour } = found;
+  if (isNumber(hour) && hour >= 0 && hour < 24) game.hour = hour;
+  return game;
 }
 
 function isNumber(value: unknown): value is number {

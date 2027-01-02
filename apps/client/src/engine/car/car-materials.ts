@@ -15,7 +15,7 @@ import {
   uniform,
   vec3,
 } from 'three/tsl';
-import { lampLight, lampsOn } from '../night';
+import { headlights, lampLight } from '../night';
 import { openness } from '../shade';
 import { mirroredSky } from '../sky';
 import { linear } from './car-shape';
@@ -65,7 +65,11 @@ export class CarMaterials {
     const on = mix(
       float(0),
       // The rear lamps also burn softly in the dark.
-      mix(this.#braking.max(lampsOn.mul(0.3)), this.#reversing, glow.sub(GLOW.braking).clamp(0, 1)),
+      mix(
+        this.#braking.max(headlights.mul(0.3)),
+        this.#reversing,
+        glow.sub(GLOW.braking).clamp(0, 1),
+      ),
       glow.clamp(0, 1),
     );
     // Dull things have no shine at all, not even at their edges.

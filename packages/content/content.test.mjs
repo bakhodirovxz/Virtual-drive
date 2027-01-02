@@ -22,6 +22,13 @@ test('the places match their schema', () => {
   expect(check('./schema/places.schema.json')(read('./places.json'))).toEqual([]);
 });
 
+test('the rhythm of the town matches its schema', () => {
+  const life = read('./life.json');
+  expect(check('./schema/life.schema.json')(life)).toEqual([]);
+  for (const [least, most] of [life.power_cuts.every_minutes, life.power_cuts.last_minutes])
+    expect(least).toBeLessThanOrEqual(most);
+});
+
 const cars = files('./cars/');
 const problems = check('./schema/car.schema.json');
 

@@ -94,6 +94,15 @@ for (const weather of ['rain', 'snow'])
     expect(errors).toEqual([]);
   });
 
+test('the clock of the town runs, also in a winter night without power', async ({ page }) => {
+  const errors = await open(page, '&time=running&hour=23.9&season=winter&dark&at=-300,0');
+  const clock = page.getByTestId('clock');
+  await expect(clock).toHaveText('23:50');
+  // Five minutes of the town are ten seconds.
+  await expect(clock).toHaveText(/^00:0/, { timeout: 40_000 });
+  expect(errors).toEqual([]);
+});
+
 test('without a map the client shows the plain floor', async ({ page }) => {
   await page.route('**/map/manifest.json', (route) => route.fulfill({ status: 404 }));
   const errors = await open(page);
