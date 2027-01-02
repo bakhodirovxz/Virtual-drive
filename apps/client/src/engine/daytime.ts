@@ -54,6 +54,10 @@ export interface Look {
   /** Houses, trees and asphalt as the sky light shows them. */
   ground: number;
   exposure: number;
+  /** How bright street lamps and headlights are, from 0 to 1. */
+  lamps: number;
+  /** Share of the windows with a light behind them. */
+  windows: number;
 }
 
 export const LOOKS: Record<Daytime, Look> = {
@@ -71,6 +75,8 @@ export const LOOKS: Record<Daytime, Look> = {
     stars: 0,
     ground: 0x8f8a7e,
     exposure: 0.92,
+    lamps: 0,
+    windows: 0,
   },
   dusk: {
     towards: sunAt(19),
@@ -86,6 +92,8 @@ export const LOOKS: Record<Daytime, Look> = {
     stars: 0,
     ground: 0x5d5250,
     exposure: 1.1,
+    lamps: 0.7,
+    windows: 0.3,
   },
   night: {
     // No real moon stands so high every night, but a dark town needs one.
@@ -102,5 +110,7 @@ export const LOOKS: Record<Daytime, Look> = {
     stars: 1,
     ground: 0x15171c,
     exposure: 1.6,
+    lamps: 1,
+    windows: 0.42,
   },
 };

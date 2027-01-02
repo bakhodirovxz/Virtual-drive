@@ -8,10 +8,10 @@ Hozirgi faza: **Phase 2**, reja: [plans/phase-2.md](plans/phase-2.md).
 | Xarita: Katak mahalla, ulangan uylar, trassa to'sig'i | `main` da (pull request #14) |
 | M2 brauzerda haydash | `main` da (pull request #15) |
 | M2b batafsil mashinalar, rang tanlash | `main` da (pull request #16, #17, #18) |
-| M2c o'yin oldidan menyu | Tayyor (pull request #19) |
+| M2c o'yin oldidan menyu | `main` da (pull request #19) |
 | Yorug'lik 1: osmon, quyosh, kunduz, shom, tun | `main` da (pull request #20) |
-| Yorug'lik 2: uch qatlamli soya va AO | Tayyor (pull request #21) |
-| Yorug'lik 3: ko'cha chiroqlari, derazalar, faralar | Navbatda |
+| Yorug'lik 2: uch qatlamli soya va AO | `main` da (pull request #21) |
+| Yorug'lik 3: ko'cha chiroqlari, derazalar, faralar | Tayyor (pull request #22) |
 | M2d haydash ekrani: ko'cha nomi, yoqilg'i, tezlik belgisi, signal | Navbatda |
 | M3 odam, M4 ovoz, M5 sozlamalar va sensor | Keyin |
 
@@ -51,6 +51,13 @@ nom, logotip yoki sahifa dizayni ko'chirilmaydi:
   "Davom etish" tugmasi. Akkaunt Phase 3 da ulanadi, ungacha oxirgi joy brauzerning o'zida saqlanadi.
 - Haydash ekrani: ko'cha nomi, yoqilg'i, yirik tezlik raqami, tezlik chegarasi belgisi, chiroq, burilish va signal
   tugmalari, tun va qish ko'rinishi.
+
+Shahar hayoti va ob-havo (2027-01-02 da so'ralgan, hali boshlanmagan):
+
+- Ob-havo o'zgarib turadi: quyosh, tuman, chang, yomg'ir, qor va boshqalar.
+- Qishda chiroqlar tez-tez o'chadi: ko'cha chiroqlari va derazalar o'chib, keyin yana yonadi.
+- Qishda metan zapravkalari kunduzi yopiq, 00:00-04:00 da ochiq, navbat juda uzun. Benzin uchun ham kun bo'yi navbat bor.
+  Buning uchun o'yin soati, fasl va yoqilg'i kerak.
 
 ## Phase 0
 

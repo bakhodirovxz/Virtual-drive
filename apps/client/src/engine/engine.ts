@@ -29,6 +29,7 @@ import { FixedClock } from './fixed-clock';
 import { FrameMeter, type FrameTimes } from './frame-meter';
 import { FreeCamera } from './free-camera';
 import { loadManifest, type Manifest } from './map/manifest';
+import { GLOW_LAYER, lampsOn, StreetLamps, windowsLit } from './night';
 import type { Outline, Road } from './map/plan-files';
 import { Town } from './map/town';
 import { GRAPHICS, type Quality } from './quality';
@@ -133,6 +134,8 @@ export class Engine {
   readonly #sun: Sun | null = null;
   #sky: Sky | null = null;
   #shade: Shade | null = null;
+  #lamps: StreetLamps | null = null;
+  #lampVersion = -1;
   #recorder: BenchRecorder | null = null;
   #steps = 0;
   #lastFrame = 0;
@@ -258,6 +261,11 @@ export class Engine {
     this.#sun?.show(look);
     this.#sky?.show(look);
     this.#renderer.toneMappingExposure = look.exposure;
+    lampsOn.value = look.lamps;
+    windowsLit.value = look.windows;
+    // Lights that are left out cost nothing. The materials are then made again.
+    if (this.#lamps) this.#lamps.group.visible = look.lamps > 0;
+    if (this.#car) this.#car.headlights = look.lamps > 0;
   }
 
   setHeightView(on: boolean): void {
@@ -382,6 +390,7 @@ export class Engine {
     this.#sky?.dispose();
     this.#sun?.dispose();
     this.#shade?.dispose();
+    this.#lamps?.dispose();
     this.#scene.traverse((object) => {
       if (!(object instanceof Mesh)) return;
       object.geometry.dispose();
@@ -451,10 +460,12 @@ export class Engine {
     this.#renderer.shadowMap.enabled = sun.light.castShadow;
     // Without this a corner three kilometres from the origin trembles by a fraction of a mm.
     this.#renderer.highPrecision = true;
+    this.#camera.layers.enable(GLOW_LAYER);
     this.#sky = new Sky(this.#renderer, this.#scene, far * 0.95);
     if (GRAPHICS[this.#options.quality].fine)
-      this.#shade = new Shade(this.#renderer, this.#scene, town.props);
-    this.#scene.add(sun.light, sun.light.target, town.group);
+      this.#shade = new Shade(this.#renderer, this.#scene, town.props.group);
+    this.#lamps = new StreetLamps(GRAPHICS[this.#options.quality].lamps);
+    this.#scene.add(sun.light, sun.light.target, town.group, this.#lamps.group);
     this.setTime(this.#options.request.time ?? 'day');
   }
 
@@ -547,6 +558,7 @@ export class Engine {
     town.update(this.#camera, { x, z, vx: this.#velocity.x, vz: this.#velocity.z });
     this.#sun?.follow(this.#camera);
     this.#sky?.mirror();
+    this.#lightLamps(town);
     this.#shade?.render(this.#camera);
 
     if (town.open && !this.#recorder) this.#startRecording();
@@ -555,6 +567,14 @@ export class Engine {
   }
 
   readonly #step = new Vector3();
+
+  #lightLamps({ props }: Town): void {
+    const lamps = this.#lamps;
+    if (!lamps?.group.visible) return;
+    if (this.#lampVersion !== props.version) lamps.set(props.lamps());
+    this.#lampVersion = props.version;
+    lamps.follow(this.#camera);
+  }
 
   #stayAboveGround(position: Vector3): void {
     const { x, y, z } = position;
