@@ -9,6 +9,7 @@ it('shows the town when nothing is asked', () => {
     at: null,
     resolution: 1,
     debug: false,
+    time: null,
   });
 });
 
@@ -43,6 +44,11 @@ it('draws fewer pixels only when asked, and never none', () => {
 it('shows the numbers of the renderer when asked, and always without a town', () => {
   expect(readRequest('?debug').debug).toBe(true);
   expect(readRequest('?scene=floor').debug).toBe(true);
+});
+
+it('reads the time of day', () => {
+  expect(readRequest('?time=dusk').time).toBe('dusk');
+  expect(readRequest('?time=noon').time).toBeNull();
 });
 
 it('begins with the menu only on a plain visit', () => {

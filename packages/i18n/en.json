@@ -72,5 +72,9 @@
   "place.waterpark": "Water park",
   "graphics.low": "Low",
   "graphics.medium": "Medium",
-  "graphics.high": "High"
+  "graphics.high": "High",
+  "menu.time": "Time",
+  "time.day": "Day",
+  "time.dusk": "Dusk",
+  "time.night": "Night"
 }

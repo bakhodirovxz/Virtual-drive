@@ -2,6 +2,7 @@ import places from '@tosh/content/places.json';
 import type { MessageKey, Translate } from '@tosh/i18n';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { CAR_NAMES, carFile } from '../engine/car/cars';
+import { DAYTIMES, type Daytime } from '../engine/daytime';
 import type { Engine } from '../engine/engine';
 import { QUALITIES, type Quality } from '../engine/quality';
 import { Credits } from './Credits';
@@ -27,18 +28,26 @@ const QUALITY_NAMES = {
   high: 'graphics.high',
 } as const satisfies Record<Quality, MessageKey>;
 
+const TIME_NAMES = {
+  day: 'time.day',
+  dusk: 'time.dusk',
+  night: 'time.night',
+} as const satisfies Record<Daytime, MessageKey>;
+
 interface Props {
   engine: Engine;
   /** The player has been on the road before. */
   known: boolean;
   quality: Quality;
   onQuality: (quality: Quality) => void;
+  time: Daytime;
+  onTime: (time: Daytime) => void;
   onPlay: () => void;
   t: Translate;
 }
 
 /** Stands beside the car: garage, place, graphics, and the button that starts the drive. */
-export function Menu({ engine, known, quality, onQuality, onPlay, t }: Props) {
+export function Menu({ engine, known, quality, onQuality, time, onTime, onPlay, t }: Props) {
   const box = useRef<HTMLElement>(null);
   const [garage, setGarage] = useState(() => engine.garage());
   const [here] = useState(() => engine.view());
@@ -121,6 +130,22 @@ export function Menu({ engine, known, quality, onQuality, onPlay, t }: Props) {
             </select>
           </label>
         )}
+        <label>
+          {t('menu.time')}
+          <select
+            value={time}
+            onChange={({ target }) => {
+              const chosen = DAYTIMES.find((name) => name === target.value);
+              if (chosen) onTime(chosen);
+            }}
+          >
+            {DAYTIMES.map((name) => (
+              <option key={name} value={name}>
+                {t(TIME_NAMES[name])}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           {t('menu.graphics')}
           <select

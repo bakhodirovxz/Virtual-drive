@@ -72,5 +72,9 @@
   "place.waterpark": "Аквапарк",
   "graphics.low": "Низкая",
   "graphics.medium": "Средняя",
-  "graphics.high": "Высокая"
+  "graphics.high": "Высокая",
+  "menu.time": "Время",
+  "time.day": "День",
+  "time.dusk": "Закат",
+  "time.night": "Ночь"
 }

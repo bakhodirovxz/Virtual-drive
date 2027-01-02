@@ -69,6 +69,9 @@ O'yin endi mashina bilan eng yaqin yo'l bo'lagida ochiladi. `?at=` va `?tour=` a
   "Davom etish" tugmasi. `?at=`, `?tour=` va `?scene=` menyusiz ochiladi. Joylar [places.json](../../packages/content/places.json) da.
 - Oxirgi mashina, rang va joy brauzerning o'zida (`localStorage`) saqlanadi va Phase 3 da serverga ko'chadi. Mashina
   saqlangan nuqtaga eng yaqin yo'l bo'lagida paydo bo'ladi.
+- Vaqt: kunduz (15:00), shom (19:00), tun. Quyosh o'rni Yangiyo'l kengligi va 20 may bo'yicha hisoblanadi, oy o'ylab
+  topilgan. Osmon, bulut, tuman va aks bitta joydan chiziladi: [sky.ts](../../apps/client/src/engine/sky.ts), ranglari
+  [daytime.ts](../../apps/client/src/engine/daytime.ts) da. Sinash uchun `?time=dusk` yozsa ham bo'ladi.
 - Grafika: "Yuqori" soyali va to'liq masofali, "O'rtacha" telefon masofalarida va soyasiz, "Past" bundan tashqari kam pikselli.
 - FPS paneli va "Balandlik manbasi" endi faqat `?debug` bilan ko'rinadi, `?scene=bench` da doim ko'rinadi.
 - Mashina almashganda yoki yo'lga qaytganda bosib turilgan gaz unutiladi. Ilgari yangi mashina o'zi yurib ketardi.

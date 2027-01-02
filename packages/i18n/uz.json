@@ -72,5 +72,9 @@
   "place.waterpark": "Akvapark",
   "graphics.low": "Past",
   "graphics.medium": "Oʻrtacha",
-  "graphics.high": "Yuqori"
+  "graphics.high": "Yuqori",
+  "menu.time": "Vaqt",
+  "time.day": "Kunduz",
+  "time.dusk": "Shom",
+  "time.night": "Tun"
 }
