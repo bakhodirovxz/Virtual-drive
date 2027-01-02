@@ -9,8 +9,8 @@ Hozirgi faza: **Phase 2**, reja: [plans/phase-2.md](plans/phase-2.md).
 | M2 brauzerda haydash | `main` da (pull request #15) |
 | M2b batafsil mashinalar, rang tanlash | `main` da (pull request #16, #17, #18) |
 | M2c o'yin oldidan menyu | Tayyor (pull request #19) |
-| Yorug'lik 1: osmon, quyosh, kunduz, shom, tun | Tayyor (pull request #20) |
-| Yorug'lik 2: uch qatlamli soya va AO | Navbatda |
+| Yorug'lik 1: osmon, quyosh, kunduz, shom, tun | `main` da (pull request #20) |
+| Yorug'lik 2: uch qatlamli soya va AO | Tayyor (pull request #21) |
 | Yorug'lik 3: ko'cha chiroqlari, derazalar, faralar | Navbatda |
 | M2d haydash ekrani: ko'cha nomi, yoqilg'i, tezlik belgisi, signal | Navbatda |
 | M3 odam, M4 ovoz, M5 sozlamalar va sensor | Keyin |
