@@ -6,9 +6,9 @@
 
 mod common;
 
-use common::{CARS, spec};
+use common::{CARS, person, spec};
 use serde::Deserialize;
-use sim::{Controls, Input, Weather, World};
+use sim::{Controls, Input, Stride, Weather, World};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,6 +18,18 @@ struct Script {
     pushes: Vec<[f32; 3]>,
     cases: Vec<Case>,
     drive: Drive,
+    walk: Walk,
+}
+
+/// Somebody who walks among boxes, and gets into a car and out again whenever it works.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Walk {
+    boxes: u32,
+    strides_every: u32,
+    strides: Vec<[f32; 4]>,
+    door_every: u32,
+    cases: Vec<DriveCase>,
 }
 
 /// The three cars among boxes, all with the same driver.
@@ -143,5 +155,35 @@ fn cars_match_the_stored_values() {
         actual.push(format!("{:016x}", world.state_hash()));
     }
     let expected: Vec<_> = cases.iter().map(|c| c.hash.clone()).collect();
+    assert_eq!(actual, expected);
+}
+
+#[test]
+fn a_walker_matches_the_stored_values() {
+    let script = script().walk;
+    let mut actual = Vec::new();
+    for case in &script.cases {
+        let mut world = World::new(3, script.boxes);
+        world.add_car(spec("zumrad"), [2.0, 0.0, 2.0], 0.5);
+        let walker = world.add_walker(person(), [4.0, 0.0, 2.0], 0.0);
+        let mut rides = 0;
+        for step in 0..case.steps {
+            let index = (step / script.strides_every) as usize % script.strides.len();
+            let [x, z, run, jump] = script.strides[index];
+            let stride = Stride {
+                towards: [x, z],
+                run: run > 0.0,
+                jump: jump > 0.0,
+            };
+            world.set_stride(walker, stride);
+            if step % script.door_every == 20 && !world.leave_car(walker) {
+                rides += u32::from(world.enter_car(walker).is_some());
+            }
+            world.step(Input::default());
+        }
+        assert!(rides > 0, "never got into the car");
+        actual.push(format!("{:016x}", world.state_hash()));
+    }
+    let expected: Vec<_> = script.cases.iter().map(|c| c.hash.clone()).collect();
     assert_eq!(actual, expected);
 }

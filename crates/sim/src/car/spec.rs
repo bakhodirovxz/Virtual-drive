@@ -11,7 +11,7 @@ pub struct CarError(pub String);
 
 impl fmt::Display for CarError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "the car file has no usable number at {}", self.0)
+        write!(f, "the file has no usable number at {}", self.0)
     }
 }
 

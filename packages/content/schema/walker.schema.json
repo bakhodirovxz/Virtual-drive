@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "note",
+    "radius",
+    "height",
+    "walk",
+    "run",
+    "acceleration",
+    "air_control",
+    "turn_degrees",
+    "jump",
+    "step",
+    "slope_degrees",
+    "reach",
+    "car_speed"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "radius": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 0.5,
+      "description": "half the width of the body"
+    },
+    "height": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 2.5,
+      "description": "from the soles to the top of the head"
+    },
+    "walk": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 5,
+      "description": "m/s"
+    },
+    "run": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 12,
+      "description": "m/s"
+    },
+    "acceleration": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "m/s2"
+    },
+    "air_control": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "share of the acceleration that is left in the air"
+    },
+    "turn_degrees": {
+      "type": "number",
+      "minimum": 45,
+      "maximum": 3600,
+      "description": "per second"
+    },
+    "jump": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2,
+      "description": "how high the feet get"
+    },
+    "step": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.6,
+      "description": "highest kerb or stair that is climbed without a jump"
+    },
+    "slope_degrees": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 70,
+      "description": "steepest hill"
+    },
+    "reach": {
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 4,
+      "description": "from the side of a car at which its door can be opened"
+    },
+    "car_speed": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10,
+      "description": "nobody gets in or out of a faster car, m/s"
+    }
+  }
+}
