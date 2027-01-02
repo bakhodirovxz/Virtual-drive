@@ -7,6 +7,8 @@ const road = (change: Partial<Road> = {}): Road => ({
   roadClass: 2,
   width: 8,
   oneWay: 0,
+  name: '',
+  signed: null,
   line: Float32Array.of(0, 0, 100, 0),
   ...change,
 });

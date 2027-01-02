@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["$schema", "note", "limits", "names"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "limits": {
+      "type": "object",
+      "required": ["town", "yard"],
+      "additionalProperties": false,
+      "properties": {
+        "town": {
+          "$ref": "#/$defs/kmh"
+        },
+        "yard": {
+          "$ref": "#/$defs/kmh"
+        }
+      }
+    },
+    "names": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Uzbek in Latin script, with ʻ in oʻ and gʻ",
+        "not": {
+          "pattern": "['’‘`А-Яа-яЁё]"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "kmh": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 130,
+      "multipleOf": 5
+    }
+  }
+}

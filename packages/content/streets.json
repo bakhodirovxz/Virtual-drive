@@ -1,0 +1,18 @@
+{
+  "$schema": "./schema/streets.schema.json",
+  "note": "limits are the km/h that the traffic rules of Uzbekistan allow where no sign says otherwise: in a town, and between houses and in yards. OpenStreetMap knows the signs of few streets, and only those replace them. names spells street names that OpenStreetMap has in another script or only in Russian.",
+  "limits": {
+    "town": 60,
+    "yard": 20
+  },
+  "names": {
+    "Акмаля Икрамова улица": "Akmal Ikromov koʻchasi",
+    "улица У. Юсупова": "U. Yusupov koʻchasi",
+    "Улица Адолат": "Adolat koʻchasi",
+    "Улица Ижодкор": "Ijodkor koʻchasi",
+    "Фуркат улица": "Furqat koʻchasi",
+    "Зарбулок улица": "Zarbuloq koʻchasi",
+    "Регистон": "Registon koʻchasi",
+    "Ëшлик": "Yoshlik koʻchasi"
+  }
+}

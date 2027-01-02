@@ -2,19 +2,25 @@ import { expect, it } from 'vitest';
 import { readOutlines, readRoads } from './plan-files';
 
 it('reads roads', () => {
-  const file = new DataView(new ArrayBuffer(32 + 2 * 16 + 40 + 2 * 12));
+  const file = new DataView(new ArrayBuffer(32 + 2 * 16 + 40 + 2 * 12 + 16 + 5));
   [...'TRG1'].forEach((c, i) => file.setUint8(i, c.charCodeAt(0)));
-  [2, 1, 2].forEach((count, i) => file.setUint32(4 + i * 4, count, true));
+  [2, 1, 2, 1, 4].forEach((count, i) => file.setUint32(4 + i * 4, count, true));
   const edge = 32 + 2 * 16;
   file.setUint32(edge + 20, 2, true); // points
+  file.setUint32(edge + 24, 1, true); // the name, after one turn and the empty name
+  new Uint8Array(file.buffer).set(new TextEncoder().encode('\0oʻ\0'), edge + 40 + 24 + 16);
   file.setUint8(edge + 32, 2);
+  file.setUint8(edge + 36, 70);
   file.setUint8(edge + 35, 1); // against the line only
   file.setUint16(edge + 38, 1250, true);
   [10, 1, -20, 30, 2, -40].forEach((v, i) => file.setFloat32(edge + 40 + i * 4, v, true));
   const [road, ...rest] = readRoads(file.buffer);
   expect(rest).toEqual([]);
-  expect(road).toMatchObject({ roadClass: 2, width: 12.5, oneWay: -1 });
+  expect(road).toMatchObject({ roadClass: 2, width: 12.5, oneWay: -1, name: 'oʻ', signed: 70 });
   expect([...(road?.line ?? [])]).toEqual([10, -20, 30, -40]);
+
+  file.setUint8(edge + 37, 32);
+  expect(readRoads(file.buffer)[0]?.signed).toBeNull();
 });
 
 it('reads outlines one after another', () => {

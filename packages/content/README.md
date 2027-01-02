@@ -4,6 +4,7 @@ Cars, missions, shops and exam questions as JSON with JSON Schema. Filled in fro
   ranges that `cargo test` measures the car against.
 - `life.json`: how long a day takes, and when the power fails.
 - `places.json`: where the menu can put the car, for each map.
+- `streets.json`: speed limits without a sign, and the spelling of some street names.
 - `surfaces.json`: the grip of everything solid on the map, dry, wet and under snow.
 
 `pnpm test` checks the files against their schemas.

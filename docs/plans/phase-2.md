@@ -52,6 +52,18 @@ O'yin endi mashina bilan eng yaqin yo'l bo'lagida ochiladi. `?at=` va `?tour=` a
 | Boshqa mashina | V | o'ng tugma |
 | Bo'yoq rangi | B | chap tugma |
 | Menyu | Esc | Start |
+| Chapga va o'ngga burilish chirog'i | Q va E | LB va RB |
+| Avariya chirog'i | X | xoch pastga |
+| Faralar | L | xoch yuqoriga |
+| Ovozli signal (bosib turilganda) | H | chap stikni bosish |
+
+- Haydash ekrani: ko'cha nomi, tezlik chegarasi belgisi, tezlik (chegaradan oshsa qizil), uzatma, dvigatel aylanishi,
+  yoqilg'i (15% dan kam qolsa sariq). Ko'cha nomi va belgidagi tezlik OpenStreetMap dan. Belgisi yozilmagan ko'chada
+  qoida bo'yicha shaharda 60, hovlida 20 km/soat. Bu sonlar va kirillcha nomlarning o'zbekchasi:
+  [streets.json](../../packages/content/streets.json).
+- Burilish chirog'i burilish tugagach o'zi o'chadi. Faralar qorong'ida va tumanda o'zi yonadi, haydovchi esa ularni
+  istalgan payt yoqib o'chira oladi. "Yo'lga" tugmasi va mashina almashtirish hozircha bakni to'ldiradi, chunki
+  zapravka hali yo'q.
 
 - Boshqaruv va kamera sonlari: [driving.json](../../packages/content/driving.json). Mashina fayli `pnpm dev` paytida
   saqlansa, mashina o'yinni qayta ochmasdan o'zgaradi.
