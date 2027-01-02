@@ -76,3 +76,13 @@ test('a gamepad drives with its stick and triggers', () => {
   expect(actions).toEqual(['camera']);
   expect(input.takeLook()).toEqual([0, 0]); // the resting stick is never quite in the middle
 });
+
+test('the horn sounds while it is held, and only while driving', () => {
+  key('keydown', 'KeyH');
+  expect(input.read(0).horn).toBe(true);
+  input.driving = false;
+  expect(input.read(0).horn).toBe(false);
+  input.driving = true;
+  key('keyup', 'KeyH');
+  expect(input.read(0).horn).toBe(false);
+});

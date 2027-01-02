@@ -35,5 +35,16 @@
     "fov_fast": 78
   },
   "fast": 38,
-  "look_back_seconds": 1.5
+  "look_back_seconds": 1.5,
+  "signals": {
+    "blink_seconds": 0.7,
+    "cancel_degrees": 40,
+    "straight_degrees": 6,
+    "cancel_seconds": 0.4
+  },
+  "horn": {
+    "hertz": [415, 520],
+    "volume": 0.16,
+    "fade_seconds": 0.02
+  }
 }

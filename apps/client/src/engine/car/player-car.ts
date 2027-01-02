@@ -7,7 +7,9 @@ import { CarLights } from './car-lights';
 import { CarModel } from './car-model';
 import { CAR_NAMES, carFile, onCarChange, type CarName } from './cars';
 import { nearestLane, type Lane } from './roads';
+import { Signals } from './signals';
 import { DriverHands, type Held } from './steering';
+import { streetAt, type Street } from './street';
 
 /** What the dashboard shows. */
 export interface DriveState {
@@ -20,6 +22,10 @@ export interface DriveState {
   gear: number;
   /** As in the car file, like #d9442f. */
   colour: string;
+  /** From 0, empty, to 1. */
+  fuel: number;
+  /** Null beside all roads. */
+  street: Street | null;
 }
 
 /** Higher than anything in the town. */
@@ -28,9 +34,12 @@ const FROM_ABOVE = 500;
 const LOST_BELOW = 60;
 /** A car that stands on its nose or tail has no direction on the map. */
 const STANDS_UP = 0.05;
+/** Seconds between two looks at the map for the street of the car. */
+const STREET_EVERY = 0.3;
 
 /** The car of the player: its place in the simulation, its picture and its camera. */
 export class PlayerCar {
+  readonly signals = new Signals();
   readonly #hands = new DriverHands();
   readonly #camera = new CarCamera();
   readonly #stopListening: () => void;
@@ -47,6 +56,8 @@ export class PlayerCar {
   /** Where the car should appear as soon as the ground there is solid. */
   #wish: Lane | null = null;
   #lastHeight = 0;
+  #street: Street | null = null;
+  #streetAge = Infinity;
   readonly #target = new Vector3();
 
   constructor(
@@ -96,6 +107,8 @@ export class PlayerCar {
   /** Parks the car in the nearest lane. It appears once the ground there has arrived. */
   place(x: number, z: number, yaw: number): void {
     this.#remove();
+    this.signals.clear();
+    this.#streetAge = Infinity;
     this.#wish = { x, z, yaw };
   }
 
@@ -162,6 +175,8 @@ export class PlayerCar {
       limit: carFile(this.#name).engine.limit,
       gear: this.#now[CAR_LAYOUT.gear] ?? 1,
       colour: this.colour,
+      fuel: (this.#now[CAR_LAYOUT.fuel] ?? 0) / carFile(this.#name).fuel.tank,
+      street: this.#street,
     };
   }
 
@@ -172,6 +187,13 @@ export class PlayerCar {
     const turning = { wheelbase: wheels.base, angle: steering.angle };
     const speed = this.#now[CAR_LAYOUT.speed] ?? 0;
     this.simulation.setControls(this.#id, this.#hands.update(held, speed, turning, seconds));
+    this.signals.advance(seconds, this.yaw, speed);
+    this.#streetAge += seconds;
+    if (this.#roads && this.#streetAge > STREET_EVERY) {
+      const { x, z } = this.position;
+      this.#street = streetAt(this.#roads, x, z, this.yaw);
+      this.#streetAge = 0;
+    }
     // Backwards, the brake pedal is the accelerator and the other one stops the car.
     const backwards = (this.#now[CAR_LAYOUT.gear] ?? 1) < 0;
     this.#braking = (backwards ? held.throttle : held.brake) > 0.05;
@@ -191,9 +213,7 @@ export class PlayerCar {
   /** Once a frame. `share` is how far the clock is on the way to the next step. */
   draw(share: number): void {
     this.#model?.show(this.#before, this.#now, share);
-    if (this.#model) {
-      this.#lights.follow(this.#model.group);
-    }
+    if (this.#model) this.#lights.follow(this.#model.group, this.signals);
     const reversing = (this.#now[CAR_LAYOUT.gear] ?? 1) < 0;
     this.#model?.setLamps(this.#braking, reversing);
   }

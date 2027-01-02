@@ -186,19 +186,42 @@ button[aria-pressed='true'] {
   gap: 0.75rem;
 }
 
-.paint {
-  display: inline-block;
-  width: 0.875rem;
-  height: 0.875rem;
-  margin-right: 0.375rem;
-  border: 1px solid #14181c;
-  border-radius: 50%;
-  vertical-align: -0.125rem;
+.icon {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.signals {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.signals button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  background: rgb(20 24 28 / 85%);
+  color: #f4f6f8;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.signals button[aria-pressed='true'],
+.signals button:active {
+  background: #f4f6f8;
+  color: #14181c;
+}
+
+.signals button.lit {
+  background: #2fbf5b;
+  color: #14181c;
 }
 
 .dashboard {
   flex: none;
-  width: 9.5rem;
+  width: 13rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -219,9 +242,75 @@ button[aria-pressed='true'] {
   height: 0.5rem;
 }
 
+.dashboard .street {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.speed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+}
+
+/* The round sign with a red rim, as it stands beside the road. */
+.limit {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0.3125rem solid #d3202a;
+  border-radius: 50%;
+  background: #fff;
+  color: #14181c;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.too-fast strong {
+  color: #ff7a6b;
+}
+
+.fuel {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.fuel .icon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.fuel.low {
+  color: #ffb02e;
+}
+
+.gauge {
+  flex: 1;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  background: rgb(255 255 255 / 25%);
+}
+
+.gauge i {
+  display: block;
+  height: 100%;
+  background: currentcolor;
+}
+
 .dashboard abbr {
   display: inline-block;
-  min-width: 1.25rem;
+  min-width: 1.75rem;
+  padding: 0.125rem 0.25rem;
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-radius: 0.25rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -460,5 +549,25 @@ dialog::backdrop {
 
   .legend {
     flex: none;
+  }
+
+  /* While driving, the panels at the top may hang down beside those at the bottom. */
+  .ui:not(:has(.menu)) .top {
+    position: absolute;
+    right: max(0.75rem, env(safe-area-inset-right));
+    left: max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .bottom {
+    margin-top: auto;
+  }
+
+  /* One row, so that no button covers the car. */
+  .drive {
+    gap: 0.5rem;
+  }
+
+  .dashboard {
+    width: 11rem;
   }
 }

@@ -23,7 +23,9 @@ import { buildBenchScene } from './bench-scene';
 import type { CarView, Stage } from './car/car-camera';
 import type { CarName } from './car/cars';
 import { DriverInput, type Action } from './car/driver-input';
+import { Horn } from './car/horn';
 import { PlayerCar, type DriveState } from './car/player-car';
+import type { Signals } from './car/signals';
 import type { TimeChoice } from './daytime';
 import { Falling } from './falling';
 import { FixedClock } from './fixed-clock';
@@ -132,6 +134,11 @@ export class Engine {
   readonly #boxes: InstancedMesh | null;
   readonly #input: DriverInput;
   readonly #car: PlayerCar | null = null;
+  readonly #horn = new Horn();
+  /** The button on the screen is held. */
+  #hornButton = false;
+  /** It is dark or foggy. */
+  #needsLight = false;
   #view: View = 'free';
   /** In the menu the car stands still and the camera walks round it. */
   #menu = false;
@@ -297,8 +304,8 @@ export class Engine {
     lampsOn.value = look.lamps;
     windowsLit.value = look.windows;
     if (this.#lamps) this.#lamps.group.visible = look.lamps > 0;
-    const needed = look.lamps > DRIVERS_LIGHT.lamps || this.#weather.air.haze > DRIVERS_LIGHT.haze;
-    headlights.value = Number(needed);
+    this.#needsLight =
+      look.lamps > DRIVERS_LIGHT.lamps || this.#weather.air.haze > DRIVERS_LIGHT.haze;
     autumn.value = Number(this.#hours.season === 'autumn');
     winter.value = Number(this.#hours.season === 'winter');
     this.#sun?.show(look);
@@ -317,6 +324,9 @@ export class Engine {
     this.#power.advance(seconds, hours.season, x, z);
     powerCut.value.set(this.#power.x, this.#power.z, this.#power.radius, this.#power.dark);
     // Every frame, because another engine may start and stop at the same time as this one.
+    const signals = this.#car?.signals;
+    if (signals) signals.needed = this.#needsLight;
+    headlights.value = Number(signals?.lights ?? this.#needsLight);
     haze.value = weather.air.haze;
     wetness.value = weather.wet;
     whiteness.value = weather.white;
@@ -337,8 +347,23 @@ export class Engine {
   }
 
   /** What the player sees and how the car is doing. The car is null while it is on its way. */
-  driving(): { view: View; drive: DriveState | null } {
-    return { view: this.#view, drive: this.#car?.state() ?? null };
+  driving(): { view: View; drive: DriveState | null; signals: Signals | null } {
+    const car = this.#car;
+    return { view: this.#view, drive: car?.state() ?? null, signals: car?.signals ?? null };
+  }
+
+  /** Lights and indicators, from a button or a key. */
+  signal(action: 'lights' | 'left' | 'right' | 'hazard'): void {
+    const signals = this.#car?.signals;
+    if (!signals || this.#view === 'free') return;
+    if (action === 'lights') signals.switchLights();
+    else if (action === 'hazard') signals.warn();
+    else signals.indicate(action);
+  }
+
+  /** The horn sounds while its button is held. */
+  holdHorn(held: boolean): void {
+    this.#hornButton = held;
   }
 
   /** The name of the map, for the places on it. */
@@ -404,7 +429,8 @@ export class Engine {
     else if (action === 'camera') this.nextView();
     else if (action === 'reset') this.resetCar();
     else if (action === 'nextCar') this.nextCar();
-    else this.repaintCar();
+    else if (action === 'paint') this.repaintCar();
+    else this.signal(action);
   }
 
   #setView(view: View): void {
@@ -443,6 +469,7 @@ export class Engine {
     this.#stop();
     this.#controls.dispose();
     this.#input.dispose();
+    this.#horn.dispose();
     this.#car?.dispose();
     this.#resize.disconnect();
     this.#town?.dispose();
@@ -560,6 +587,7 @@ export class Engine {
     const { scene } = this.#options.request;
     const seconds = Math.min(elapsed, 100) / 1000;
     const held = this.#input.read(seconds);
+    this.#horn.sound(held.horn || (this.#hornButton && this.#input.driving));
     this.#car?.drive(this.#menu ? { ...held, handbrake: 1 } : held, seconds);
     const steps = this.#clock.advance(elapsed);
     for (let i = 0; i < steps; i++) {

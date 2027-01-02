@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const speed = async (page: Page) => Number(await page.getByTestId('speed').innerText());
 
@@ -38,7 +38,7 @@ test('the player drives off, stops, and changes the camera and the car', async (
   await page.keyboard.press('KeyB');
   await expect(dashboard).not.toHaveAttribute('data-colour', first ?? '');
   const second = await dashboard.getAttribute('data-colour');
-  await page.getByTestId('paint').click();
+  await page.keyboard.press('KeyB');
   await expect(dashboard).not.toHaveAttribute('data-colour', second ?? '');
 
   // A click must not keep the keyboard away from the car.
@@ -51,5 +51,40 @@ test('the player drives off, stops, and changes the camera and the car', async (
   await expect(dashboard).toBeHidden();
   await page.keyboard.press('KeyC');
   await expect(dashboard).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the dashboard names the street, and its buttons and keys signal', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/?backend=webgl2&resolution=0.1&time=day');
+  await page.getByTestId('play').click({ timeout: 50_000 });
+  await expect(page.getByTestId('street')).toHaveText(/\S/);
+  await expect(page.locator('.limit')).toHaveText(/^\d+$/);
+  await expect(page.getByTestId('fuel')).toHaveAttribute('aria-valuenow', '100');
+
+  const pressed = (on: boolean) => ['aria-pressed', String(on)] as const;
+  const [lights, left, right, hazard] = ['lights', 'signal-left', 'signal-right', 'hazard'].map(
+    (id) => page.getByTestId(id),
+  ) as [Locator, Locator, Locator, Locator];
+  await expect(lights).toHaveAttribute(...pressed(false));
+  await lights.click();
+  await expect(lights).toHaveAttribute(...pressed(true));
+  await page.keyboard.press('KeyL');
+  await expect(lights).toHaveAttribute(...pressed(false));
+
+  await left.click();
+  await expect(left).toHaveClass('lit');
+  await expect(left).not.toHaveClass('lit');
+  await page.keyboard.press('KeyE');
+  await expect(left).toHaveAttribute(...pressed(false));
+  await expect(right).toHaveAttribute(...pressed(true));
+  await page.keyboard.press('KeyX');
+  await expect(hazard).toHaveAttribute(...pressed(true));
+  await expect(left).toHaveClass('lit');
+
+  await page.getByTestId('horn').click({ delay: 300 });
+  await page.keyboard.press('KeyH', { delay: 300 });
   expect(errors).toEqual([]);
 });

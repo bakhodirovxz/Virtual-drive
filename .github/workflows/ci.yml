@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/web-setup
@@ -51,7 +51,7 @@ jobs:
       - name: Build the small town that the browser tests visit
         working-directory: tools/mapgen
         run: pip install -e ".[dev]" && python tests/make_demo.py data/build/demo
-      - run: pnpm test:e2e --shard=${{ matrix.part }}/3
+      - run: pnpm test:e2e --shard=${{ matrix.part }}/4
   mapgen:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

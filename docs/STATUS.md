@@ -13,9 +13,9 @@ Hozirgi faza: **Phase 2**, reja: [plans/phase-2.md](plans/phase-2.md).
 | Yorug'lik 2: uch qatlamli soya va AO | `main` da (pull request #21) |
 | Yorug'lik 3: ko'cha chiroqlari, derazalar, faralar | `main` da (pull request #22) |
 | Ob-havo 1: bulut, tuman, chang, yomg'ir, qor, sirpanchiq yo'l | `main` da (pull request #23) |
-| Ob-havo 2: soat, fasl, chiroq o'chishi | Tayyor (pull request #24) |
+| Ob-havo 2: soat, fasl, chiroq o'chishi | `main` da (pull request #24) |
 | Ob-havo 3: zapravkalar va navbat | Yangi xarita va mashinalardan keyin |
-| M2d haydash ekrani: ko'cha nomi, yoqilg'i, tezlik belgisi, signal | Navbatda |
+| M2d haydash ekrani: ko'cha nomi, yoqilg'i, tezlik belgisi, chiroq, burilish, signal | Tayyor (pull request #25) |
 | M3 odam, M4 ovoz, M5 sozlamalar va sensor | Keyin |
 
 ## Phase 1
