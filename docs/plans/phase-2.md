@@ -74,6 +74,10 @@ O'yin endi mashina bilan eng yaqin yo'l bo'lagida ochiladi. `?at=` va `?tour=` a
   [daytime.ts](../../apps/client/src/engine/daytime.ts) da. Sinash uchun `?time=dusk` yozsa ham bo'ladi.
 - Soya uch qatlamli: 16, 60 va 240 metrgacha. Uzoqdagisi har to'rtinchi kadrda yangilanadi. Burchaklar va mashina osti
   [shade.ts](../../apps/client/src/engine/shade.ts) da qorayadi. Ikkalasi faqat "Yuqori" grafikada.
+- Tunda eng yaqin 8 ko'cha chirog'i ("O'rtacha" da 3) atrofini yoritadi, uzoqdagilarining yorug'i yo'lga chizib
+  qo'yiladi: [night.ts](../../apps/client/src/engine/night.ts). three.js ning o'z chiroqlari bilan kadr 28 ms edi, shuning
+  uchun hisob o'zimizniki va yaltirashsiz. Chiroqlar soya tashlamaydi. Mashinaning ikki farasi bitta haqiqiy chiroq.
+  Derazalarning bir qismi yonadi, qaysilari ekani devordagi o'rniga bog'liq va o'zgarmaydi.
 - Grafika: "Yuqori" soyali va to'liq masofali, "O'rtacha" telefon masofalarida va soyasiz, "Past" bundan tashqari kam pikselli.
 - FPS paneli va "Balandlik manbasi" endi faqat `?debug` bilan ko'rinadi, `?scene=bench` da doim ko'rinadi.
 - Mashina almashganda yoki yo'lga qaytganda bosib turilgan gaz unutiladi. Ilgari yangi mashina o'zi yurib ketardi.

@@ -6,7 +6,6 @@ import {
   MeshBasicNodeMaterial,
   RepeatWrapping,
   type BufferGeometry,
-  type Object3D,
   type PerspectiveCamera,
   type Texture,
   type WebGPURenderer,
@@ -346,8 +345,8 @@ export class Town {
   }
 
   /** Trees, lamps and signs. */
-  get props(): Object3D {
-    return this.#field.group;
+  get props(): PropField {
+    return this.#field;
   }
 
   /** Picks one level for every tile. Returns whether a tile switched between far and near. */

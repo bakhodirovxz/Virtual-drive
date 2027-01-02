@@ -3,6 +3,7 @@ import { Vector3, type PerspectiveCamera, type Scene } from 'three/webgpu';
 import type { Road } from '../map/plan-files';
 import type { SavedGame } from '../saved-game';
 import { CarCamera, type CarView, type Stage } from './car-camera';
+import { CarLights } from './car-lights';
 import { CarModel } from './car-model';
 import { CAR_NAMES, carFile, onCarChange, type CarName } from './cars';
 import { nearestLane, type Lane } from './roads';
@@ -37,6 +38,7 @@ export class PlayerCar {
   readonly #now = new Float32Array(FLOATS_PER_CAR);
   #name: CarName = CAR_NAMES[0];
   #model: CarModel | null = null;
+  readonly #lights = new CarLights();
   /** The chosen paint of each car. */
   #paints: SavedGame['paints'] = {};
   #braking = false;
@@ -189,6 +191,11 @@ export class PlayerCar {
   /** Once a frame. `share` is how far the clock is on the way to the next step. */
   draw(share: number): void {
     this.#model?.show(this.#before, this.#now, share);
+    if (this.#model) {
+      const { position, quaternion } = this.#model.group;
+      this.#lights.group.position.copy(position);
+      this.#lights.group.quaternion.copy(quaternion);
+    }
     const reversing = (this.#now[CAR_LAYOUT.gear] ?? 1) < 0;
     this.#model?.setLamps(this.#braking, reversing);
   }
@@ -215,8 +222,14 @@ export class PlayerCar {
 
   readonly #forward = new Vector3();
 
+  /** The headlights. They cost time even when they are dark, so they go out by day. */
+  set headlights(on: boolean) {
+    this.#lights.group.visible = on;
+  }
+
   dispose(): void {
     this.#stopListening();
+    this.#lights.dispose();
     this.#model?.dispose();
   }
 
@@ -249,7 +262,8 @@ export class PlayerCar {
     this.#model?.dispose();
     this.#model = new CarModel(carFile(this.#name), this.fine);
     this.#model.setColour(this.colour);
-    this.scene.add(this.#model.group);
+    this.#lights.fit(carFile(this.#name));
+    this.scene.add(this.#model.group, this.#lights.group);
   }
 }
 

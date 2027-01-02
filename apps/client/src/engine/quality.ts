@@ -6,14 +6,16 @@ interface Graphics {
   lod: 'phone' | 'pc';
   /** Shadows, and cars with all their triangles. */
   fine: boolean;
+  /** Street lamps that light the things around them. The others only look lit. */
+  lamps: number;
   /** Most pixels drawn for one CSS pixel along each side. More costs a lot and is hard to see. */
   pixels: number;
 }
 
 export const GRAPHICS: Record<Quality, Graphics> = {
-  low: { lod: 'phone', fine: false, pixels: 0.8 },
-  medium: { lod: 'phone', fine: false, pixels: 2 },
-  high: { lod: 'pc', fine: true, pixels: 2 },
+  low: { lod: 'phone', fine: false, lamps: 0, pixels: 0.8 },
+  medium: { lod: 'phone', fine: false, lamps: 3, pixels: 2 },
+  high: { lod: 'pc', fine: true, lamps: 8, pixels: 2 },
 };
 
 function isPhone(): boolean {

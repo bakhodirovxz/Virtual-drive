@@ -76,6 +76,17 @@ test('the map screen moves the camera, and names its sources', async ({ page }) 
   await expect.poll(picture).not.toBe(before);
 });
 
+test('the town can be drawn at night', async ({ page }) => {
+  const warnings: string[] = [];
+  page.on('console', (line) => {
+    if (/shader|program|GL_INVALID/i.test(line.text())) warnings.push(line.text());
+  });
+  const errors = await open(page, '&time=night&at=-300,0');
+  await expect(page.locator('.minimap canvas')).toBeVisible();
+  expect(errors).toEqual([]);
+  expect(warnings).toEqual([]);
+});
+
 test('without a map the client shows the plain floor', async ({ page }) => {
   await page.route('**/map/manifest.json', (route) => route.fulfill({ status: 404 }));
   const errors = await open(page);

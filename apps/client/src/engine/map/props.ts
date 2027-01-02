@@ -8,6 +8,7 @@ import {
   type Material,
   type PerspectiveCamera,
 } from 'three/webgpu';
+import type { LampPlaces } from '../night';
 import type { Lod, Point } from './manifest';
 
 /** Trees, lamps and signs of one tile. */
@@ -17,6 +18,10 @@ export interface Placed {
   /** x, y, z, turn in radians and scale, for each thing. */
   places: Float32Array;
 }
+
+/** Where the light of a lamp is, seen from its foot. As in shapes.py. */
+const LAMP_ARM = 1.58;
+const LAMP_HEIGHT = 8.2;
 
 const BYTES = 8;
 const NUMBERS = 5;
@@ -69,9 +74,10 @@ export class PropField {
   readonly #seenFrom = new Vector3(Infinity, 0, 0);
   readonly #seenTo = new Vector3();
   #stale = true;
+  #version = 0;
 
   constructor(
-    names: readonly string[],
+    private readonly names: readonly string[],
     models: ReadonlyMap<string, BufferGeometry>,
     material: Material,
     private readonly lod: Lod,
@@ -99,11 +105,32 @@ export class PropField {
 
   set(tile: string, placed: Placed): void {
     this.#tiles.set(tile, placed);
+    this.#version++;
     this.#stale = true;
   }
 
   delete(tile: string): void {
-    if (this.#tiles.delete(tile)) this.#stale = true;
+    if (!this.#tiles.delete(tile)) return;
+    this.#stale = true;
+    this.#version++;
+  }
+
+  /** Changes with every tile that comes or goes. */
+  get version(): number {
+    return this.#version;
+  }
+
+  /** The light of every street lamp: x, y, z, and the height of its foot. */
+  lamps(): LampPlaces {
+    const lamp = this.names.indexOf('lamp');
+    const found: number[] = [];
+    for (const { kinds, places } of this.#tiles.values())
+      for (let i = kinds.indexOf(lamp); i >= 0; i = kinds.indexOf(lamp, i + 1)) {
+        const [x = 0, y = 0, z = 0, turn = 0, size = 1] = places.subarray(i * NUMBERS);
+        const out = LAMP_ARM * size;
+        found.push(x + Math.cos(turn) * out, y + LAMP_HEIGHT * size, z - Math.sin(turn) * out, y);
+      }
+    return Float32Array.from(found);
   }
 
   /** Only tiles for which `shown` is true have their things drawn here. */

@@ -1,5 +1,5 @@
 /* global window, document -- used inside page.evaluate, which runs in the browser */
-// `pnpm bench`: measures the bench scene, and a drive through the town at 120 km/h, and compares
+// `pnpm bench`: measures the bench scene, and a drive through the town at 120 km/h by day and by night, and compares
 // them with bench/baseline.json. The town needs a built map, see the README.
 // `pnpm bench:update`: stores the new numbers as the baseline. Explain why in the PR.
 //
@@ -20,12 +20,15 @@ const VIEWPORTS = [
 const BACKENDS = ['webgpu', 'webgl2'];
 const bench = { scene: 'bench' };
 const town = { tour: 'drive' };
+const night = { tour: 'drive', time: 'night' };
 /** One at a time: parallel runs would slow each other down. */
 const RUNS = [
   ...VIEWPORTS.flatMap((viewport) =>
     BACKENDS.map((backend) => ({ viewport, backend, ask: bench })),
   ),
-  ...BACKENDS.map((backend) => ({ viewport: VIEWPORTS[1], backend, ask: town })),
+  ...[town, night].flatMap((ask) =>
+    BACKENDS.map((backend) => ({ viewport: VIEWPORTS[1], backend, ask })),
+  ),
 ];
 const map = new URL('../tools/mapgen/data/build/yangiyol/manifest.json', import.meta.url);
 if (!existsSync(map)) {
@@ -51,7 +54,7 @@ const runs = {};
 let gpu = 'unknown GPU';
 try {
   for (const { viewport, backend, ask } of RUNS) {
-    const name = `${viewport.width}x${viewport.height} ${backend}${ask === town ? ' town' : ''}`;
+    const name = `${viewport.width}x${viewport.height} ${backend}${ask === town ? ' town' : ask === night ? ' night' : ''}`;
     const page = await browser.newPage({ viewport });
     const url = new URL(server.resolvedUrls.local[0]);
     url.search = new URLSearchParams({ ...ask, measure: SECONDS, backend }).toString();

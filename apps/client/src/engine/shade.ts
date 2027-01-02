@@ -102,6 +102,7 @@ export class Shade {
     pixel.value.set(1 / width, 1 / height);
 
     const near = this.#camera.copy(camera, false);
+    near.layers.set(0);
     near.far = FAR;
     near.updateProjectionMatrix();
     near.updateMatrixWorld();

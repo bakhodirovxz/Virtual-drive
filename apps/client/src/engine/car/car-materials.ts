@@ -5,7 +5,17 @@ import {
   SRGBColorSpace,
   type Node,
 } from 'three/webgpu';
-import { attribute, float, mix, normalView, positionViewDirection, uniform, vec3 } from 'three/tsl';
+import {
+  attribute,
+  diffuseColor,
+  float,
+  mix,
+  normalView,
+  positionViewDirection,
+  uniform,
+  vec3,
+} from 'three/tsl';
+import { lampLight, lampsOn } from '../night';
 import { openness } from '../shade';
 import { mirroredSky } from '../sky';
 import { linear } from './car-shape';
@@ -35,7 +45,8 @@ export class CarMaterials {
     // The car is open below and has thin edges, where light would get into its shadow.
     for (const material of this.#all()) material.shadowSide = DoubleSide;
     const around = mirroredSky;
-    this.paint.emissiveNode = around.mul(mirrored(float(0.045)));
+    const lamps = diffuseColor.rgb.mul(lampLight);
+    this.paint.emissiveNode = around.mul(mirrored(float(0.045))).add(lamps);
 
     const shine = attribute<'float'>('shine', 'float');
     const share = mirrored(float(0.05));
@@ -53,13 +64,14 @@ export class CarMaterials {
     const glow = attribute<'float'>('glow', 'float');
     const on = mix(
       float(0),
-      mix(this.#braking, this.#reversing, glow.sub(GLOW.braking).clamp(0, 1)),
+      // The rear lamps also burn softly in the dark.
+      mix(this.#braking.max(lampsOn.mul(0.3)), this.#reversing, glow.sub(GLOW.braking).clamp(0, 1)),
       glow.clamp(0, 1),
     );
     // Dull things have no shine at all, not even at their edges.
     const glossy = mirrored(shine).mul(shine.mul(12).clamp(0, 1));
     const lit = vec3(attribute<'vec3'>('color', 'vec3')).mul(on).mul(LIT);
-    this.parts.emissiveNode = lit.add(around.mul(glossy));
+    this.parts.emissiveNode = lit.add(around.mul(glossy)).add(lamps);
   }
 
   #all() {

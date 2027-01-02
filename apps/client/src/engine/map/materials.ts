@@ -1,10 +1,16 @@
 import {
   attribute,
+  bool,
+  diffuseColor,
   float,
+  hash,
   int,
   mix,
   normalLocal,
+  normalWorldGeometry,
   positionWorld,
+  select,
+  smoothstep,
   texture,
   transformNormalToView,
   uv,
@@ -13,7 +19,8 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import { DoubleSide, MeshStandardNodeMaterial, type Texture } from 'three/webgpu';
+import { DoubleSide, MeshStandardNodeMaterial, type Node, type Texture } from 'three/webgpu';
+import { lampLight, lampsOn, windowsLit } from '../night';
 import { openness } from '../shade';
 import type { Manifest } from './manifest';
 
@@ -49,11 +56,13 @@ export function createMaterials(
   const wall = picture(town);
   // Where the picture is see-through it keeps its own colour: glass, metal, curtains.
   walls.colorNode = vec4(wall.rgb.mul(mix(vec3(1), tint, wall.a)), 1);
+  walls.emissiveNode = litWindow(place, layer, wall, manifest).add(diffuseColor.rgb.mul(lampLight));
   walls.roughnessNode = mix(float(0.25), float(0.95), wall.a);
 
   const things = create();
   const thing = picture(props);
   things.colorNode = vec4(thing.rgb.mul(tint), thing.a);
+  things.emissiveNode = diffuseColor.rgb.mul(lampLight);
   things.alphaTest = 0.4;
   things.side = DoubleSide;
   // Leaves are lit like the crown they belong to, from whichever side they are seen.
@@ -73,6 +82,43 @@ export function createMaterials(
   // Two sizes of the same picture on top of each other hide that it repeats.
   ground.colorNode = vec4(mix(covers(0), covers(1), 0.45), 1);
 
+  ground.emissiveNode = diffuseColor.rgb.mul(lampLight);
   if (shadows) walls.aoNode = ground.aoNode = openness;
   return { town: walls, props: things, ground };
+}
+
+/** Light behind some windows and shop fronts. Every window decides for itself, by its place on the
+ * wall and the place of the wall, so the same windows are lit in every frame. */
+function litWindow(
+  place: Node<'vec2'>,
+  layer: Node<'int'>,
+  wall: Node<'vec4'>,
+  manifest: Manifest,
+): Node<'vec3'> {
+  const names = manifest.textures['town.ktx2'] ?? [];
+  const among = (name: (name: string) => boolean) =>
+    names.reduce<Node<'bool'>>(
+      (found, one, i) => (name(one) ? found.or(layer.equal(int(i))) : found),
+      bool(false),
+    );
+  const window = among((name) => name.startsWith('window_')).toVar();
+  const shop = among((name) => name === 'shopfront').toVar();
+  // A picture shows two windows side by side, but only one shop.
+  const cell = place.mul(select(window, 2, 1)).floor();
+  // The same everywhere on one flat wall.
+  const front = normalWorldGeometry.dot(positionWorld).mul(0.37).add(0.19).floor();
+  const number = cell.dot(vec2(1, 61)).add(front.mul(131)).add(40000);
+  const lit = hash(number).lessThan(windowsLit.mul(select(shop, 1.6, 1)));
+  // Frames are nearly white and bars nearly black. What lies between is glass or a curtain.
+  const light = wall.r.max(wall.g);
+  const pane = wall.a
+    .oneMinus()
+    .mul(smoothstep(0.035, 0.07, light))
+    .mul(smoothstep(0.72, 0.55, light));
+  const warm = mix(vec3(1, 0.62, 0.25), vec3(1, 0.86, 0.6), hash(number.add(977)));
+  const glow = warm
+    .mul(pane)
+    .mul(light.mul(0.8).add(0.18))
+    .mul(select(shop, 0.55, 1));
+  return select(window.or(shop).and(lit), glow, vec3(0)).mul(lampsOn.min(1).sqrt());
 }
