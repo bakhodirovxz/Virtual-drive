@@ -5,37 +5,13 @@ import {
   SRGBColorSpace,
   type Node,
 } from 'three/webgpu';
-import {
-  attribute,
-  color,
-  float,
-  mix,
-  normalView,
-  positionViewDirection,
-  reflectVector,
-  smoothstep,
-  uniform,
-  vec3,
-} from 'three/tsl';
+import { attribute, float, mix, normalView, positionViewDirection, uniform, vec3 } from 'three/tsl';
+import { mirroredSky } from '../sky';
 import { linear } from './car-shape';
 import { GLOW } from './shape';
 
 /** Brightness of the lamps when they are on. */
 const LIT = 3.5;
-
-/** What a smooth surface shows of an invented street: sky, dark trees and houses, and asphalt.
- * Much cheaper than a real picture of the surroundings, and the town has none. */
-function surroundings(): Node<'vec3'> {
-  const { x, y, z } = reflectVector;
-  const sky = mix(color(0xe9eef0), color(0x5f92c6), smoothstep(0.1, 0.8, y));
-  const street = mix(color(0x2b2a28), color(0x8a877f), smoothstep(-0.6, -0.02, y));
-  const along = x.mul(5).add(z.mul(2)).sin();
-  const waves = along.mul(z.mul(6).sub(x.mul(2)).sin());
-  const roofs = waves.mul(0.05).add(0.13);
-  const houses = mix(color(0x4a4c45), color(0x2c3527), waves.mul(0.5).add(0.5));
-  const upper = mix(houses, sky, smoothstep(roofs.sub(0.05), roofs.add(0.05), y));
-  return mix(street, upper, smoothstep(-0.02, 0.02, y));
-}
 
 /** How much a surface mirrors. `least` is its share when seen straight on. */
 function mirrored(least: Node<'float'>): Node<'float'> {
@@ -57,7 +33,7 @@ export class CarMaterials {
     this.plates = new MeshStandardNodeMaterial({ map: plateTexture(plate), roughness: 0.5 });
     // The car is open below and has thin edges, where light would get into its shadow.
     for (const material of this.#all()) material.shadowSide = DoubleSide;
-    const around = surroundings();
+    const around = mirroredSky;
     this.paint.emissiveNode = around.mul(mirrored(float(0.045)));
 
     const shine = attribute<'float'>('shine', 'float');

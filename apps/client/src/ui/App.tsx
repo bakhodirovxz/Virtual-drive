@@ -1,6 +1,7 @@
 import { LOCALES, isLocale, translator, type MessageKey } from '@tosh/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { backendAfterLoss, requestedBackend } from '../engine/backend';
+import { DAYTIMES } from '../engine/daytime';
 import { Engine, type Stats } from '../engine/engine';
 import { initialQuality } from '../engine/quality';
 import { readRequest, wantsMenu } from '../engine/request';
@@ -15,6 +16,7 @@ import { initialLocale, saveLocale } from './locale';
 
 const GAME_KEY = 'game';
 const GRAPHICS_KEY = 'graphics';
+const TIME_KEY = 'time';
 /** A browser may end without a word, so the place is kept this often. */
 const SAVE_MS = 5000;
 
@@ -29,6 +31,9 @@ export function App() {
   const [request] = useState(() => readRequest(location.search));
   const [menu, setMenu] = useState(() => wantsMenu(request));
   const [quality, setQuality] = useState(() => initialQuality(load(GRAPHICS_KEY)));
+  const [time, setTime] = useState(
+    () => request.time ?? DAYTIMES.find((name) => name === load(TIME_KEY)) ?? 'day',
+  );
   const [known, setKnown] = useState(() => readGame(load(GAME_KEY)) !== null);
   const host = useRef<HTMLDivElement>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
@@ -90,6 +95,7 @@ export function App() {
     };
   }, [backend, quality, request]);
 
+  useEffect(() => engine?.setTime(time), [engine, time]);
   useEffect(() => engine?.setHeightView(heights), [engine, heights]);
 
   const ready = !error && stats !== null && engine !== null;
@@ -146,6 +152,11 @@ export function App() {
             engine={engine}
             known={known}
             quality={quality}
+            time={time}
+            onTime={(chosen) => {
+              store(TIME_KEY, chosen);
+              setTime(chosen);
+            }}
             onQuality={(chosen) => {
               store(GRAPHICS_KEY, chosen);
               setQuality(chosen);

@@ -5,7 +5,6 @@ import {
   BoxGeometry,
   Color,
   DirectionalLight,
-  Fog,
   HemisphereLight,
   InstancedMesh,
   Matrix4,
@@ -25,6 +24,7 @@ import type { CarView, Stage } from './car/car-camera';
 import type { CarName } from './car/cars';
 import { DriverInput, type Action } from './car/driver-input';
 import { PlayerCar, type DriveState } from './car/player-car';
+import { LOOKS, type Daytime } from './daytime';
 import { FixedClock } from './fixed-clock';
 import { FrameMeter, type FrameTimes } from './frame-meter';
 import { FreeCamera } from './free-camera';
@@ -34,6 +34,7 @@ import { Town } from './map/town';
 import { GRAPHICS, type Quality } from './quality';
 import type { Request } from './request';
 import type { SavedGame } from './saved-game';
+import { Sky } from './sky';
 import { Sun } from './sun';
 import { around, straight, Tour, type Spot } from './tour';
 
@@ -129,6 +130,7 @@ export class Engine {
   readonly #town: Town | null;
   readonly #manifest: Manifest | null;
   readonly #sun: Sun | null = null;
+  #sky: Sky | null = null;
   #recorder: BenchRecorder | null = null;
   #steps = 0;
   #lastFrame = 0;
@@ -245,6 +247,13 @@ export class Engine {
     if (!this.#town || !this.#manifest) return null;
     const [roads, outlines] = await Promise.all([this.#town.roads(), this.#town.outlines()]);
     return { manifest: this.#manifest, roads, outlines };
+  }
+
+  setTime(time: Daytime): void {
+    const look = LOOKS[time];
+    this.#sun?.show(look);
+    this.#sky?.show(look);
+    this.#renderer.toneMappingExposure = look.exposure;
   }
 
   setHeightView(on: boolean): void {
@@ -366,6 +375,7 @@ export class Engine {
     this.#car?.dispose();
     this.#resize.disconnect();
     this.#town?.dispose();
+    this.#sky?.dispose();
     this.#scene.traverse((object) => {
       if (!(object instanceof Mesh)) return;
       object.geometry.dispose();
@@ -432,18 +442,12 @@ export class Engine {
     this.#camera.far = far * 1.5;
     this.#camera.updateProjectionMatrix();
     this.#renderer.toneMapping = ACESFilmicToneMapping;
-    this.#renderer.toneMappingExposure = 1.05;
     this.#renderer.shadowMap.enabled = sun.light.castShadow;
     // Without this a corner three kilometres from the origin trembles by a fraction of a mm.
     this.#renderer.highPrecision = true;
-    this.#scene.background = new Color(0xa9c6de);
-    this.#scene.fog = new Fog(0xb9cddc, 300, far * 0.95);
-    this.#scene.add(
-      sun.light,
-      sun.light.target,
-      new HemisphereLight(0xcfe2f5, 0x8a8272, 1.5),
-      town.group,
-    );
+    this.#sky = new Sky(this.#renderer, this.#scene, far * 0.95);
+    this.#scene.add(sun.light, sun.light.target, town.group);
+    this.setTime(this.#options.request.time ?? 'day');
   }
 
   #startRecording(): void {
