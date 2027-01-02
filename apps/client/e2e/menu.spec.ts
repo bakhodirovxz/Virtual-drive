@@ -64,7 +64,7 @@ test('the menu chooses the car and the place, and the next visit goes on there',
 test('other graphics start the scene anew and are remembered', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page);
-  const graphics = page.locator('.choices select').last();
+  const graphics = page.getByTestId('graphics');
   await expect(graphics).toHaveValue('high', { timeout: 50_000 });
   await page.getByRole('button', { name: 'Karvon' }).click();
   await graphics.selectOption('low');

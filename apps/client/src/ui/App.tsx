@@ -8,6 +8,7 @@ import { readRequest, wantsMenu } from '../engine/request';
 import { readGame } from '../engine/saved-game';
 import { WEATHER_CHOICES } from '../engine/weather';
 import { SEASONS, seasonOn } from '../engine/season';
+import { VOLUMES } from '../engine/sound/sounds';
 import { load, store } from '../storage';
 import { Clock } from './Clock';
 import { DrivePanel } from './DrivePanel';
@@ -22,6 +23,7 @@ const GRAPHICS_KEY = 'graphics';
 const TIME_KEY = 'time';
 const WEATHER_KEY = 'weather';
 const SEASON_KEY = 'season';
+const VOLUME_KEY = 'sound';
 /** A browser may end without a word, so the place is kept this often. */
 const SAVE_MS = 5000;
 
@@ -57,6 +59,9 @@ export function App() {
       (wantsMenu(request)
         ? (WEATHER_CHOICES.find((name) => name === load(WEATHER_KEY)) ?? 'changing')
         : 'clear'),
+  );
+  const [volume, setVolume] = useState(
+    () => VOLUMES.find((name) => name === load(VOLUME_KEY)) ?? 'normal',
   );
   const [known, setKnown] = useState(() => readGame(load(GAME_KEY)) !== null);
   const host = useRef<HTMLDivElement>(null);
@@ -122,6 +127,7 @@ export function App() {
   useEffect(() => engine?.setTime(time), [engine, time]);
   useEffect(() => engine?.setSeason(season), [engine, season]);
   useEffect(() => engine?.setWeather(weather), [engine, weather]);
+  useEffect(() => engine?.setVolume(volume), [engine, volume]);
   useEffect(() => engine?.setHeightView(heights), [engine, heights]);
 
   const ready = !error && stats !== null && engine !== null;
@@ -199,6 +205,11 @@ export function App() {
             onQuality={(chosen) => {
               store(GRAPHICS_KEY, chosen);
               setQuality(chosen);
+            }}
+            volume={volume}
+            onVolume={(chosen) => {
+              store(VOLUME_KEY, chosen);
+              setVolume(chosen);
             }}
             onPlay={() => {
               setKnown(true);

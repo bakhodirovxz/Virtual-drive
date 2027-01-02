@@ -106,5 +106,9 @@
   "walk.leave": "Tushish",
   "car.call": "Mashinani chaqirish",
   "door.moving": "Avval toʻxtang",
-  "door.room": "Tushishga joy yoʻq"
+  "door.room": "Tushishga joy yoʻq",
+  "menu.sound": "Ovoz",
+  "sound.off": "Oʻchiq",
+  "sound.quiet": "Past",
+  "sound.normal": "Oddiy"
 }

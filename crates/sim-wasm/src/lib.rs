@@ -84,6 +84,13 @@ impl WasmWorld {
         self.world.height_below([x, y, z])
     }
 
+    /// See [`World::ground_below`].
+    pub fn surface_below(&self, x: f32, y: f32, z: f32) -> Option<u8> {
+        self.world
+            .ground_below([x, y, z])
+            .map(|(_, surface)| surface)
+    }
+
     /// See [`World::clear_way`].
     pub fn clear_way(&self, x: f32, y: f32, z: f32, to_x: f32, to_y: f32, to_z: f32) -> f32 {
         self.world.clear_way([x, y, z], [to_x, to_y, to_z])

@@ -228,7 +228,12 @@ impl World {
     }
 
     /// Height of the first solid thing below a point, after at least one step.
-    pub fn height_below(&self, [x, y, z]: [f32; 3]) -> Option<f32> {
+    pub fn height_below(&self, at: [f32; 3]) -> Option<f32> {
+        self.ground_below(at).map(|(height, _)| height)
+    }
+
+    /// The same with the surface, as its place in the list that the world was made with.
+    pub fn ground_below(&self, [x, y, z]: [f32; 3]) -> Option<(f32, u8)> {
         // A ray that runs exactly along a grid line of the ground misses it, so a second one
         // goes down a few millimetres beside the first. The higher hit counts.
         let heights = [0.0, 0.004].map(|aside| {
@@ -236,9 +241,13 @@ impl World {
             let hit = self
                 .physics
                 .cast_ray(&ray, 1000.0, true, QueryFilter::only_fixed());
-            hit.map(|(_, distance)| y - distance)
+            hit.map(|(collider, distance)| {
+                let surface = self.physics.colliders[collider].user_data as u8;
+                (y - distance, surface)
+            })
         });
-        heights.into_iter().flatten().reduce(f32::max)
+        let found = heights.into_iter().flatten();
+        found.reduce(|a, b| if b.0 > a.0 { b } else { a })
     }
 
     /// Share of the straight way between two points that is free of solid ground and walls.

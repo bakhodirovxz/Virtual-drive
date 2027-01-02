@@ -106,5 +106,9 @@
   "walk.leave": "Get out",
   "car.call": "Call the car",
   "door.moving": "Stop first",
-  "door.room": "No room to get out"
+  "door.room": "No room to get out",
+  "menu.sound": "Sound",
+  "sound.off": "Off",
+  "sound.quiet": "Quiet",
+  "sound.normal": "Normal"
 }

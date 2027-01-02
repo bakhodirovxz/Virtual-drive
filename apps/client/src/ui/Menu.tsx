@@ -7,6 +7,7 @@ import type { Engine } from '../engine/engine';
 import { QUALITIES, type Quality } from '../engine/quality';
 import { SEASONS, type Season } from '../engine/season';
 import { WEATHER_CHOICES, type WeatherChoice } from '../engine/weather';
+import { VOLUMES, type Volume } from '../engine/sound/sounds';
 import { Credits } from './Credits';
 import { CAR_LABELS } from './DrivePanel';
 
@@ -29,6 +30,12 @@ const QUALITY_NAMES = {
   medium: 'graphics.medium',
   high: 'graphics.high',
 } as const satisfies Record<Quality, MessageKey>;
+
+const VOLUME_NAMES = {
+  off: 'sound.off',
+  quiet: 'sound.quiet',
+  normal: 'sound.normal',
+} as const satisfies Record<Volume, MessageKey>;
 
 const TIME_NAMES = {
   running: 'time.running',
@@ -66,6 +73,8 @@ interface Props {
   onSeason: (season: Season) => void;
   weather: WeatherChoice;
   onWeather: (weather: WeatherChoice) => void;
+  volume: Volume;
+  onVolume: (volume: Volume) => void;
   onPlay: () => void;
   t: Translate;
 }
@@ -73,7 +82,7 @@ interface Props {
 /** Stands beside the car: garage, place, graphics, and the button that starts the drive. */
 export function Menu(props: Props) {
   const { engine, known, quality, onQuality, time, onTime, weather, onWeather, onPlay, t } = props;
-  const { season, onSeason } = props;
+  const { season, onSeason, volume, onVolume } = props;
   const box = useRef<HTMLElement>(null);
   const [garage, setGarage] = useState(() => engine.garage());
   const [here] = useState(() => engine.view());
@@ -208,6 +217,7 @@ export function Menu(props: Props) {
           {t('menu.graphics')}
           <select
             value={quality}
+            data-testid="graphics"
             onChange={({ target }) => {
               const chosen = QUALITIES.find((name) => name === target.value);
               if (chosen) onQuality(chosen);
@@ -216,6 +226,23 @@ export function Menu(props: Props) {
             {QUALITIES.map((name) => (
               <option key={name} value={name}>
                 {t(QUALITY_NAMES[name])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t('menu.sound')}
+          <select
+            value={volume}
+            data-testid="volume"
+            onChange={({ target }) => {
+              const chosen = VOLUMES.find((name) => name === target.value);
+              if (chosen) onVolume(chosen);
+            }}
+          >
+            {VOLUMES.map((name) => (
+              <option key={name} value={name}>
+                {t(VOLUME_NAMES[name])}
               </option>
             ))}
           </select>

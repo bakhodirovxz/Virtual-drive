@@ -95,6 +95,16 @@ export class PlayerCar {
     return this.#id;
   }
 
+  /** As `readCars` gives them. Null while the car stands nowhere. */
+  get numbers(): Float32Array | null {
+    return this.#id === null ? null : this.#now;
+  }
+
+  /** The highest rpm of the engine. */
+  get limit(): number {
+    return carFile(this.#name).engine.limit;
+  }
+
   /** Where the car is drawn in this frame, and what it is made of. */
   get drawn(): { file: CarFile; at: Vector3; yaw: number } {
     return {

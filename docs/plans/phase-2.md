@@ -1,6 +1,6 @@
 # Phase 2 rejasi: haydash va yurish
 
-Holat: M1, M2 va M3 bajarildi, M4 navbatda. Egasi 2027-01-01 da "so'ramasdan birlashtirib davom etaver" dedi, shuning uchun ish
+Holat: M1-M4 bajarildi, M5 navbatda. Egasi 2027-01-01 da "so'ramasdan birlashtirib davom etaver" dedi, shuning uchun ish
 alohida tasdiq kutmasdan boshlandi. E'tiroz bo'lsa, reja o'zgaradi. To'liq talablar: [PROMPTS.md](../PROMPTS.md), Phase 2.
 
 Maqsad: o'yinchi mashinaga yurib boradi, o'tiradi, Yangiyo'l bo'ylab haydaydi, to'xtatadi va tushadi. Veb ustuvor:
@@ -105,7 +105,7 @@ O'yin endi mashina bilan eng yaqin yo'l bo'lagida ochiladi. `?at=` va `?tour=` a
 - FPS paneli va "Balandlik manbasi" endi faqat `?debug` bilan ko'rinadi, `?scene=bench` da doim ko'rinadi.
 - Mashina almashganda yoki yo'lga qaytganda bosib turilgan gaz unutiladi. Ilgari yangi mashina o'zi yurib ketardi.
 
-Hali yo'q: ovoz va uning sozlamasi (M4), sensorli boshqaruv va tugmalarni almashtirish (M5), salon ichidan ko'rinish.
+Hali yo'q: sensorli boshqaruv va tugmalarni almashtirish (M5), salon ichidan ko'rinish.
 
 ## M3 natijasi
 
@@ -125,7 +125,20 @@ Hali yo'q: ovoz va uning sozlamasi (M4), sensorli boshqaruv va tugmalarni almash
 - O'yin piyoda yopilsa, keyingi safar odam ham, mashina ham o'sha joyda bo'ladi.
 - Uzoqda qolgan mashinaning yeri xotiradan chiqadi. O'yinchi qaytganda mashina eng yaqin yo'l bo'lagida turadi.
 
-Hali yo'q: eshikning ochilishi, qadam ovozi (M4), boshqa odamlar, kiyim tanlash.
+Hali yo'q: eshikning ochilishi, boshqa odamlar, kiyim tanlash.
+
+## M4 natijasi
+
+- Hamma ovoz brauzerda hisoblab yasaladi, yozib olingan fayl yo'q. Shuning uchun yuklash hajmi va litsenziya masalasi ham
+  yo'q. Balandlik va tonlar [sounds.json](../../packages/content/sounds.json) da.
+- Mashina: motor (aylanish va gazga qarab), havo so'rish, g'ildirak shovqini, o't va shag'al, shina chiyillashi, ho'l
+  yo'l, shamol, zarba, burilish chirog'i chiqillashi, signal, eshik.
+- Piyoda: qadam va sakrashdan tushish asfaltda, o'tda, shag'alda, qorda va ho'l yerda har xil eshitiladi.
+- Ob-havo: yomg'ir, mashina tomiga urilishi, chang va qor shamoli.
+- Ovoz faqat birinchi bosishdan keyin boshlanadi, sahifa yashirilsa to'xtaydi. Menyuda "Ovoz": o'chiq, past, oddiy.
+- Kod: [sound/](../../apps/client/src/engine/sound/). `levels.ts` nima qancha baland ekanini hisoblaydi, `sound-board.ts` chaladi.
+
+Hali yo'q: uch mashinaning o'z motor tovushi, tashqaridan eshitiladigan mashina, uylardan qaytgan aks sado.
 
 ## Ochiq savol
 
