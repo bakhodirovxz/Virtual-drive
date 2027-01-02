@@ -6,6 +6,7 @@ import {
   MeshBasicNodeMaterial,
   RepeatWrapping,
   type BufferGeometry,
+  type Object3D,
   type PerspectiveCamera,
   type Texture,
   type WebGPURenderer,
@@ -141,7 +142,7 @@ export class Town {
     this.#options = options;
     this.#files = files;
     this.#textures = [town, props];
-    this.#materials = createMaterials(town, props, manifest);
+    this.#materials = createMaterials(town, props, manifest, shadows);
     this.#planner = new Planner(readTiles(manifest), lod);
     this.#slots = this.#planner.tiles.map((tile) => ({
       tile,
@@ -342,6 +343,11 @@ export class Town {
     });
     const bytes = parts.reduce((sum, part) => sum + byteSize(part), 0);
     return { meshes, bytes, uploaded: false };
+  }
+
+  /** Trees, lamps and signs. */
+  get props(): Object3D {
+    return this.#field.group;
   }
 
   /** Picks one level for every tile. Returns whether a tile switched between far and near. */

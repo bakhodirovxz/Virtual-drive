@@ -1,5 +1,4 @@
 import {
-  DynamicDrawUsage,
   Group,
   InstancedMesh,
   Matrix4,
@@ -78,22 +77,23 @@ export class PropField {
     private readonly lod: Lod,
     shadows: boolean,
   ) {
-    const mesh = (name: string, room: number) => {
+    const mesh = (name: string, room: number, casts: boolean) => {
       const geometry = models.get(name);
       if (!geometry) throw new Error(`models.glb has no ${name}`);
       const made = new InstancedMesh(geometry, material, room);
-      made.instanceMatrix.setUsage(DynamicDrawUsage);
       made.count = 0;
       // `update` already leaves out what is behind the camera.
       made.frustumCulled = false;
-      made.castShadow = made.receiveShadow = shadows;
+      made.receiveShadow = shadows;
+      made.castShadow = shadows && casts;
       this.group.add(made);
       return made;
     };
     this.#kinds = names.map((name) => ({
       small: SMALL.has(name),
-      full: mesh(`${name}_full`, 256),
-      light: mesh(`${name}_light`, 2048),
+      full: mesh(`${name}_full`, 256, true),
+      // The simple models stand where shadows end.
+      light: mesh(`${name}_light`, 2048, false),
     }));
   }
 

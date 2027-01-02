@@ -2,10 +2,10 @@
   "machine": "win32, AMD Ryzen 7 PRO 5875U with Radeon Graphics, ANGLE (AMD, AMD Radeon (TM) Graphics (0x000015E7) Direct3D11 vs_5_0 ps_5_0, D3D11)",
   "runs": {
     "390x844 webgpu": {
-      "frames": 8799,
+      "frames": 8836,
       "frameMs": {
         "median": 0.8,
-        "p95": 1.7
+        "p95": 1.8
       },
       "cpuMs": {
         "median": 0.5,
@@ -13,7 +13,7 @@
       },
       "simMs": {
         "median": 1.1,
-        "p95": 2
+        "p95": 1.9
       },
       "backend": "webgpu",
       "drawCalls": 10,
@@ -21,18 +21,18 @@
       "textureBytes": 20728160
     },
     "390x844 webgl2": {
-      "frames": 4488,
+      "frames": 4395,
       "frameMs": {
-        "median": 1.7,
-        "p95": 2.3
+        "median": 1.8,
+        "p95": 2.4
       },
       "cpuMs": {
         "median": 1.6,
-        "p95": 2
+        "p95": 2.1
       },
       "simMs": {
         "median": 0.7,
-        "p95": 1.1
+        "p95": 1.2
       },
       "backend": "webgl2",
       "drawCalls": 10,
@@ -40,18 +40,18 @@
       "textureBytes": 20728160
     },
     "1440x900 webgpu": {
-      "frames": 2712,
+      "frames": 2595,
       "frameMs": {
-        "median": 2.9,
-        "p95": 3.9
+        "median": 3,
+        "p95": 4.4
       },
       "cpuMs": {
         "median": 2.5,
-        "p95": 3.2
+        "p95": 3.6
       },
       "simMs": {
-        "median": 1.2,
-        "p95": 2.1
+        "median": 1.4,
+        "p95": 2.5
       },
       "backend": "webgpu",
       "drawCalls": 10,
@@ -59,18 +59,18 @@
       "textureBytes": 32330240
     },
     "1440x900 webgl2": {
-      "frames": 2647,
+      "frames": 2726,
       "frameMs": {
         "median": 3.5,
-        "p95": 4.8
+        "p95": 4.5
       },
       "cpuMs": {
         "median": 3.3,
-        "p95": 4.3
+        "p95": 4.1
       },
       "simMs": {
-        "median": 1,
-        "p95": 1.6
+        "median": 0.9,
+        "p95": 1.5
       },
       "backend": "webgl2",
       "drawCalls": 10,
@@ -78,42 +78,42 @@
       "textureBytes": 32330240
     },
     "1440x900 webgpu town": {
-      "frames": 775,
+      "frames": 765,
       "frameMs": {
-        "median": 8.5,
-        "p95": 23.1
+        "median": 7.1,
+        "p95": 31.6
       },
       "cpuMs": {
-        "median": 8,
-        "p95": 16.8
+        "median": 7.2,
+        "p95": 17.9
       },
       "simMs": {
         "median": 0.1,
         "p95": 0.2
       },
       "backend": "webgpu",
-      "drawCalls": 231,
-      "triangles": 665960,
-      "textureBytes": 59244037
+      "drawCalls": 277,
+      "triangles": 799000,
+      "textureBytes": 92554037
     },
     "1440x900 webgl2 town": {
-      "frames": 686,
+      "frames": 784,
       "frameMs": {
-        "median": 10.1,
-        "p95": 26
+        "median": 8.2,
+        "p95": 14.7
       },
       "cpuMs": {
-        "median": 9.6,
-        "p95": 19.5
+        "median": 7.7,
+        "p95": 14.2
       },
       "simMs": {
         "median": 0.1,
         "p95": 0.2
       },
       "backend": "webgl2",
-      "drawCalls": 226,
-      "triangles": 665960,
-      "textureBytes": 59244037
+      "drawCalls": 277,
+      "triangles": 799000,
+      "textureBytes": 92554037
     }
   }
 }

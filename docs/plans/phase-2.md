@@ -72,6 +72,8 @@ O'yin endi mashina bilan eng yaqin yo'l bo'lagida ochiladi. `?at=` va `?tour=` a
 - Vaqt: kunduz (15:00), shom (19:00), tun. Quyosh o'rni Yangiyo'l kengligi va 20 may bo'yicha hisoblanadi, oy o'ylab
   topilgan. Osmon, bulut, tuman va aks bitta joydan chiziladi: [sky.ts](../../apps/client/src/engine/sky.ts), ranglari
   [daytime.ts](../../apps/client/src/engine/daytime.ts) da. Sinash uchun `?time=dusk` yozsa ham bo'ladi.
+- Soya uch qatlamli: 16, 60 va 240 metrgacha. Uzoqdagisi har to'rtinchi kadrda yangilanadi. Burchaklar va mashina osti
+  [shade.ts](../../apps/client/src/engine/shade.ts) da qorayadi. Ikkalasi faqat "Yuqori" grafikada.
 - Grafika: "Yuqori" soyali va to'liq masofali, "O'rtacha" telefon masofalarida va soyasiz, "Past" bundan tashqari kam pikselli.
 - FPS paneli va "Balandlik manbasi" endi faqat `?debug` bilan ko'rinadi, `?scene=bench` da doim ko'rinadi.
 - Mashina almashganda yoki yo'lga qaytganda bosib turilgan gaz unutiladi. Ilgari yangi mashina o'zi yurib ketardi.

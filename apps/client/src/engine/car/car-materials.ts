@@ -6,6 +6,7 @@ import {
   type Node,
 } from 'three/webgpu';
 import { attribute, float, mix, normalView, positionViewDirection, uniform, vec3 } from 'three/tsl';
+import { openness } from '../shade';
 import { mirroredSky } from '../sky';
 import { linear } from './car-shape';
 import { GLOW } from './shape';
@@ -39,6 +40,8 @@ export class CarMaterials {
     const shine = attribute<'float'>('shine', 'float');
     const share = mirrored(float(0.05));
     if (clear) {
+      // Not the paint: a smooth body shows every grain.
+      this.parts.aoNode = openness;
       // Light from behind passes, and what the glass mirrors is added on top.
       const holds = shine.add(share).clamp(0, 1);
       this.glass.transparent = true;

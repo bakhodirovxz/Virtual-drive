@@ -14,6 +14,7 @@ import {
   vec4,
 } from 'three/tsl';
 import { DoubleSide, MeshStandardNodeMaterial, type Texture } from 'three/webgpu';
+import { openness } from '../shade';
 import type { Manifest } from './manifest';
 
 export type MaterialName = 'town' | 'props' | 'ground';
@@ -30,7 +31,12 @@ const COVER_SIZE: Record<string, readonly [near: number, far: number]> = {
 };
 
 /** One material for everything of its kind, so the renderer rarely has to switch. */
-export function createMaterials(town: Texture, props: Texture, manifest: Manifest): Materials {
+export function createMaterials(
+  town: Texture,
+  props: Texture,
+  manifest: Manifest,
+  shadows: boolean,
+): Materials {
   const colour = attribute<'vec4'>('color', 'vec4');
   const layer = varying(colour.w.mul(255)).add(0.5).toInt();
   const place = uv().mul(UV_SCALE);
@@ -67,5 +73,6 @@ export function createMaterials(town: Texture, props: Texture, manifest: Manifes
   // Two sizes of the same picture on top of each other hide that it repeats.
   ground.colorNode = vec4(mix(covers(0), covers(1), 0.45), 1);
 
+  if (shadows) walls.aoNode = ground.aoNode = openness;
   return { town: walls, props: things, ground };
 }

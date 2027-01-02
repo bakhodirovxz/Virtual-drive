@@ -99,7 +99,11 @@ export class Sky {
     });
     generator.dispose();
     this.scene.environment = this.#light.texture;
-    mirroredSky.value = this.#light.texture;
+  }
+
+  /** Once a frame, because another engine may start and stop at the same time as this one. */
+  mirror(): void {
+    if (this.#light) mirroredSky.value = this.#light.texture;
   }
 
   dispose(): void {

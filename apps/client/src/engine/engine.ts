@@ -34,6 +34,7 @@ import { Town } from './map/town';
 import { GRAPHICS, type Quality } from './quality';
 import type { Request } from './request';
 import type { SavedGame } from './saved-game';
+import { Shade } from './shade';
 import { Sky } from './sky';
 import { Sun } from './sun';
 import { around, straight, Tour, type Spot } from './tour';
@@ -131,6 +132,7 @@ export class Engine {
   readonly #manifest: Manifest | null;
   readonly #sun: Sun | null = null;
   #sky: Sky | null = null;
+  #shade: Shade | null = null;
   #recorder: BenchRecorder | null = null;
   #steps = 0;
   #lastFrame = 0;
@@ -189,6 +191,8 @@ export class Engine {
   ) {
     this.#options = options;
     this.#renderer = renderer;
+    // A picture is drawn in several rounds, and all of them count.
+    renderer.info.autoReset = false;
     this.#simulation = simulation;
     this.#town = town;
     this.#manifest = manifest;
@@ -376,6 +380,8 @@ export class Engine {
     this.#resize.disconnect();
     this.#town?.dispose();
     this.#sky?.dispose();
+    this.#sun?.dispose();
+    this.#shade?.dispose();
     this.#scene.traverse((object) => {
       if (!(object instanceof Mesh)) return;
       object.geometry.dispose();
@@ -446,6 +452,8 @@ export class Engine {
     // Without this a corner three kilometres from the origin trembles by a fraction of a mm.
     this.#renderer.highPrecision = true;
     this.#sky = new Sky(this.#renderer, this.#scene, far * 0.95);
+    if (GRAPHICS[this.#options.quality].fine)
+      this.#shade = new Shade(this.#renderer, this.#scene, town.props);
     this.#scene.add(sun.light, sun.light.target, town.group);
     this.setTime(this.#options.request.time ?? 'day');
   }
@@ -470,6 +478,7 @@ export class Engine {
     const elapsed = this.#lastFrame === 0 ? 0 : time - this.#lastFrame;
     this.#lastFrame = time;
     const started = performance.now();
+    this.#renderer.info.reset();
 
     const { scene } = this.#options.request;
     const seconds = Math.min(elapsed, 100) / 1000;
@@ -536,7 +545,9 @@ export class Engine {
     this.#before.copy(position);
     const { x, z } = position;
     town.update(this.#camera, { x, z, vx: this.#velocity.x, vz: this.#velocity.z });
-    this.#sun?.follow(this.#camera, this.#ground);
+    this.#sun?.follow(this.#camera);
+    this.#sky?.mirror();
+    this.#shade?.render(this.#camera);
 
     if (town.open && !this.#recorder) this.#startRecording();
     if (town.open && !this.#tour && !this.#tourResult) this.#startTourWhenQuiet(town, elapsed);
