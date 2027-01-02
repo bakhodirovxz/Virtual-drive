@@ -1,5 +1,5 @@
 import { CAR_LAYOUT, FLOATS_PER_CAR, type Simulation } from '@tosh/sim-wasm';
-import { Vector3, type PerspectiveCamera, type Scene } from 'three/webgpu';
+import { Quaternion, Vector3, type PerspectiveCamera, type Scene } from 'three/webgpu';
 import type { Road } from '../map/plan-files';
 import type { SavedGame } from '../saved-game';
 import { CarCamera, type CarView, type Stage } from './car-camera';
@@ -28,6 +28,15 @@ export interface DriveState {
   street: Street | null;
 }
 
+/** Where the car is drawn in a frame, and what it is made of. */
+export interface DrawnCar {
+  file: CarFile;
+  at: Vector3;
+  turn: Quaternion;
+  /** From -1, all the way to the left, to 1. */
+  steer: number;
+}
+
 /** Higher than anything in the town. */
 const FROM_ABOVE = 500;
 /** This far below where it was put, the car has left the world. */
@@ -50,8 +59,6 @@ export class PlayerCar {
   readonly #lights = new CarLights();
   /** The chosen paint of each car. */
   #paints: SavedGame['paints'] = {};
-  /** Somebody is seen at the wheel. */
-  driven = true;
   #braking = false;
   #id: number | null = null;
   #roads: readonly Road[] | null = null;
@@ -105,14 +112,18 @@ export class PlayerCar {
     return carFile(this.#name).engine.limit;
   }
 
-  /** Where the car is drawn in this frame, and what it is made of. */
-  get drawn(): { file: CarFile; at: Vector3; yaw: number } {
+  get drawn(): DrawnCar {
+    const file = carFile(this.#name);
+    const wheel = this.#now[CAR_LAYOUT.wheels + 2] ?? 0;
     return {
-      file: carFile(this.#name),
+      file,
       at: this.#model?.group.position ?? this.position,
-      yaw: this.yaw,
+      turn: this.#model?.group.quaternion ?? this.#turn,
+      steer: wheel / Math.tan((file.steering.angle * Math.PI) / 180),
     };
   }
+
+  readonly #turn = new Quaternion();
 
   get yaw(): number {
     return yawOf(this.#now);
@@ -246,7 +257,6 @@ export class PlayerCar {
   /** Once a frame. `share` is how far the clock is on the way to the next step. */
   draw(share: number): void {
     this.#model?.show(this.#before, this.#now, share);
-    if (this.#model) this.#model.driven = this.driven;
     if (this.#model) this.#lights.follow(this.#model.group, this.signals);
     const reversing = (this.#now[CAR_LAYOUT.gear] ?? 1) < 0;
     this.#model?.setLamps(this.#braking, reversing);

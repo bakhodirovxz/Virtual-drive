@@ -16,6 +16,7 @@ playwright-report/
 .claude/settings.local.json
 
 # Map pipeline downloads and output
+tools/assets/data/
 tools/mapgen/data/
 *.egg-info/
 .ruff_cache/

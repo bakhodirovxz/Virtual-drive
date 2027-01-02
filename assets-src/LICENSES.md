@@ -22,6 +22,18 @@ Every third-party asset is listed here before it enters the repo. Unknown licenc
 The textures are the 1K colour pictures of Poly Haven, made smaller to 512 x 512 pixels. CC0 asks
 for no credit; see https://polyhaven.com/license (read on 2027-01-01).
 
+## People
+
+Made by `node tools/assets/person.mjs` from files that it downloads. The originals are not in the repo.
+
+| File | Source URL | Author | Licence |
+| --- | --- | --- | --- |
+| apps/client/src/assets/person.bin | https://github.com/microsoft/Microsoft-Rocketbox (avatar Male_Adult_08; motions m_idle_neutral_01, m_walk_neutral, m_run_fast_01, m_sit_chair_idle_neutral_01) | Microsoft | MIT, © 2020 Microsoft |
+| apps/client/src/assets/person.webp, person_bumps.webp | the same avatar, pictures m014_* | Microsoft | MIT, © 2020 Microsoft |
+
+MIT asks that its text goes along with every copy: it is in `apps/client/src/assets/licences.txt`, and the game links to
+it from the list of sources.
+
 ## Map data
 
 Downloaded by `tools/mapgen`, never stored in the repo. The report of each area lists the exact files.

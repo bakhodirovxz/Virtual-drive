@@ -17,7 +17,7 @@ Hozirgi faza: **Phase 2**, reja: [plans/phase-2.md](plans/phase-2.md).
 | Ob-havo 3: zapravkalar va navbat | Yangi xarita va mashinalardan keyin |
 | M2d haydash ekrani: ko'cha nomi, yoqilg'i, tezlik belgisi, chiroq, burilish, signal | `main` da (pull request #25) |
 | M3 odam: yurish, yugurish, sakrash, mashinaga o'tirish va tushish | `main` da (pull request #26) |
-| M4 ovoz: motor, shina, shamol, yomg'ir, qadam, signal | Tayyor (pull request #27) |
+| M4 ovoz: motor, shina, shamol, yomg'ir, qadam, signal | `main` da |
 | M5 sozlamalar va sensor | Keyin |
 
 ## Phase 1
