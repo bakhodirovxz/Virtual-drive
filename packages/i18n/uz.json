@@ -76,5 +76,13 @@
   "menu.time": "Vaqt",
   "time.day": "Kunduz",
   "time.dusk": "Shom",
-  "time.night": "Tun"
+  "time.night": "Tun",
+  "menu.weather": "Ob-havo",
+  "weather.changing": "Oʻzgaruvchan",
+  "weather.clear": "Quyoshli",
+  "weather.cloudy": "Bulutli",
+  "weather.fog": "Tuman",
+  "weather.dust": "Chang",
+  "weather.rain": "Yomgʻir",
+  "weather.snow": "Qor"
 }

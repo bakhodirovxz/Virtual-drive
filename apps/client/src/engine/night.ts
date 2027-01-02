@@ -11,12 +11,14 @@ import {
   normalWorld,
   positionGeometry,
   positionWorld,
+  renderGroup,
   smoothstep,
   uniform,
   uniformArray,
   vec3,
   vec4,
 } from 'three/tsl';
+import { haze } from './weather';
 import {
   AdditiveBlending,
   Color,
@@ -33,9 +35,9 @@ import {
 } from 'three/webgpu';
 
 /** 0 by day and 1 at night: how bright lamps of all kinds are. */
-export const lampsOn = uniform(0);
+export const lampsOn = uniform(0).setGroup(renderGroup);
 /** Share of the windows with a light behind them. */
-export const windowsLit = uniform(0);
+export const windowsLit = uniform(0).setGroup(renderGroup);
 
 /** Painted light is no thing, so a camera that looks for shapes leaves this layer out. */
 export const GLOW_LAYER = 1;
@@ -59,8 +61,8 @@ const AHEAD = 14;
 const HAND_OVER = 0.3;
 
 const chosen = Array.from({ length: MOST }, () => new Vector4());
-const lights = uniformArray<'vec4'>(chosen, 'vec4');
-const lampColour = uniform(new Color(LAMP_COLOUR));
+const lights = uniformArray<'vec4'>(chosen, 'vec4').setGroup(renderGroup);
+const lampColour = uniform(new Color(LAMP_COLOUR)).setGroup(renderGroup);
 
 /** What the nearest street lamps add to a surface, still to be multiplied with its colour. Real
  * lights of three.js also compute a shine, and eight of them took longer than the whole town. */
@@ -93,8 +95,8 @@ export function share(distance: number, outer: number): number {
 /** Street lamps: the nearest ones light everything, and the others have painted light. */
 export class StreetLamps {
   readonly group = new Group();
-  readonly #focus = uniform(new Vector3());
-  readonly #outer = uniform(0);
+  readonly #focus = uniform(new Vector3()).setGroup(renderGroup);
+  readonly #outer = uniform(0).setGroup(renderGroup);
   readonly #pools: Mesh<InstancedBufferGeometry, MeshBasicNodeMaterial>;
   readonly #halos: Mesh<InstancedBufferGeometry, MeshBasicNodeMaterial>;
   #places: LampPlaces = new Float32Array();
@@ -105,7 +107,8 @@ export class StreetLamps {
     const lamp = attribute<'vec4'>('lamp', 'vec4');
     const colour = lampColour;
     const from = cameraPosition.distance(lamp.xyz);
-    const seen = smoothstep(LAST[1], LAST[0], from).mul(lampsOn);
+    const clear = from.mul(haze).pow(2).negate().exp();
+    const seen = smoothstep(LAST[1], LAST[0], from).mul(lampsOn).mul(clear);
     const spot = positionGeometry.xy.length().mul(2);
 
     const pool = glowing();

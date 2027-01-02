@@ -11,6 +11,7 @@ import {
   positionWorld,
   rangeFogFactor,
   reflectVector,
+  renderGroup,
   smoothstep,
   texture,
   uniform,
@@ -25,39 +26,46 @@ import {
   PMREMGenerator,
   Scene,
   SphereGeometry,
+  Vector2,
   Vector3,
   type CubeRenderTarget,
   type Node,
   type WebGPURenderer,
 } from 'three/webgpu';
-import { cloudTexture } from './clouds';
+import { spots } from './clouds';
 import type { Look } from './daytime';
+import { haze, type Air } from './weather';
 
 /** Sharpness of what smooth things mirror. */
 const MIRROR = 0.12;
-/** Fog of clear air for each metre. The town ends behind a second fog. */
-const HAZE = 0.00032;
+/** Metres for each second that the clouds move, in the picture of the clouds. */
+const DRIFT = [0.0011, 0.0005] as const;
 
 /** What a smooth surface mirrors at this point: the sky, and dark houses and ground below it. */
 export const mirroredSky = pmremTexture(new CubeTexture(), reflectVector, float(MIRROR));
 
 /** The sky, the fog that hides the end of the town, and the light that comes from all sides. */
 export class Sky {
-  readonly #towards = uniform(new Vector3(0, 1, 0));
-  readonly #zenith = uniform(new Color());
-  readonly #horizon = uniform(new Color());
-  readonly #glow = uniform(new Color());
-  readonly #cloudLit = uniform(new Color());
-  readonly #cloudShade = uniform(new Color());
-  readonly #ground = uniform(new Color());
-  readonly #lamp = uniform(new Color());
-  readonly #disk = uniform(0);
-  readonly #stars = uniform(0);
-  readonly #clouds = cloudTexture();
+  readonly #towards = uniform(new Vector3(0, 1, 0)).setGroup(renderGroup);
+  readonly #zenith = uniform(new Color()).setGroup(renderGroup);
+  readonly #horizon = uniform(new Color()).setGroup(renderGroup);
+  readonly #glow = uniform(new Color()).setGroup(renderGroup);
+  readonly #cloudLit = uniform(new Color()).setGroup(renderGroup);
+  readonly #cloudShade = uniform(new Color()).setGroup(renderGroup);
+  readonly #ground = uniform(new Color()).setGroup(renderGroup);
+  readonly #lamp = uniform(new Color()).setGroup(renderGroup);
+  readonly #disk = uniform(0).setGroup(renderGroup);
+  readonly #stars = uniform(0).setGroup(renderGroup);
+  /** 0 shows a few clouds, and 1 closes the sky. */
+  readonly #cover = uniform(0).setGroup(renderGroup);
+  /** How little of the clouds one sees in fog and dust. */
+  readonly #veil = uniform(0).setGroup(renderGroup);
+  readonly #drift = uniform(new Vector2()).setGroup(renderGroup);
   /** Only this is seen by the light from all sides. */
   readonly #around = new Scene();
   readonly #dome: Mesh<SphereGeometry, MeshBasicNodeMaterial>;
   #light: CubeRenderTarget | null = null;
+  #generator: PMREMGenerator | null = null;
 
   constructor(
     private readonly renderer: WebGPURenderer,
@@ -72,7 +80,7 @@ export class Sky {
       .sub(cameraPosition)
       .mul(vec3(1, 0, 1))
       .normalize();
-    const hidden = densityFogFactor(float(HAZE)).max(rangeFogFactor(float(far * 0.55), float(far)));
+    const hidden = densityFogFactor(haze).max(rangeFogFactor(float(far * 0.55), float(far)));
     scene.fogNode = fog(this.#air(flat), hidden);
 
     const dome = new MeshBasicNodeMaterial({ side: BackSide });
@@ -81,7 +89,10 @@ export class Sky {
     this.#around.add(this.#dome);
   }
 
-  show(look: Look): void {
+  /** The light from all sides takes a moment, so `fully` is not for every frame. */
+  show(look: Look, { clouds, veil }: Air, fully = true): void {
+    this.#cover.value = clouds;
+    this.#veil.value = veil;
     this.#towards.value.set(...look.towards);
     this.#zenith.value.set(look.zenith);
     this.#horizon.value.set(look.horizon);
@@ -92,25 +103,37 @@ export class Sky {
     this.#lamp.value.set(look.light);
     this.#disk.value = look.disk;
     this.#stars.value = look.stars;
-    // Needed only for a moment, once for each time of day.
-    const generator = new PMREMGenerator(this.renderer);
-    this.#light = generator.fromScene(this.#around, 0, 0.1, 20, {
+    if (!fully) return;
+    this.#generator ??= new PMREMGenerator(this.renderer);
+    this.#light = this.#generator.fromScene(this.#around, 0, 0.1, 20, {
       renderTarget: this.#light,
     });
-    generator.dispose();
     this.scene.environment = this.#light.texture;
   }
 
+  /** The colour of the air, for things that hang in it. */
+  get air(): Color {
+    return this.#horizon.value;
+  }
+
+  /** Gives back what `show` needs, until it is called the next time. */
+  rest(): void {
+    this.#generator?.dispose();
+    this.#generator = null;
+  }
+
   /** Once a frame, because another engine may start and stop at the same time as this one. */
-  mirror(): void {
+  follow(seconds: number): void {
+    this.#drift.value.x += DRIFT[0] * seconds;
+    this.#drift.value.y += DRIFT[1] * seconds;
     if (this.#light) mirroredSky.value = this.#light.texture;
   }
 
   dispose(): void {
     this.#light?.dispose();
+    this.rest();
     this.#dome.geometry.dispose();
     this.#dome.material.dispose();
-    this.#clouds.dispose();
   }
 
   /** Clear air without clouds. */
@@ -126,13 +149,17 @@ export class Sky {
   #sky(direction: Node<'vec3'>): Node<'vec3'> {
     const up = direction.y.clamp(0, 1);
     // A flat layer of clouds: the lower one looks, the closer together they stand.
-    const place = direction.xz.div(up.add(0.14)).mul(0.11);
+    const place = direction.xz.div(up.add(0.14)).mul(0.11).add(this.#drift);
     const thick = (shift: Node<'vec2'>) =>
-      texture(this.#clouds, place.add(shift))
+      texture(spots, place.add(shift))
         .r.mul(0.72)
-        .add(texture(this.#clouds, place.add(shift).mul(3.7)).r.mul(0.28));
+        .add(texture(spots, place.add(shift).mul(3.7)).r.mul(0.28));
     const here = thick(this.#towards.xz.mul(0));
-    const cover = smoothstep(0.5, 0.66, here).mul(smoothstep(0.03, 0.24, up));
+    const cover = smoothstep(
+      this.#cover.mul(-0.62).add(0.5),
+      this.#cover.mul(-0.42).add(0.66),
+      here,
+    ).mul(smoothstep(0.03, 0.24, up));
     // The side of a cloud that looks to the sun is thinner than its middle.
     const lit = here
       .sub(thick(this.#towards.xz.mul(0.025)))
@@ -141,7 +168,11 @@ export class Sky {
       .clamp(0, 1);
     const sunny = direction.dot(this.#towards).clamp(0, 1).pow(12);
     const cloud = mix(this.#cloudShade, this.#cloudLit, lit).add(this.#glow.mul(sunny).mul(0.3));
-    return mix(this.#air(direction), cloud, cover.mul(0.9));
+    return mix(
+      this.#air(direction),
+      cloud,
+      cover.mul(this.#veil.mul(this.#veil).mul(-0.85).add(0.9)),
+    );
   }
 
   /** The sun or the moon, and the stars. Not for the light from all sides: it has a lamp. */

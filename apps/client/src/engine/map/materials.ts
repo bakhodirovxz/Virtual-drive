@@ -22,6 +22,7 @@ import {
 import { DoubleSide, MeshStandardNodeMaterial, type Node, type Texture } from 'three/webgpu';
 import { lampLight, lampsOn, windowsLit } from '../night';
 import { openness } from '../shade';
+import { rained, snowed, wetRoughness } from './ground-weather';
 import type { Manifest } from './manifest';
 
 export type MaterialName = 'town' | 'props' | 'ground';
@@ -36,6 +37,9 @@ const COVER_SIZE: Record<string, readonly [near: number, far: number]> = {
   field: [5, 5],
   paved: [5, 5],
 };
+
+/** Pictures of what cars drive on. */
+const ROAD = new Set(['asphalt', 'paint', 'manhole']);
 
 /** One material for everything of its kind, so the renderer rarely has to switch. */
 export function createMaterials(
@@ -55,13 +59,17 @@ export function createMaterials(
   const walls = create();
   const wall = picture(town);
   // Where the picture is see-through it keeps its own colour: glass, metal, curtains.
-  walls.colorNode = vec4(wall.rgb.mul(mix(vec3(1), tint, wall.a)), 1);
+  const road = among(manifest, layer, (name) => ROAD.has(name));
+  walls.colorNode = vec4(
+    snowed(rained(wall.rgb.mul(mix(vec3(1), tint, wall.a))), select(road, 0.55, 1)),
+    1,
+  );
   walls.emissiveNode = litWindow(place, layer, wall, manifest).add(diffuseColor.rgb.mul(lampLight));
-  walls.roughnessNode = mix(float(0.25), float(0.95), wall.a);
+  walls.roughnessNode = wetRoughness(mix(float(0.25), float(0.95), wall.a));
 
   const things = create();
   const thing = picture(props);
-  things.colorNode = vec4(thing.rgb.mul(tint), thing.a);
+  things.colorNode = vec4(snowed(thing.rgb.mul(tint), float(0.75)), thing.a);
   things.emissiveNode = diffuseColor.rgb.mul(lampLight);
   things.alphaTest = 0.4;
   things.side = DoubleSide;
@@ -80,11 +88,25 @@ export function createMaterials(
       })
       .reduce((sum, part) => sum.add(part));
   // Two sizes of the same picture on top of each other hide that it repeats.
-  ground.colorNode = vec4(mix(covers(0), covers(1), 0.45), 1);
+  ground.colorNode = vec4(snowed(rained(mix(covers(0), covers(1), 0.45))), 1);
+  ground.roughnessNode = wetRoughness(float(0.92));
 
   ground.emissiveNode = diffuseColor.rgb.mul(lampLight);
   if (shadows) walls.aoNode = ground.aoNode = openness;
   return { town: walls, props: things, ground };
+}
+
+/** Whether the picture on a wall is one of those that `chosen` names. */
+function among(
+  manifest: Manifest,
+  layer: Node<'int'>,
+  chosen: (name: string) => boolean,
+): Node<'bool'> {
+  const names = manifest.textures['town.ktx2'] ?? [];
+  return names.reduce<Node<'bool'>>(
+    (found, one, i) => (chosen(one) ? found.or(layer.equal(int(i))) : found),
+    bool(false),
+  );
 }
 
 /** Light behind some windows and shop fronts. Every window decides for itself, by its place on the
@@ -95,14 +117,8 @@ function litWindow(
   wall: Node<'vec4'>,
   manifest: Manifest,
 ): Node<'vec3'> {
-  const names = manifest.textures['town.ktx2'] ?? [];
-  const among = (name: (name: string) => boolean) =>
-    names.reduce<Node<'bool'>>(
-      (found, one, i) => (name(one) ? found.or(layer.equal(int(i))) : found),
-      bool(false),
-    );
-  const window = among((name) => name.startsWith('window_')).toVar();
-  const shop = among((name) => name === 'shopfront').toVar();
+  const window = among(manifest, layer, (name) => name.startsWith('window_')).toVar();
+  const shop = among(manifest, layer, (name) => name === 'shopfront').toVar();
   // A picture shows two windows side by side, but only one shop.
   const cell = place.mul(select(window, 2, 1)).floor();
   // The same everywhere on one flat wall.

@@ -77,8 +77,12 @@ test('other graphics start the scene anew and are remembered', async ({ page }) 
   const time = page.locator('.choices select').nth(1);
   await expect(time).toHaveValue('day');
   await time.selectOption('night');
+  const weather = page.locator('.choices select').nth(2);
+  await expect(weather).toHaveValue('changing');
+  await weather.selectOption('snow');
   await expect(page.locator('.scene canvas')).toHaveCount(1);
   await page.reload();
   await expect(graphics).toHaveValue('low', { timeout: 50_000 });
   await expect(time).toHaveValue('night');
+  await expect(weather).toHaveValue('snow');
 });

@@ -5,6 +5,7 @@ import { CAR_NAMES, carFile } from '../engine/car/cars';
 import { DAYTIMES, type Daytime } from '../engine/daytime';
 import type { Engine } from '../engine/engine';
 import { QUALITIES, type Quality } from '../engine/quality';
+import { WEATHER_CHOICES, type WeatherChoice } from '../engine/weather';
 import { Credits } from './Credits';
 import { CAR_LABELS } from './DrivePanel';
 
@@ -34,6 +35,16 @@ const TIME_NAMES = {
   night: 'time.night',
 } as const satisfies Record<Daytime, MessageKey>;
 
+const WEATHER_NAMES = {
+  changing: 'weather.changing',
+  clear: 'weather.clear',
+  cloudy: 'weather.cloudy',
+  fog: 'weather.fog',
+  dust: 'weather.dust',
+  rain: 'weather.rain',
+  snow: 'weather.snow',
+} as const satisfies Record<WeatherChoice, MessageKey>;
+
 interface Props {
   engine: Engine;
   /** The player has been on the road before. */
@@ -42,12 +53,15 @@ interface Props {
   onQuality: (quality: Quality) => void;
   time: Daytime;
   onTime: (time: Daytime) => void;
+  weather: WeatherChoice;
+  onWeather: (weather: WeatherChoice) => void;
   onPlay: () => void;
   t: Translate;
 }
 
 /** Stands beside the car: garage, place, graphics, and the button that starts the drive. */
-export function Menu({ engine, known, quality, onQuality, time, onTime, onPlay, t }: Props) {
+export function Menu(props: Props) {
+  const { engine, known, quality, onQuality, time, onTime, weather, onWeather, onPlay, t } = props;
   const box = useRef<HTMLElement>(null);
   const [garage, setGarage] = useState(() => engine.garage());
   const [here] = useState(() => engine.view());
@@ -142,6 +156,22 @@ export function Menu({ engine, known, quality, onQuality, time, onTime, onPlay, 
             {DAYTIMES.map((name) => (
               <option key={name} value={name}>
                 {t(TIME_NAMES[name])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t('menu.weather')}
+          <select
+            value={weather}
+            onChange={({ target }) => {
+              const chosen = WEATHER_CHOICES.find((name) => name === target.value);
+              if (chosen) onWeather(chosen);
+            }}
+          >
+            {WEATHER_CHOICES.map((name) => (
+              <option key={name} value={name}>
+                {t(WEATHER_NAMES[name])}
               </option>
             ))}
           </select>

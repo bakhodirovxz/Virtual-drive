@@ -361,7 +361,15 @@ dialog::backdrop {
 }
 
 .choices {
+  grid-auto-flow: row;
+  grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
+}
+
+@media (max-height: 30rem) {
+  .choices {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 .choices select {

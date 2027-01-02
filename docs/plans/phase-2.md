@@ -78,6 +78,10 @@ O'yin endi mashina bilan eng yaqin yo'l bo'lagida ochiladi. `?at=` va `?tour=` a
   qo'yiladi: [night.ts](../../apps/client/src/engine/night.ts). three.js ning o'z chiroqlari bilan kadr 28 ms edi, shuning
   uchun hisob o'zimizniki va yaltirashsiz. Chiroqlar soya tashlamaydi. Mashinaning ikki farasi bitta haqiqiy chiroq.
   Derazalarning bir qismi yonadi, qaysilari ekani devordagi o'rniga bog'liq va o'zgarmaydi.
+- Ob-havo: quyosh, bulut, tuman, chang, yomg'ir, qor: [weather.ts](../../apps/client/src/engine/weather.ts). "O'zgaruvchan"
+  tanlansa, har 2-5 daqiqada sekin almashadi. Yo'l asta ho'llanadi yoki oqaradi va keyin quriydi, g'ildirak
+  [surfaces.json](../../packages/content/surfaces.json) dagi ho'l yoki qorli yo'l qiymatini oladi. Sinash: `?weather=rain`.
+  Hozir ob-havoni brauzer tanlaydi, ko'p o'yinchili o'yinda buni server hal qiladi.
 - Grafika: "Yuqori" soyali va to'liq masofali, "O'rtacha" telefon masofalarida va soyasiz, "Past" bundan tashqari kam pikselli.
 - FPS paneli va "Balandlik manbasi" endi faqat `?debug` bilan ko'rinadi, `?scene=bench` da doim ko'rinadi.
 - Mashina almashganda yoki yo'lga qaytganda bosib turilgan gaz unutiladi. Ilgari yangi mashina o'zi yurib ketardi.
