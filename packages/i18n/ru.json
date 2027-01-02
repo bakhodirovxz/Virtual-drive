@@ -76,5 +76,13 @@
   "menu.time": "Время",
   "time.day": "День",
   "time.dusk": "Закат",
-  "time.night": "Ночь"
+  "time.night": "Ночь",
+  "menu.weather": "Погода",
+  "weather.changing": "Переменная",
+  "weather.clear": "Ясно",
+  "weather.cloudy": "Облачно",
+  "weather.fog": "Туман",
+  "weather.dust": "Пыль",
+  "weather.rain": "Дождь",
+  "weather.snow": "Снег"
 }

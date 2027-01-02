@@ -87,6 +87,13 @@ test('the town can be drawn at night', async ({ page }) => {
   expect(warnings).toEqual([]);
 });
 
+for (const weather of ['rain', 'snow'])
+  test(`the town can be drawn in ${weather}`, async ({ page }) => {
+    const errors = await open(page, `&time=night&weather=${weather}&at=-300,0`);
+    await expect(page.locator('.minimap canvas')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
 test('without a map the client shows the plain floor', async ({ page }) => {
   await page.route('**/map/manifest.json', (route) => route.fulfill({ status: 404 }));
   const errors = await open(page);

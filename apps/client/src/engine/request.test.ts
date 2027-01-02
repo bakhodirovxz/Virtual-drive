@@ -10,6 +10,7 @@ it('shows the town when nothing is asked', () => {
     resolution: 1,
     debug: false,
     time: null,
+    weather: null,
   });
 });
 

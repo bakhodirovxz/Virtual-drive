@@ -76,5 +76,13 @@
   "menu.time": "Time",
   "time.day": "Day",
   "time.dusk": "Dusk",
-  "time.night": "Night"
+  "time.night": "Night",
+  "menu.weather": "Weather",
+  "weather.changing": "Changing",
+  "weather.clear": "Clear",
+  "weather.cloudy": "Cloudy",
+  "weather.fog": "Fog",
+  "weather.dust": "Dust",
+  "weather.rain": "Rain",
+  "weather.snow": "Snow"
 }

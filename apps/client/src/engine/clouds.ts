@@ -41,7 +41,10 @@ export function cloudNoise(size = SIZE): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(sum, (value) => Math.round(((value - low) / (high - low)) * 255));
 }
 
-export function cloudTexture(): DataTexture {
+/** Clouds in the sky, and puddles and snow on the ground. All engines share it. */
+export const spots = spotTexture();
+
+function spotTexture(): DataTexture {
   const texture = new DataTexture(cloudNoise(), SIZE, SIZE, RedFormat);
   texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.magFilter = LinearFilter;

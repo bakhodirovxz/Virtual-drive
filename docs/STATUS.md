@@ -11,7 +11,10 @@ Hozirgi faza: **Phase 2**, reja: [plans/phase-2.md](plans/phase-2.md).
 | M2c o'yin oldidan menyu | `main` da (pull request #19) |
 | Yorug'lik 1: osmon, quyosh, kunduz, shom, tun | `main` da (pull request #20) |
 | Yorug'lik 2: uch qatlamli soya va AO | `main` da (pull request #21) |
-| Yorug'lik 3: ko'cha chiroqlari, derazalar, faralar | Tayyor (pull request #22) |
+| Yorug'lik 3: ko'cha chiroqlari, derazalar, faralar | `main` da (pull request #22) |
+| Ob-havo 1: bulut, tuman, chang, yomg'ir, qor, sirpanchiq yo'l | Tayyor (pull request #23) |
+| Ob-havo 2: soat, fasl, chiroq o'chishi | Navbatda |
+| Ob-havo 3: zapravkalar va navbat | Yangi xarita va mashinalardan keyin |
 | M2d haydash ekrani: ko'cha nomi, yoqilg'i, tezlik belgisi, signal | Navbatda |
 | M3 odam, M4 ovoz, M5 sozlamalar va sensor | Keyin |
 
@@ -52,12 +55,12 @@ nom, logotip yoki sahifa dizayni ko'chirilmaydi:
 - Haydash ekrani: ko'cha nomi, yoqilg'i, yirik tezlik raqami, tezlik chegarasi belgisi, chiroq, burilish va signal
   tugmalari, tun va qish ko'rinishi.
 
-Shahar hayoti va ob-havo (2027-01-02 da so'ralgan, hali boshlanmagan):
+Shahar hayoti va ob-havo (2027-01-02 da so'ralgan, reja tasdiqlangan):
 
 - Ob-havo o'zgarib turadi: quyosh, tuman, chang, yomg'ir, qor va boshqalar.
 - Qishda chiroqlar tez-tez o'chadi: ko'cha chiroqlari va derazalar o'chib, keyin yana yonadi.
 - Qishda metan zapravkalari kunduzi yopiq, 00:00-04:00 da ochiq, navbat juda uzun. Benzin uchun ham kun bo'yi navbat bor.
-  Buning uchun o'yin soati, fasl va yoqilg'i kerak.
+  Buning uchun o'yin soati, fasl va yoqilg'i kerak. To'lov Phase 3 da.
 
 ## Phase 0
 

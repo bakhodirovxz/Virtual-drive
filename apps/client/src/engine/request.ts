@@ -1,4 +1,5 @@
 import { DAYTIMES, type Daytime } from './daytime';
+import { WEATHER_CHOICES, type WeatherChoice } from './weather';
 
 /** What the address of the page asks for. Everything is optional. */
 export interface Request {
@@ -16,6 +17,8 @@ export interface Request {
   debug: boolean;
   /** The time of day, instead of the one chosen in the menu. */
   time: Daytime | null;
+  /** The weather, instead of the one chosen in the menu. */
+  weather: WeatherChoice | null;
 }
 
 /** A plain visit to the town starts with the menu. A test, a tour and a given place do not. */
@@ -43,5 +46,6 @@ export function readRequest(search: string): Request {
     resolution: resolution > 0 ? Math.min(Math.max(resolution, 0.1), 1) : 1,
     debug: plain || query.has('debug'),
     time: DAYTIMES.find((time) => time === query.get('time')) ?? null,
+    weather: WEATHER_CHOICES.find((name) => name === query.get('weather')) ?? null,
   };
 }

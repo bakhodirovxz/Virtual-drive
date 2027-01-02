@@ -6,6 +6,7 @@ import { Engine, type Stats } from '../engine/engine';
 import { initialQuality } from '../engine/quality';
 import { readRequest, wantsMenu } from '../engine/request';
 import { readGame } from '../engine/saved-game';
+import { WEATHER_CHOICES } from '../engine/weather';
 import { load, store } from '../storage';
 import { DrivePanel } from './DrivePanel';
 import { HeightLegend } from './HeightLegend';
@@ -17,6 +18,7 @@ import { initialLocale, saveLocale } from './locale';
 const GAME_KEY = 'game';
 const GRAPHICS_KEY = 'graphics';
 const TIME_KEY = 'time';
+const WEATHER_KEY = 'weather';
 /** A browser may end without a word, so the place is kept this often. */
 const SAVE_MS = 5000;
 
@@ -33,6 +35,14 @@ export function App() {
   const [quality, setQuality] = useState(() => initialQuality(load(GRAPHICS_KEY)));
   const [time, setTime] = useState(
     () => request.time ?? DAYTIMES.find((name) => name === load(TIME_KEY)) ?? 'day',
+  );
+  const [weather, setWeather] = useState(
+    () =>
+      request.weather ??
+      // A test, a tour and a given place look the same every time.
+      (wantsMenu(request)
+        ? (WEATHER_CHOICES.find((name) => name === load(WEATHER_KEY)) ?? 'changing')
+        : 'clear'),
   );
   const [known, setKnown] = useState(() => readGame(load(GAME_KEY)) !== null);
   const host = useRef<HTMLDivElement>(null);
@@ -96,6 +106,7 @@ export function App() {
   }, [backend, quality, request]);
 
   useEffect(() => engine?.setTime(time), [engine, time]);
+  useEffect(() => engine?.setWeather(weather), [engine, weather]);
   useEffect(() => engine?.setHeightView(heights), [engine, heights]);
 
   const ready = !error && stats !== null && engine !== null;
@@ -156,6 +167,11 @@ export function App() {
             onTime={(chosen) => {
               store(TIME_KEY, chosen);
               setTime(chosen);
+            }}
+            weather={weather}
+            onWeather={(chosen) => {
+              store(WEATHER_KEY, chosen);
+              setWeather(chosen);
             }}
             onQuality={(chosen) => {
               store(GRAPHICS_KEY, chosen);
