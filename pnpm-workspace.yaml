@@ -2,4 +2,5 @@ packages:
   - apps/*
   - packages/*
   - crates/sim-wasm
+  - tools/assets
   - tools/mapgen/pack

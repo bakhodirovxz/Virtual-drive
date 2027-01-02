@@ -771,10 +771,7 @@ export class Engine {
     const look = this.#input.takeLook();
     const [car, person] = [this.#car, this.#person];
     if (!car || !person) return;
-    if (car.ready) {
-      car.driven = person.atWheel;
-      car.draw(this.#clock.share);
-    }
+    if (car.ready) car.draw(this.#clock.share);
     person.draw(this.#clock.share, seconds, car.drawn);
     if (this.#view === 'free') return;
     // The menu shows the car that is chosen there, unless its surroundings would have to load.

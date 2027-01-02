@@ -272,6 +272,12 @@ importers:
 
   packages/i18n: {}
 
+  tools/assets:
+    devDependencies:
+      three:
+        specifier: 0.188.0
+        version: 0.188.0
+
   tools/mapgen/pack:
     devDependencies:
       ktx2-encoder:

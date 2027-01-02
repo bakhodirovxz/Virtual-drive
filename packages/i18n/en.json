@@ -31,6 +31,7 @@
   "sources.streets": "Streets and places",
   "sources.buildings": "Buildings",
   "sources.heights": "Height of the land",
+  "sources.assets": "People, motions and sounds",
   "sources.licence": "Street and building data is available under the ODbL 1.0 licence.",
   "heights.title": "Height source",
   "heights.osmHeight": "OSM: height",

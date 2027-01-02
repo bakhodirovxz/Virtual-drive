@@ -46,27 +46,20 @@ export class CarModel {
   readonly group = new Group();
   readonly #materials: CarMaterials;
   readonly #wheels: InstancedMesh;
-  readonly #parts: BufferGeometry;
-  /** So many corners of the parts are drawn when nobody sits in the car. */
-  readonly #empty: number;
 
   /** `fine` has more triangles, and shadows. */
   constructor(
     private readonly file: CarFile,
     fine: boolean,
   ) {
-    const { paint, parts, driver, glass, plates, wheel } = shapeCar(file, fine);
+    const { paint, parts, glass, plates, wheel } = shapeCar(file, fine);
     const materials = (this.#materials = new CarMaterials(file.look.plate, fine));
     this.#wheels = new InstancedMesh(geometryOf(wheel), materials.parts, 4);
     // The body around them decides whether they are in view.
     this.#wheels.frustumCulled = false;
-    // The driver comes last in the same mesh. One of their own would cost about 1 ms a frame,
-    // because every shadow map draws it again.
-    this.#parts = geometryOf(parts, driver);
-    this.#empty = parts.indices.length;
     this.group.add(
       new Mesh(geometryOf(paint), materials.paint),
-      new Mesh(this.#parts, materials.parts),
+      new Mesh(geometryOf(parts), materials.parts),
       new Mesh(geometryOf(glass), materials.glass),
       this.#wheels,
     );
@@ -83,11 +76,6 @@ export class CarModel {
 
   setColour(hex: string): void {
     this.#materials.setColour(hex);
-  }
-
-  /** Whether somebody is seen at the wheel. */
-  set driven(driven: boolean) {
-    this.#parts.setDrawRange(0, driven ? Infinity : this.#empty);
   }
 
   setLamps(braking: boolean, reversing: boolean): void {

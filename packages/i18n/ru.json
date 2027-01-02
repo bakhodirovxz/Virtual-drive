@@ -31,6 +31,7 @@
   "sources.streets": "Улицы и места",
   "sources.buildings": "Здания",
   "sources.heights": "Высота местности",
+  "sources.assets": "Люди, движения и звуки",
   "sources.licence": "Данные улиц и зданий доступны по лицензии ODbL 1.0.",
   "heights.title": "Источник высоты",
   "heights.osmHeight": "OSM: высота",

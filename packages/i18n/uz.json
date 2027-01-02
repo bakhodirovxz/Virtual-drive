@@ -31,6 +31,7 @@
   "sources.streets": "Koʻchalar va joylar",
   "sources.buildings": "Binolar",
   "sources.heights": "Yer balandligi",
+  "sources.assets": "Odam, harakatlar va tovushlar",
   "sources.licence": "Koʻcha va bino maʼlumotlari ODbL 1.0 litsenziyasi ostida.",
   "heights.title": "Balandlik manbasi",
   "heights.osmHeight": "OSM: balandlik",
