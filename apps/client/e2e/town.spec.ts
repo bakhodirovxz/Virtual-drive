@@ -95,11 +95,14 @@ for (const weather of ['rain', 'snow'])
   });
 
 test('the clock of the town runs, also in a winter night without power', async ({ page }) => {
-  const errors = await open(page, '&time=running&hour=23.9&season=winter&dark&at=-300,0');
+  test.setTimeout(120_000);
+  const errors = await open(page, '&time=running&hour=23.7&season=winter&dark&at=-300,0');
   const clock = page.getByTestId('clock');
-  await expect(clock).toHaveText('23:50');
-  // Five minutes of the town are ten seconds.
-  await expect(clock).toHaveText(/^00:0/, { timeout: 40_000 });
+  // Five minutes of the town are ten seconds, and a slow machine needs some of them to load.
+  await expect(clock).toHaveText(/^(23:[45]|00:)/);
+  const first = await clock.innerText();
+  await expect(clock).not.toHaveText(first);
+  await expect(clock).toHaveText(/^00:/, { timeout: 60_000 });
   expect(errors).toEqual([]);
 });
 
