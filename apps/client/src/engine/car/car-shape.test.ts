@@ -58,7 +58,9 @@ describe.each(CAR_NAMES)('%s', (name) => {
     ['fine', true, 18_000],
   ])('the %s one stays light enough', (_, fine, most) => {
     const shape = shapeCar(file, fine);
-    const corners = [shape.paint, shape.parts, shape.glass].map(({ indices }) => indices.length);
+    const corners = [shape.paint, shape.parts, shape.driver, shape.glass].map(
+      ({ indices }) => indices.length,
+    );
     const count = (corners.reduce((a, b) => a + b) + 4 * shape.wheel.indices.length) / 3;
     expect(count).toBeLessThan(most);
   });

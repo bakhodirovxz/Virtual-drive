@@ -88,3 +88,47 @@ test('the dashboard names the street, and its buttons and keys signal', async ({
   await page.keyboard.press('KeyH', { delay: 300 });
   expect(errors).toEqual([]);
 });
+
+test('the player gets out, walks away, and calls the car; a reload keeps the place', async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/?backend=webgl2&resolution=0.1&time=day');
+  const play = page.getByTestId('play');
+  await play.click({ timeout: 50_000 });
+  const [dashboard, door] = [page.getByTestId('dashboard'), page.getByTestId('door')];
+  await expect(dashboard).toBeVisible();
+
+  // Out and in again.
+  await page.keyboard.press('KeyF');
+  await expect(dashboard).toBeHidden();
+  await door.click();
+  await expect(dashboard).toBeVisible();
+
+  // Nobody gets out of a moving car.
+  await page.keyboard.down('KeyW');
+  await expect.poll(() => speed(page), { timeout: 40_000 }).toBeGreaterThan(15);
+  await page.keyboard.press('KeyF');
+  await expect(page.locator('.refusal')).toBeVisible();
+  await expect(dashboard).toBeVisible();
+  await page.keyboard.up('KeyW');
+  await page.keyboard.down('Space');
+  await expect.poll(() => speed(page), { timeout: 40_000 }).toBe(0);
+  await page.keyboard.up('Space');
+
+  await door.click();
+  await expect(dashboard).toBeHidden();
+  await page.keyboard.down('KeyS');
+  await expect(door).toBeHidden({ timeout: 40_000 });
+  await page.keyboard.up('KeyS');
+
+  await page.reload();
+  await play.click({ timeout: 50_000 });
+  await expect(page.getByTestId('reset')).toBeVisible();
+  await expect(dashboard).toBeHidden();
+  await page.keyboard.press('KeyR');
+  await expect(dashboard).toBeVisible({ timeout: 40_000 });
+  expect(errors).toEqual([]);
+});

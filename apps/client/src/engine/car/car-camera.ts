@@ -1,5 +1,6 @@
 import driving from '@tosh/content/driving.json';
 import { Vector3, type PerspectiveCamera } from 'three/webgpu';
+import { Boom, type ClearWay } from '../boom';
 import type { CarFile } from './cars';
 
 export type CarView = 'chase' | 'bonnet';
@@ -11,8 +12,6 @@ export interface Followed {
   yaw: number;
   speed: number;
 }
-
-type ClearWay = (from: Vector3, to: Vector3) => number;
 
 /** What the menu covers, as shares of the width from the left and of the height from below. */
 export interface Stage {
@@ -26,8 +25,6 @@ const STAGE = { fov: 36, wide: 1.35, high: 2.2, slope: 0.13, beside: 0.6, sway: 
 
 const MAX_UP = 1.1;
 const MAX_DOWN = 0.25;
-/** Kept between the camera and a wall, in metres. */
-const WALL_GAP = 0.25;
 
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
 
@@ -49,7 +46,7 @@ export class CarCamera {
   #swayed = 0;
   /** Share of the way beside the nose that the walls leave. */
   #room = 1;
-  #near = 1;
+  readonly #boom = new Boom();
   readonly #eye = new Vector3();
   readonly #target = new Vector3();
 
@@ -68,7 +65,7 @@ export class CarCamera {
   jump(yaw: number): void {
     this.#yaw = yaw;
     this.#around = this.#up = 0;
-    this.#near = this.#room = 1;
+    this.#boom.near = this.#room = 1;
   }
 
   look([right, down]: readonly [number, number]): void {
@@ -102,9 +99,9 @@ export class CarCamera {
       const slope = Math.min(MAX_UP, Math.max(0.03, STAGE.slope + this.#up));
       const beside = (STAGE.beside + STAGE.sway * Math.sin(this.#swayed)) * this.#room;
       const direction = yaw + Math.PI - beside + this.#around;
-      this.#circle(camera, direction, slope, far, clearWay, seconds);
+      this.#boom.place(camera, this.#target, direction, slope, far, clearWay, seconds);
       // In a narrow lane the camera goes before the nose, where the road is free.
-      if (this.#near < 0.95) this.#room *= Math.exp(-3 * seconds);
+      if (this.#boom.near < 0.95) this.#room *= Math.exp(-3 * seconds);
       camera.rotation.set(-slope, direction, 0, 'YXZ');
       return;
     }
@@ -147,28 +144,7 @@ export class CarCamera {
     const far = Math.hypot(back, rise);
     const slope = Math.min(1.35, Math.max(0.02, Math.atan2(rise, back) + this.#up));
     this.#target.copy(position).y += chase.look_up;
-    this.#circle(camera, direction, slope, far, clearWay, seconds);
+    this.#boom.place(camera, this.#target, direction, slope, far, clearWay, seconds);
     camera.rotation.set(-Math.max(0.02, slope) + 0.06, direction, 0, 'YXZ');
-  }
-
-  /** Puts the camera this far from the target, or nearer when a wall is between them. */
-  #circle(
-    camera: PerspectiveCamera,
-    direction: number,
-    slope: number,
-    far: number,
-    clearWay: ClearWay,
-    seconds: number,
-  ): void {
-    this.#eye.set(
-      this.#target.x + Math.sin(direction) * Math.cos(slope) * far,
-      this.#target.y + Math.sin(slope) * far,
-      this.#target.z + Math.cos(direction) * Math.cos(slope) * far,
-    );
-    // In front of a wall at once, and slowly back out when it has gone.
-    const clear = clearWay(this.#target, this.#eye);
-    const free = clear < 1 ? Math.max(0.15, clear - WALL_GAP / far) : 1;
-    this.#near = free < this.#near ? free : mix(this.#near, free, 1 - Math.exp(-3 * seconds));
-    camera.position.lerpVectors(this.#target, this.#eye, this.#near);
   }
 }

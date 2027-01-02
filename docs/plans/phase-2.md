@@ -1,6 +1,6 @@
 # Phase 2 rejasi: haydash va yurish
 
-Holat: M1 va M2 bajarildi, M3 navbatda. Egasi 2027-01-01 da "so'ramasdan birlashtirib davom etaver" dedi, shuning uchun ish
+Holat: M1, M2 va M3 bajarildi, M4 navbatda. Egasi 2027-01-01 da "so'ramasdan birlashtirib davom etaver" dedi, shuning uchun ish
 alohida tasdiq kutmasdan boshlandi. E'tiroz bo'lsa, reja o'zgaradi. To'liq talablar: [PROMPTS.md](../PROMPTS.md), Phase 2.
 
 Maqsad: o'yinchi mashinaga yurib boradi, o'tiradi, Yangiyo'l bo'ylab haydaydi, to'xtatadi va tushadi. Veb ustuvor:
@@ -47,7 +47,8 @@ O'yin endi mashina bilan eng yaqin yo'l bo'lagida ochiladi. `?at=` va `?tour=` a
 | --- | --- | --- |
 | Gaz, tormoz va orqaga, burish | WASD yoki strelkalar | triggerlar, chap stik |
 | Qo'l tormozi | probel | pastki tugma |
-| Kamera: orqadan, kapotdan, erkin | C | yuqori tugma |
+| Kamera: orqadan, kapotdan, erkin | C | o'ng stikni bosish |
+| Mashinadan tushish va o'tirish | F | yuqori tugma |
 | Yo'lga qaytish (mashina tuzaladi) | R | View |
 | Boshqa mashina | V | o'ng tugma |
 | Bo'yoq rangi | B | chap tugma |
@@ -105,6 +106,26 @@ O'yin endi mashina bilan eng yaqin yo'l bo'lagida ochiladi. `?at=` va `?tour=` a
 - Mashina almashganda yoki yo'lga qaytganda bosib turilgan gaz unutiladi. Ilgari yangi mashina o'zi yurib ketardi.
 
 Hali yo'q: ovoz va uning sozlamasi (M4), sensorli boshqaruv va tugmalarni almashtirish (M5), salon ichidan ko'rinish.
+
+## M3 natijasi
+
+| Piyoda | Klaviatura | Gamepad |
+| --- | --- | --- |
+| Yurish | WASD yoki strelkalar | chap stik |
+| Yugurish | Shift | o'ng trigger |
+| Sakrash | probel | pastki tugma |
+| Qarash | sichqonchani bosib sudrash | o'ng stik |
+| Mashinani yoniga chaqirish | R | View |
+
+- Odam ham simulyatsiyaning qismi: [walker.rs](../../crates/sim/src/walker.rs). O'lcham va tezliklar
+  [walker.json](../../packages/content/walker.json), kamera [walking.json](../../packages/content/walking.json) da.
+- Mashinadan faqat to'xtaganda va yonida bo'sh joy bo'lsa tushadi. Chap eshik yopiq bo'lsa, o'ng tomondan chiqadi.
+  Ikkalasida ham joy bo'lmasa, ekranda sababi yoziladi.
+- Odam shakli va harakatlari kodda yasalgan, tashqi model yo'q: [person/](../../apps/client/src/engine/person/).
+- O'yin piyoda yopilsa, keyingi safar odam ham, mashina ham o'sha joyda bo'ladi.
+- Uzoqda qolgan mashinaning yeri xotiradan chiqadi. O'yinchi qaytganda mashina eng yaqin yo'l bo'lagida turadi.
+
+Hali yo'q: eshikning ochilishi, qadam ovozi (M4), boshqa odamlar, kiyim tanlash.
 
 ## Ochiq savol
 

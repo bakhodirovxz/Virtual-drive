@@ -7,6 +7,7 @@ import { Icon } from './icons';
 const REFRESH_MS = 100;
 const KMH = 3.6;
 const VIEW_NAMES = { chase: 'view.chase', bonnet: 'view.bonnet', free: 'view.free' } as const;
+const REFUSALS = { moving: 'door.moving', room: 'door.room' } as const;
 const TURN_NAMES = { left: 'signal.left', right: 'signal.right' } as const;
 export const CAR_LABELS = {
   chaqmoq: 'car.chaqmoq',
@@ -24,10 +25,12 @@ interface Props {
 }
 
 function read(engine: Engine) {
-  const { view, drive, signals } = engine.driving();
+  const { view, drive, signals, walk, refusal } = engine.driving();
   return {
     view,
     drive,
+    walk,
+    refusal,
     lights: signals?.lights ?? false,
     hazard: signals?.hazard ?? false,
     turn: signals?.turn ?? null,
@@ -37,7 +40,8 @@ function read(engine: Engine) {
 
 /** The street, the speed and the fuel, and the buttons for the car and the camera. */
 export function DrivePanel({ engine, locale, t }: Props) {
-  const [{ view, drive, lights, hazard, turn, lit }, setShown] = useState(() => read(engine));
+  const [shown, setShown] = useState(() => read(engine));
+  const { view, drive, walk, refusal, lights, hazard, turn, lit } = shown;
   useEffect(() => {
     const timer = setInterval(() => setShown(read(engine)), REFRESH_MS);
     return () => {
@@ -65,11 +69,17 @@ export function DrivePanel({ engine, locale, t }: Props) {
       <Icon name={side} />
     </button>
   );
+  const help = view === 'free' ? 'help.free' : walk ? 'help.walk' : 'help.drive';
   const quiet = () => engine.holdHorn(false);
   return (
     <div className="drive">
-      <p className="panel help">{t(view === 'free' ? 'help.free' : 'help.drive')}</p>
-      {view !== 'free' && (
+      <p className="panel help">{t(help)}</p>
+      {view !== 'free' && refusal && (
+        <p className="panel refusal" role="status">
+          {t(REFUSALS[refusal])}
+        </p>
+      )}
+      {view !== 'free' && !walk && (
         <div className="signals">
           <button
             type="button"
@@ -115,15 +125,34 @@ export function DrivePanel({ engine, locale, t }: Props) {
           </button>
         </div>
       )}
-      <button type="button" onClick={press(() => engine.nextView())} data-testid="view">
-        {t(VIEW_NAMES[view])}
-      </button>
-      {view !== 'free' && (
-        <button type="button" onClick={press(() => engine.resetCar())}>
-          {t('car.reset')}
+      <div className="signals">
+        <button
+          type="button"
+          aria-label={t(walk && view !== 'free' ? 'view.walk' : VIEW_NAMES[view])}
+          title={t(walk && view !== 'free' ? 'view.walk' : VIEW_NAMES[view])}
+          onClick={press(() => engine.nextView())}
+          data-testid="view"
+        >
+          <Icon name="camera" />
+        </button>
+      </div>
+      {view !== 'free' && (!walk || walk.nearCar) && (
+        <button
+          type="button"
+          className="door"
+          onClick={press(() => engine.useDoor())}
+          data-testid="door"
+        >
+          <Icon name="door" />
+          {t(walk ? 'walk.enter' : 'walk.leave')}
         </button>
       )}
-      {drive && view !== 'free' && <Dashboard drive={drive} locale={locale} t={t} />}
+      {view !== 'free' && (
+        <button type="button" onClick={press(() => engine.resetCar())} data-testid="reset">
+          {t(walk ? 'car.call' : 'car.reset')}
+        </button>
+      )}
+      {drive && !walk && view !== 'free' && <Dashboard drive={drive} locale={locale} t={t} />}
     </div>
   );
 }

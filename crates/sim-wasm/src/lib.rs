@@ -163,6 +163,11 @@ impl WasmWorld {
         self.world.enter_car(id)
     }
 
+    /// See [`World::seat`].
+    pub fn seat(&mut self, id: u32, car: u32) -> bool {
+        self.world.seat(id, car)
+    }
+
     /// See [`World::leave_car`].
     pub fn leave_car(&mut self, id: u32) -> bool {
         self.world.leave_car(id)

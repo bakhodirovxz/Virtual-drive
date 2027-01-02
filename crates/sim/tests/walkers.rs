@@ -216,6 +216,7 @@ fn a_taken_car_is_taken() {
     let other = world.add_walker(person(), [MIDDLE + 1.3, 0.0, -MIDDLE], 0.0);
     world.step(Input::default());
     assert_eq!(world.enter_car(other), None);
+    assert!(!world.seat(other, car));
     world.remove_car(car);
     world.step(Input::default());
     let mut out = Vec::new();
@@ -254,11 +255,7 @@ fn never_gets_out_into_a_wall() {
         let file = tile(FLAT, &blocks);
         let (mut world, car) = on_tile(&file, spec(name), [0.0, 0.05, 0.0], 0.0);
         let id = world.add_walker(person(), [MIDDLE, 3.0, -MIDDLE], 0.0);
-        // On the roof, to be within reach whatever the walls do.
-        for _ in 0..60 {
-            world.step(Input::default());
-        }
-        assert_eq!(world.enter_car(id), Some(car), "{name}: {:?}", look(&world));
+        assert!(world.seat(id, car));
         world.step(Input::default());
         if !world.leave_car(id) {
             stuck += 1;

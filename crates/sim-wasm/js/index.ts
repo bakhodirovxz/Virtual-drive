@@ -212,6 +212,11 @@ export class Simulation {
     return this.#world.enter_car(id);
   }
 
+  /** Puts somebody into a car without a walk to it. False when it is taken. */
+  seat(id: number, car: number): boolean {
+    return this.#world.seat(id, car);
+  }
+
   /** Gets out beside the car. False while it moves, and where there is no room. */
   leaveCar(id: number): boolean {
     return this.#world.leave_car(id);

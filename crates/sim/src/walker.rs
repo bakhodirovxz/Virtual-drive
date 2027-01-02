@@ -307,11 +307,19 @@ impl Walker {
         self.near
     }
 
+    /// In the car at once, from wherever they were.
+    pub(crate) fn seat(&mut self, car: CarId) {
+        self.car = Some(car);
+        self.near = None;
+        self.stride = Stride::default();
+    }
+
     /// Gets into the car within reach.
     pub(crate) fn enter(&mut self) -> Option<CarId> {
-        if self.car.is_none() {
-            self.car = self.near.take();
-            self.stride = Stride::default();
+        if self.car.is_none()
+            && let Some(car) = self.near
+        {
+            self.seat(car);
         }
         self.car
     }

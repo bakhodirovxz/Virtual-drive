@@ -17,6 +17,18 @@ const DRAWINGS = {
       <path d="M18 9a4 4 0 0 1 0 6M20 6.5a8 8 0 0 1 0 11" />
     </>
   ),
+  camera: (
+    <>
+      <path d="M3 8h4l2-3h6l2 3h4v11H3z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  door: (
+    <>
+      <path d="M5 20V10l5-6h9v16z" />
+      <path d="M5 11h14M14.5 14.5h2" />
+    </>
+  ),
   fuel: (
     <>
       <path d="M5 21V4h9v17M3.5 21h12M7.5 7.5h4V11h-4z" />

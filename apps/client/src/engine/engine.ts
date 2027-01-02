@@ -1,3 +1,4 @@
+import walker from '@tosh/content/walker.json';
 import surfaces from '@tosh/content/surfaces.json';
 import { FLOATS_PER_BODY, Simulation, type Push, type Surface } from '@tosh/sim-wasm';
 import {
@@ -36,6 +37,8 @@ import { GLOW_LAYER, headlights, lampsOn, powerCut, StreetLamps, windowsLit } fr
 import { PowerCuts } from './power-cuts';
 import type { Outline, Road } from './map/plan-files';
 import { Town } from './map/town';
+import walking from '@tosh/content/walking.json';
+import { PlayerPerson } from './person/player-person';
 import { GRAPHICS, type Quality } from './quality';
 import type { Request } from './request';
 import type { SavedGame } from './saved-game';
@@ -89,6 +92,12 @@ declare global {
   }
 }
 
+/** How far from somebody on foot the menu still shows their car, in metres. */
+const MENU_REACH = 100;
+
+/** Why nobody gets out of the car: it moves, or there is a wall on every side. */
+export type DoorProblem = 'moving' | 'room';
+
 /** `free` is the flying camera for looking around. */
 export type View = CarView | 'free';
 const VIEWS: readonly View[] = ['chase', 'bonnet', 'free'];
@@ -134,6 +143,9 @@ export class Engine {
   readonly #boxes: InstancedMesh | null;
   readonly #input: DriverInput;
   readonly #car: PlayerCar | null = null;
+  readonly #person: PlayerPerson | null = null;
+  /** Why the door did not open, and for how many seconds to say it. */
+  #refusal: { why: DoorProblem; left: number } | null = null;
   readonly #horn = new Horn();
   /** The button on the screen is held. */
   #hornButton = false;
@@ -230,6 +242,7 @@ export class Engine {
       const { fine } = GRAPHICS[options.quality];
       this.#sun = new Sun(fine, options.request.resolution);
       this.#car = new PlayerCar(simulation, this.#scene, fine);
+      this.#person = new PlayerPerson(simulation, this.#scene, fine);
       this.#buildTownScene(town, this.#sun, manifest);
       this.#startDriving(town, this.#car);
     } else this.#buildFloorScene();
@@ -251,6 +264,8 @@ export class Engine {
 
   /** Place and direction of the camera, for the map screen. */
   view(): { x: number; z: number; yaw: number } {
+    const spot = this.#view === 'free' ? null : this.#person?.spot;
+    if (spot) return { x: spot.x, z: spot.z, yaw: spot.yaw };
     if (this.#view !== 'free' && this.#car?.ready) {
       const { x, z } = this.#car.position;
       return { x, z, yaw: this.#car.yaw };
@@ -261,7 +276,7 @@ export class Engine {
 
   /** Jumps to a place, with the car unless the free camera is on. */
   moveTo(x: number, z: number): void {
-    if (this.#view !== 'free') this.#car?.place(x, z, this.#car.yaw);
+    if (this.#view !== 'free') this.#placeCar(x, z, this.#car?.yaw ?? 0);
     this.#flyTo(x, z);
   }
 
@@ -347,15 +362,29 @@ export class Engine {
   }
 
   /** What the player sees and how the car is doing. The car is null while it is on its way. */
-  driving(): { view: View; drive: DriveState | null; signals: Signals | null } {
+  driving(): {
+    view: View;
+    drive: DriveState | null;
+    signals: Signals | null;
+    /** Null in the car. */
+    walk: { nearCar: boolean } | null;
+    refusal: DoorProblem | null;
+  } {
     const car = this.#car;
-    return { view: this.#view, drive: car?.state() ?? null, signals: car?.signals ?? null };
+    const person = this.#person;
+    return {
+      view: this.#view,
+      drive: car?.state() ?? null,
+      signals: car?.signals ?? null,
+      walk: person?.onFoot ? { nearCar: person.nearCar } : null,
+      refusal: this.#refusal?.why ?? null,
+    };
   }
 
   /** Lights and indicators, from a button or a key. */
   signal(action: 'lights' | 'left' | 'right' | 'hazard'): void {
     const signals = this.#car?.signals;
-    if (!signals || this.#view === 'free') return;
+    if (!signals || this.#view === 'free' || this.#person?.onFoot) return;
     if (action === 'lights') signals.switchLights();
     else if (action === 'hazard') signals.warn();
     else signals.indicate(action);
@@ -398,34 +427,87 @@ export class Engine {
   /** Everything that the next visit needs. Null when there is no car yet. */
   save(): SavedGame | null {
     const game = this.#car?.save();
-    return game && this.#manifest ? { area: this.#manifest.area, ...game, hour: this.hour } : null;
+    if (!game || !this.#manifest) return null;
+    const walk = this.#person?.spot;
+    return { area: this.#manifest.area, ...game, hour: this.hour, ...(walk ? { walk } : {}) };
   }
 
   nextView(): void {
     if (!this.#car || this.#tour) return;
+    if (this.#person?.onFoot) {
+      this.#setView(this.#view === 'free' ? 'chase' : 'free');
+      return;
+    }
     this.#setView(VIEWS[(VIEWS.indexOf(this.#view) + 1) % VIEWS.length] ?? 'chase');
   }
 
   resetCar(): void {
     if (this.#view === 'free') return;
     this.#input.release();
-    this.#car?.reset();
+    // On foot this is the way back to a car that is lost, or too far away.
+    const spot = this.#person?.spot;
+    if (spot) this.#placeCar(spot.x, spot.z, spot.yaw);
+    else this.#car?.reset();
+  }
+
+  /** Puts the car somewhere, with the player in it. */
+  #placeCar(x: number, z: number, yaw: number): void {
+    this.#person?.ride();
+    this.#car?.place(x, z, yaw);
+  }
+
+  /** Lets the camera float from where it is to its next place, instead of jumping. */
+  #glide(): void {
+    this.#glideFrom.place.copy(this.#camera.position);
+    this.#glideFrom.turn.copy(this.#camera.quaternion);
+    this.#glideLeft = 1;
+  }
+
+  #glideOn(seconds: number): void {
+    if (this.#glideLeft <= 0) return;
+    this.#glideLeft = Math.max(0, this.#glideLeft - seconds / walking.door_seconds);
+    const back = this.#glideLeft ** 2 * (3 - 2 * this.#glideLeft);
+    this.#camera.position.lerp(this.#glideFrom.place, back);
+    this.#camera.quaternion.slerp(this.#glideFrom.turn, back);
+  }
+
+  readonly #glideFrom = { place: new Vector3(), turn: new Quaternion() };
+  #glideLeft = 0;
+
+  /** Gets into the car or out of it. */
+  useDoor(): void {
+    const [person, car] = [this.#person, this.#car];
+    if (!person || !car?.ready || this.#view === 'free' || this.#menu) return;
+    this.#input.release();
+    if (person.onFoot) {
+      if (person.enter()) this.#glide();
+      return;
+    }
+    if (!person.atWheel) return;
+    this.#refusal = null;
+    if (person.leave()) {
+      this.#glide();
+      return;
+    }
+    const moving = Math.abs(car.state()?.speed ?? 0) > walker.car_speed;
+    this.#refusal = { why: moving ? 'moving' : 'room', left: walking.message_seconds };
   }
 
   nextCar(): void {
-    if (this.#view === 'free') return;
+    if (this.#view === 'free' || this.#person?.onFoot) return;
     // Or the new car would drive off at once, because the old one was still under way.
     this.#input.release();
     this.#car?.next();
   }
 
   repaintCar(): void {
-    if (this.#view !== 'free') this.#car?.repaint();
+    if (this.#view !== 'free' && !this.#person?.onFoot) this.#car?.repaint();
   }
 
   #act(action: Action): void {
     if (action === 'menu') this.#options.onMenu();
     else if (this.#menu) return;
+    else if (action === 'door') this.useDoor();
     else if (action === 'camera') this.nextView();
     else if (action === 'reset') this.resetCar();
     else if (action === 'nextCar') this.nextCar();
@@ -462,6 +544,11 @@ export class Engine {
     const { request, saved } = this.#options;
     const { at, tour } = request;
     if (saved) car.restore(saved);
+    const last = this.#manifest && !at && !tour ? savedPlace(saved, this.#manifest) : null;
+    if (last?.walk) {
+      this.#person?.stand(last.walk);
+      car.place(last.x, last.z, last.yaw);
+    }
     if (!at && !tour) this.#setView('chase');
   }
 
@@ -471,6 +558,7 @@ export class Engine {
     this.#input.dispose();
     this.#horn.dispose();
     this.#car?.dispose();
+    this.#person?.dispose();
     this.#resize.disconnect();
     this.#town?.dispose();
     this.#sky?.dispose();
@@ -537,7 +625,11 @@ export class Engine {
     const last = at ? null : savedPlace(this.#options.saved, manifest);
     this.#controls.yaw = last?.yaw ?? -(at?.[3] ?? heading) * radians;
     this.#controls.pitch = (at?.[4] ?? -5) * radians;
-    this.#flyTo(last?.x ?? at?.[0] ?? east, last?.z ?? -(at?.[1] ?? north), at?.[2]);
+    this.#flyTo(
+      last?.walk?.x ?? last?.x ?? at?.[0] ?? east,
+      last?.walk?.z ?? last?.z ?? -(at?.[1] ?? north),
+      at?.[2],
+    );
 
     const { far } = manifest.lod[GRAPHICS[this.#options.quality].lod];
     this.#camera.near = 0.3;
@@ -587,14 +679,22 @@ export class Engine {
     const { scene } = this.#options.request;
     const seconds = Math.min(elapsed, 100) / 1000;
     const held = this.#input.read(seconds);
-    this.#horn.sound(held.horn || (this.#hornButton && this.#input.driving));
-    this.#car?.drive(this.#menu ? { ...held, handbrake: 1 } : held, seconds);
+    const onFoot = this.#person?.onFoot ?? false;
+    const horn = held.horn || (this.#hornButton && this.#input.driving);
+    this.#horn.sound(horn && !onFoot);
+    if (onFoot) {
+      this.#person?.walk(held.walk);
+      this.#car?.stand(seconds);
+    } else this.#car?.drive(this.#menu ? { ...held, handbrake: 1 } : held, seconds);
+    if (this.#refusal && (this.#refusal.left -= seconds) < 0) this.#refusal = null;
     const steps = this.#clock.advance(elapsed);
     for (let i = 0; i < steps; i++) {
       const push = this.#pushNext || (scene === 'bench' && ++this.#steps % BENCH_PUSH_STEPS === 0);
       this.#simulation.step(push ? PUSH : undefined);
       this.#pushNext = false;
       this.#car?.stepped();
+      this.#person?.stepped();
+      this.#takeSeat();
     }
     const simMs = steps > 0 ? performance.now() - started : 0;
     if (this.#boxes) this.#placeBoxes(this.#boxes);
@@ -624,13 +724,36 @@ export class Engine {
     if (result) window.benchResult = { ...result, ...load, ...this.#heaviest };
   }
 
+  /** A car that was put somewhere, or exchanged, has appeared under the player. */
+  #takeSeat(): void {
+    const [id, person] = [this.#car?.id ?? null, this.#person];
+    if (id !== null && person && !person.onFoot && person.car !== id) person.sit(id);
+  }
+
   #followCar(seconds: number): void {
     const look = this.#input.takeLook();
-    const car = this.#car;
-    if (!car?.ready) return;
-    car.draw(this.#clock.share);
+    const [car, person] = [this.#car, this.#person];
+    if (!car || !person) return;
+    if (car.ready) {
+      car.driven = person.atWheel;
+      car.draw(this.#clock.share);
+    }
+    person.draw(this.#clock.share, seconds, car.drawn);
     if (this.#view === 'free') return;
+    // The menu shows the car that is chosen there, unless its surroundings would have to load.
+    const shown = this.#menu && car.ready && car.position.distanceTo(person.position) < MENU_REACH;
+    if (person.onFoot && !shown) {
+      if (!person.ready) return;
+      person.look(look);
+      person.follow(this.#camera, seconds);
+      this.#glideOn(seconds);
+      this.#ground = person.position.y;
+      this.#landAt = null;
+      return;
+    }
+    if (!car.ready) return;
     car.follow(this.#camera, look, seconds);
+    this.#glideOn(seconds);
     this.#ground = car.position.y;
     this.#landAt = null;
   }
@@ -639,7 +762,8 @@ export class Engine {
     const { position } = this.#camera;
     const seconds = elapsed / 1000;
     if (this.#tour) this.#followTour(this.#tour, town, elapsed);
-    if (this.#view === 'free' || !this.#car?.ready) this.#stayAboveGround(position);
+    const followed = this.#person?.onFoot ? this.#person.ready : this.#car?.ready;
+    if (this.#view === 'free' || !followed) this.#stayAboveGround(position);
 
     if (elapsed > 0) {
       const speed = this.#step.copy(position).sub(this.#before).divideScalar(seconds);

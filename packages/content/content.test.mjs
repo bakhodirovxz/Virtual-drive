@@ -19,6 +19,7 @@ test('the driving feel matches its schema', () => {
 });
 
 test('the walker matches its schema', () => {
+  expect(check('./schema/walking.schema.json')(read('./walking.json'))).toEqual([]);
   expect(check('./schema/walker.schema.json')(read('./walker.json'))).toEqual([]);
 });
 

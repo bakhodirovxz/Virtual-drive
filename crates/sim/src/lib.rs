@@ -331,6 +331,16 @@ impl World {
         walker.enter()
     }
 
+    /// Puts somebody into a car without a walk to it, for the start of a game. Returns `false`
+    /// when there is no such car, or somebody sits in it.
+    pub fn seat(&mut self, id: WalkerId, car: CarId) -> bool {
+        let free = self.cars.contains_key(&car) && !self.taken_cars().contains(&car);
+        if let Some(walker) = self.walkers.get_mut(&id).filter(|_| free) {
+            walker.seat(car);
+        }
+        free
+    }
+
     /// Gets out beside the car. Returns `false` while it moves, and where there is no room.
     pub fn leave_car(&mut self, id: WalkerId) -> bool {
         let Some(walker) = self.walkers.get_mut(&id) else {
