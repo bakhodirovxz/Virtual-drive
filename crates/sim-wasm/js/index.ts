@@ -17,6 +17,10 @@ export const CAR_LAYOUT = {
   damage: 32,
 } as const;
 
+/** Same as `FLOATS_PER_WALKER` in Rust, where the order is written down. */
+export const FLOATS_PER_WALKER = 10;
+export const WALKER_LAYOUT = { yaw: 3, velocity: 4, grounded: 7, car: 8, near: 9 } as const;
+
 export type Push = readonly [x: number, y: number, z: number];
 export type Point = readonly [x: number, y: number, z: number];
 
@@ -45,11 +49,20 @@ type Floats = Float32Array<ArrayBuffer>;
 
 const NO_PUSH: Push = [0, 0, 0];
 
-/** Rust asks a parsed car file for single numbers, by paths such as `engine.idle`. */
-function carFile(car: object): { number(path: string): number | undefined } {
+/** Where somebody walks: east and south, together at most 1 long. */
+export interface Stride {
+  east: number;
+  south: number;
+  run: boolean;
+  /** Jumps once each time it becomes true. */
+  jump: boolean;
+}
+
+/** Rust asks a parsed file for single numbers, by paths such as `engine.idle`. */
+function numbersOf(file: object): { number(path: string): number | undefined } {
   return {
     number(path) {
-      let value: unknown = car;
+      let value: unknown = file;
       for (const key of path.split('.')) {
         if (typeof value !== 'object' || value === null) return undefined;
         value = (value as Record<string, unknown>)[key];
@@ -66,6 +79,7 @@ export class Simulation {
   readonly #world: WasmWorld;
   #bodies: Floats = new Float32Array(0);
   #cars: Floats = new Float32Array(0);
+  #walkers: Floats = new Float32Array(0);
 
   private constructor(memory: WebAssembly.Memory, world: WasmWorld) {
     this.#memory = memory;
@@ -161,12 +175,12 @@ export class Simulation {
   /** Puts a parked car on the ground. `car` is a file of `packages/content/cars`. With `yaw` 0
    * it looks north, and a growing `yaw`, in radians, turns it to the left. */
   addCar(car: object, at: Point, yaw: number): number {
-    return this.#world.add_car(carFile(car), ...at, yaw);
+    return this.#world.add_car(numbersOf(car), ...at, yaw);
   }
 
   /** Changes the numbers of a car while it stands or drives. */
   setCarSpec(id: number, car: object): void {
-    this.#world.set_car_spec(id, carFile(car));
+    this.#world.set_car_spec(id, numbersOf(car));
   }
 
   removeCar(id: number): void {
@@ -177,6 +191,41 @@ export class Simulation {
   setControls(id: number, controls: Controls): void {
     const { steer, throttle, brake, handbrake, abs, stability } = controls;
     this.#world.set_controls(id, steer, throttle, brake, handbrake, abs, stability);
+  }
+
+  /** Puts somebody on the ground. `file` is `packages/content/walker.json`. */
+  addWalker(file: object, at: Point, yaw: number): number {
+    return this.#world.add_walker(numbersOf(file), ...at, yaw);
+  }
+
+  removeWalker(id: number): void {
+    this.#world.remove_walker(id);
+  }
+
+  /** Where somebody walks from the next step on. */
+  setStride(id: number, { east, south, run, jump }: Stride): void {
+    this.#world.set_stride(id, east, south, run, jump);
+  }
+
+  /** Gets into the car within reach. Undefined when there is none. */
+  enterCar(id: number): number | undefined {
+    return this.#world.enter_car(id);
+  }
+
+  /** Puts somebody into a car without a walk to it. False when it is taken. */
+  seat(id: number, car: number): boolean {
+    return this.#world.seat(id, car);
+  }
+
+  /** Gets out beside the car. False while it moves, and where there is no room. */
+  leaveCar(id: number): boolean {
+    return this.#world.leave_car(id);
+  }
+
+  /** Everybody in the order in which they came, `FLOATS_PER_WALKER` numbers each. A window. */
+  readWalkers(): Float32Array {
+    const address = this.#world.read_walkers();
+    return (this.#walkers = this.#window(this.#walkers, address, this.#world.walkers_len()));
   }
 
   setWeather(weather: Weather): void {

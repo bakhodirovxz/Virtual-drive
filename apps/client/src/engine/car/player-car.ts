@@ -5,7 +5,7 @@ import type { SavedGame } from '../saved-game';
 import { CarCamera, type CarView, type Stage } from './car-camera';
 import { CarLights } from './car-lights';
 import { CarModel } from './car-model';
-import { CAR_NAMES, carFile, onCarChange, type CarName } from './cars';
+import { CAR_NAMES, carFile, onCarChange, type CarFile, type CarName } from './cars';
 import { nearestLane, type Lane } from './roads';
 import { Signals } from './signals';
 import { DriverHands, type Held } from './steering';
@@ -50,6 +50,8 @@ export class PlayerCar {
   readonly #lights = new CarLights();
   /** The chosen paint of each car. */
   #paints: SavedGame['paints'] = {};
+  /** Somebody is seen at the wheel. */
+  driven = true;
   #braking = false;
   #id: number | null = null;
   #roads: readonly Road[] | null = null;
@@ -86,6 +88,20 @@ export class PlayerCar {
 
   get position(): Vector3 {
     return this.#target.fromArray(this.#now);
+  }
+
+  /** In the simulation. Null while the car stands nowhere. */
+  get id(): number | null {
+    return this.#id;
+  }
+
+  /** Where the car is drawn in this frame, and what it is made of. */
+  get drawn(): { file: CarFile; at: Vector3; yaw: number } {
+    return {
+      file: carFile(this.#name),
+      at: this.#model?.group.position ?? this.position,
+      yaw: this.yaw,
+    };
   }
 
   get yaw(): number {
@@ -199,6 +215,13 @@ export class PlayerCar {
     this.#braking = (backwards ? held.throttle : held.brake) > 0.05;
   }
 
+  /** In place of `drive` while nobody sits in the car: its hazard lights go on flashing. */
+  stand(seconds: number): void {
+    if (this.#id === null) return;
+    this.signals.advance(seconds, this.yaw, 0);
+    this.#braking = false;
+  }
+
   /** After every step. */
   stepped(): void {
     if (this.#id === null) {
@@ -213,6 +236,7 @@ export class PlayerCar {
   /** Once a frame. `share` is how far the clock is on the way to the next step. */
   draw(share: number): void {
     this.#model?.show(this.#before, this.#now, share);
+    if (this.#model) this.#model.driven = this.driven;
     if (this.#model) this.#lights.follow(this.#model.group, this.signals);
     const reversing = (this.#now[CAR_LAYOUT.gear] ?? 1) < 0;
     this.#model?.setLamps(this.#braking, reversing);

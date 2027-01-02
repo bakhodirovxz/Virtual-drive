@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "note", "camera", "door_seconds", "message_seconds"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["behind", "height", "slope", "fov", "follow_rate", "look_back_seconds"],
+      "properties": {
+        "behind": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "metres between the camera and the body"
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2.5,
+          "description": "above the feet, what it looks at"
+        },
+        "slope": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 1.2,
+          "description": "radians that it looks down at first"
+        },
+        "fov": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 110,
+          "description": "degrees"
+        },
+        "follow_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "how quickly it swings in behind somebody who walks sideways, per second"
+        },
+        "look_back_seconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "after looking around, until it follows again"
+        }
+      }
+    },
+    "door_seconds": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 3,
+      "description": "to get into a car or out of it"
+    },
+    "message_seconds": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 10,
+      "description": "how long a message about the door stays"
+    }
+  }
+}

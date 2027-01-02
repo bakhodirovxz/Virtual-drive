@@ -185,6 +185,12 @@ for (const [width, height] of [
       const problems = await page.evaluate(layoutProblems);
       await page.screenshot({ path: info.outputPath('layout.png') });
       expect(problems).toEqual([]);
+      await page.getByTestId('door').click({ timeout: 40_000 });
+      await expect(page.getByTestId('dashboard')).toBeHidden();
+      await expect(page.getByTestId('door')).toBeVisible();
+      const onFoot = await page.evaluate(layoutProblems);
+      await page.screenshot({ path: info.outputPath('on-foot.png') });
+      expect(onFoot).toEqual([]);
       await page.close();
     });
   }

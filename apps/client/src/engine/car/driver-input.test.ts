@@ -73,8 +73,29 @@ test('a gamepad drives with its stick and triggers', () => {
   pads = [{ connected: true, mapping: 'standard', axes: [-1, 0, 0.05, 0], buttons }];
   expect(input.read(0.1)).toMatchObject({ steer: -1, throttle: 0.6, device: 'gamepad' });
   input.read(0.1);
-  expect(actions).toEqual(['camera']);
+  expect(actions).toEqual(['door']);
   expect(input.takeLook()).toEqual([0, 0]); // the resting stick is never quite in the middle
+});
+
+test('on foot the same keys walk, run and jump', () => {
+  key('keydown', 'KeyW');
+  key('keydown', 'KeyA');
+  key('keydown', 'ShiftLeft');
+  expect(input.read(0).walk).toEqual({ right: -1, ahead: 1, run: true, jump: false });
+  key('keyup', 'ShiftLeft');
+  key('keydown', 'Space');
+  expect(input.read(0).walk).toMatchObject({ run: false, jump: true });
+  input.driving = false;
+  expect(input.read(0).walk).toEqual({ right: 0, ahead: 0, run: false, jump: false });
+});
+
+test('the stick of a gamepad walks slowly when it is pushed a little', () => {
+  const buttons = Array.from({ length: 17 }, () => ({ value: 0 }));
+  pads = [{ connected: true, mapping: 'standard', axes: [0, -0.5, 0, 0], buttons }];
+  const { right, ahead } = input.read(0).walk;
+  expect(right).toBeCloseTo(0);
+  expect(ahead).toBeGreaterThan(0.2);
+  expect(ahead).toBeLessThan(0.8);
 });
 
 test('the horn sounds while it is held, and only while driving', () => {

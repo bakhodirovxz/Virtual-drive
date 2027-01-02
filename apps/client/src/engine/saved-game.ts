@@ -13,6 +13,8 @@ export interface SavedGame {
   yaw: number;
   /** What the clock of the town showed. */
   hour?: number;
+  /** Where the player stands, when not in the car. */
+  walk?: { x: number; z: number; yaw: number };
 }
 
 /** Anybody can edit the storage of a browser, and old versions may have written it. */
@@ -37,6 +39,9 @@ export function readGame(text: string | null): SavedGame | null {
   const game: SavedGame = { area, car, paints, x, z, yaw };
   const { hour } = found;
   if (isNumber(hour) && hour >= 0 && hour < 24) game.hour = hour;
+  const walk = Object(found.walk) as Record<string, unknown>;
+  if (isNumber(walk.x) && isNumber(walk.z) && isNumber(walk.yaw))
+    game.walk = { x: walk.x, z: walk.z, yaw: walk.yaw };
   return game;
 }
 

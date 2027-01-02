@@ -1,20 +1,20 @@
 //! Thin wasm-bindgen wrapper around [`sim`]. Use it through `js/index.ts`.
 
-use sim::{CarError, CarSpec, Controls, Input, Surface, Weather, World};
+use sim::{CarError, CarSpec, Controls, Input, Stride, Surface, WalkerSpec, Weather, World};
 use wasm_bindgen::JsError;
 use wasm_bindgen::prelude::wasm_bindgen;
 
 #[wasm_bindgen]
 extern "C" {
-    /// A car file that JavaScript has parsed already. This keeps a JSON reader out of the
+    /// A JSON file that JavaScript has parsed already. This keeps a JSON reader out of the
     /// download.
-    pub type CarFile;
+    pub type NumberFile;
 
     #[wasm_bindgen(method)]
-    fn number(this: &CarFile, path: &str) -> Option<f64>;
+    fn number(this: &NumberFile, path: &str) -> Option<f64>;
 }
 
-fn spec(file: &CarFile) -> Result<CarSpec, CarError> {
+fn spec(file: &NumberFile) -> Result<CarSpec, CarError> {
     CarSpec::read(&|path| file.number(path).map(|value| value as f32))
 }
 
@@ -23,6 +23,7 @@ pub struct WasmWorld {
     world: World,
     transforms: Vec<f32>,
     cars: Vec<f32>,
+    walkers: Vec<f32>,
 }
 
 #[wasm_bindgen]
@@ -33,6 +34,7 @@ impl WasmWorld {
             world: World::new(seed, bodies),
             transforms: Vec::new(),
             cars: Vec::new(),
+            walkers: Vec::new(),
         }
     }
 
@@ -49,6 +51,7 @@ impl WasmWorld {
             world: World::with_map(seed, bodies, tile_size, surfaces.collect()),
             transforms: Vec::new(),
             cars: Vec::new(),
+            walkers: Vec::new(),
         }
     }
 
@@ -93,7 +96,7 @@ impl WasmWorld {
     /// See [`World::add_car`].
     pub fn add_car(
         &mut self,
-        file: &CarFile,
+        file: &NumberFile,
         x: f32,
         y: f32,
         z: f32,
@@ -102,7 +105,7 @@ impl WasmWorld {
         Ok(self.world.add_car(spec(file)?, [x, y, z], yaw))
     }
 
-    pub fn set_car_spec(&mut self, id: u32, file: &CarFile) -> Result<(), JsError> {
+    pub fn set_car_spec(&mut self, id: u32, file: &NumberFile) -> Result<(), JsError> {
         self.world.set_car_spec(id, spec(file)?);
         Ok(())
     }
@@ -131,6 +134,54 @@ impl WasmWorld {
             stability,
         };
         self.world.set_controls(id, controls);
+    }
+
+    /// See [`World::add_walker`]. `file` is `packages/content/walker.json`.
+    pub fn add_walker(
+        &mut self,
+        file: &NumberFile,
+        x: f32,
+        y: f32,
+        z: f32,
+        yaw: f32,
+    ) -> Result<u32, JsError> {
+        let spec = WalkerSpec::read(&|path| file.number(path).map(|value| value as f32))?;
+        Ok(self.world.add_walker(spec, [x, y, z], yaw))
+    }
+
+    pub fn remove_walker(&mut self, id: u32) {
+        self.world.remove_walker(id);
+    }
+
+    pub fn set_stride(&mut self, id: u32, x: f32, z: f32, run: bool, jump: bool) {
+        let towards = [x, z];
+        self.world.set_stride(id, Stride { towards, run, jump });
+    }
+
+    /// See [`World::enter_car`].
+    pub fn enter_car(&mut self, id: u32) -> Option<u32> {
+        self.world.enter_car(id)
+    }
+
+    /// See [`World::seat`].
+    pub fn seat(&mut self, id: u32, car: u32) -> bool {
+        self.world.seat(id, car)
+    }
+
+    /// See [`World::leave_car`].
+    pub fn leave_car(&mut self, id: u32) -> bool {
+        self.world.leave_car(id)
+    }
+
+    /// Refreshes the numbers of all walkers and returns their address in WASM memory.
+    pub fn read_walkers(&mut self) -> *const f32 {
+        self.world.write_walkers(&mut self.walkers);
+        self.walkers.as_ptr()
+    }
+
+    /// How many numbers `read_walkers` wrote.
+    pub fn walkers_len(&self) -> usize {
+        self.walkers.len()
     }
 
     /// 0 is dry, 1 wet and 2 snowy.

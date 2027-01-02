@@ -38,7 +38,7 @@
   "heights.overtureHeight": "Overture: balandlik",
   "heights.overtureLevels": "Overture: qavatlar",
   "heights.estimate": "Taxmin",
-  "help.drive": "Haydash: WASD yoki strelkalar. Qoʻl tormozi: probel. Burilish: Q va E, avariya: X, chiroq: L, signal: H. Kamera: C, yoʻlga qaytish: R, mashina: V, rang: B, menyu: Esc.",
+  "help.drive": "Haydash: WASD yoki strelkalar. Qoʻl tormozi: probel. Burilish: Q va E, avariya: X, chiroq: L, signal: H. Kamera: C, yoʻlga qaytish: R, mashina: V, rang: B, menyu: Esc. Tushish: F.",
   "view.chase": "Kamera: orqadan",
   "view.bonnet": "Kamera: kapot",
   "view.free": "Kamera: erkin",
@@ -99,5 +99,12 @@
   "signal.left": "Chapga burilish",
   "signal.right": "Oʻngga burilish",
   "signal.hazard": "Avariya chirogʻi",
-  "signal.horn": "Signal"
+  "signal.horn": "Signal",
+  "help.walk": "Yurish: WASD, yugurish: Shift, sakrash: probel. Qarash: sudrang. Mashinaga oʻtirish: F, mashinani chaqirish: R, kamera: C, menyu: Esc.",
+  "view.walk": "Kamera: odam",
+  "walk.enter": "Oʻtirish",
+  "walk.leave": "Tushish",
+  "car.call": "Mashinani chaqirish",
+  "door.moving": "Avval toʻxtang",
+  "door.room": "Tushishga joy yoʻq"
 }

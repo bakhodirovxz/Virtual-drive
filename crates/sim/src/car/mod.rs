@@ -6,7 +6,7 @@ mod spec;
 use crate::STEP_SECONDS as DT;
 use crate::hash::StateHasher;
 use crate::surface::{Surface, Weather};
-use rapier3d::na::ComplexField;
+use rapier3d::na::{ComplexField, RealField};
 use rapier3d::prelude::*;
 pub use spec::{CarError, CarSpec};
 use std::f32::consts::{PI, TAU};
@@ -225,6 +225,49 @@ impl Car {
         self.fuel = self.fuel.min(spec.tank);
         self.spec = spec;
         self.build_body(physics);
+    }
+
+    /// Direction of the nose on the map, growing to the left.
+    pub(crate) fn yaw(&self, physics: &PhysicsWorld) -> f32 {
+        let ahead = physics.bodies[self.body].rotation() * -Vector::Z;
+        RealField::atan2(-ahead.x, -ahead.z)
+    }
+
+    /// Metres between a point and the outline of the car on the map. Far above or below it, it
+    /// is out of reach.
+    pub(crate) fn distance(&self, physics: &PhysicsWorld, point: Vector) -> f32 {
+        let spec = &self.spec;
+        let local = physics.bodies[self.body]
+            .position()
+            .inverse_transform_point(point);
+        if local.y.abs() > spec.height {
+            return f32::MAX;
+        }
+        let middle = spec.length / 2.0 - spec.front_overhang - spec.wheelbase / 2.0;
+        length([
+            (local.x.abs() - spec.width / 2.0).max(0.0),
+            ((local.z - middle).abs() - spec.length / 2.0).max(0.0),
+        ])
+    }
+
+    /// From where to where somebody gets out, seen from the car: through the driver's door, the
+    /// other doors, and at last over the tail and the nose. `space` is kept to its sides.
+    pub(crate) fn ways_out(&self, space: f32) -> [[Vector; 2]; 6] {
+        let spec = &self.spec;
+        let [cabin, behind] = spec.cabin;
+        let (front, rear) = (behind - cabin * 0.1, behind + cabin * 0.25);
+        let side = spec.width / 2.0 + space;
+        let nose = -(spec.wheelbase / 2.0 + spec.front_overhang);
+        let tail = nose + spec.length;
+        let way = |x: f32, z: f32, from: f32| [Vector::new(0.0, 0.0, from), Vector::new(x, 0.0, z)];
+        [
+            way(-side, front, front),
+            way(side, front, front),
+            way(-side, rear, rear),
+            way(side, rear, rear),
+            way(0.0, tail + space, rear),
+            way(0.0, nose - space, front),
+        ]
     }
 
     pub(crate) fn set_controls(&mut self, controls: Controls) {

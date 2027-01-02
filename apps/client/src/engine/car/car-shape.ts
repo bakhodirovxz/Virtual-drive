@@ -21,6 +21,8 @@ export interface CarShape {
   paint: Shape;
   /** Lamps, grilles, seams and everything else with a colour of its own. */
   parts: Shape;
+  /** Whoever sits at the wheel, so that the seat can be empty. */
+  driver: Shape;
   glass: Shape;
   /** The middle of the front and of the rear number plate. */
   plates: Point[];
@@ -88,6 +90,7 @@ export function shapeCar(file: CarFile, fine = true): CarShape {
     : [0, 0.25, 0.5, 0.745, 0.95, 1];
   const plates: Point[] = [];
   const [paint, parts, glass] = [new Shape(), new Shape(), new Shape()];
+  const driver = new Shape();
 
   drawBody();
   drawCabin();
@@ -96,7 +99,7 @@ export function shapeCar(file: CarFile, fine = true): CarShape {
   drawSides();
   drawGaps();
   if (fine) drawInside();
-  return { paint, parts, glass, plates, wheel: shapeWheel(wheels.radius, look.rim, fine) };
+  return { paint, parts, driver, glass, plates, wheel: shapeWheel(wheels.radius, look.rim, fine) };
 
   function drawBody(): void {
     // Close together where the corners bend and around the wheels.
@@ -668,18 +671,18 @@ export function shapeCar(file: CarFile, fine = true): CarShape {
     const neck = head - 0.13;
     const z = seat - 0.13;
     const middle = (neck + sill - 0.12) / 2;
-    blob(parts, [x, middle, z], [0.2, neck - middle, 0.11], SHIRT, 0.6);
+    blob(driver, [x, middle, z], [0.2, neck - middle, 0.11], SHIRT, 0.6);
     limb([x, neck - 0.05, z], [x, head, z - 0.01], 0.05, FACE);
-    blob(parts, [x, head, z - 0.015], [0.075, 0.115, 0.095], FACE, 0.9);
-    blob(parts, [x, head + 0.045, z + 0.012], [0.083, 0.083, 0.095], HAIR, 0.9);
-    parts.box([x, head + 0.015, z - 0.108], [0.13, 0.03, 0.02], RUBBER);
+    blob(driver, [x, head, z - 0.015], [0.075, 0.115, 0.095], FACE, 0.9);
+    blob(driver, [x, head + 0.045, z + 0.012], [0.083, 0.083, 0.095], HAIR, 0.9);
+    driver.box([x, head + 0.015, z - 0.108], [0.13, 0.03, 0.02], RUBBER);
     for (const hand of SIDES) {
       const shoulder: Point = [x + hand * 0.18, neck - 0.07, z];
       const elbow: Point = [x + hand * 0.25, sill + 0.03, mix(z, wheelZ, 0.5)];
       const grip: Point = [x + hand * 0.165, wheelY + 0.06, wheelZ - 0.01];
       limb(shoulder, elbow, 0.05, SHIRT);
       limb(elbow, grip, 0.036, FACE);
-      blob(parts, grip, [0.035, 0.045, 0.04], FACE, 0.9);
+      blob(driver, grip, [0.035, 0.045, 0.04], FACE, 0.9);
     }
   }
 
@@ -694,7 +697,7 @@ export function shapeCar(file: CarFile, fine = true): CarShape {
         return [at(0), at(1), at(2)];
       }),
     );
-    drawNet(net, () => [parts, tint], { closed: true, flip: true });
+    drawNet(net, () => [driver, tint], { closed: true, flip: true });
   }
 
   /** Three invented emblems: a flash, two humps, and a cut stone. */

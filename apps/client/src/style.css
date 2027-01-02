@@ -192,6 +192,19 @@ button[aria-pressed='true'] {
   height: 1.5rem;
 }
 
+.door {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.refusal {
+  position: fixed;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 .signals {
   display: flex;
   gap: 0.25rem;

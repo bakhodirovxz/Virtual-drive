@@ -3,8 +3,16 @@ import { expect, test } from 'vitest';
 import chaqmoq from '@tosh/content/cars/chaqmoq.json';
 import karvon from '@tosh/content/cars/karvon.json';
 import zumrad from '@tosh/content/cars/zumrad.json';
+import walker from '@tosh/content/walker.json';
 import script from '../../sim/tests/determinism.json';
-import { CAR_LAYOUT, FLOATS_PER_BODY, FLOATS_PER_CAR, Simulation, type Push } from './index';
+import {
+  CAR_LAYOUT,
+  FLOATS_PER_BODY,
+  FLOATS_PER_CAR,
+  FLOATS_PER_WALKER,
+  Simulation,
+  type Push,
+} from './index';
 
 const wasm = readFileSync(new URL('../pkg/sim_wasm_bg.wasm', import.meta.url));
 const pushes = script.pushes as unknown as Push[];
@@ -63,6 +71,26 @@ test.each(script.drive.cases)(
       }
       sim.step();
     }
+    expect(sim.stateHash().toString(16).padStart(16, '0')).toBe(hash);
+    sim.dispose();
+  },
+);
+
+test.each(script.walk.cases)(
+  'a walker gives the native hash after $steps steps',
+  async ({ steps, hash }) => {
+    const { boxes, strides, stridesEvery, doorEvery } = script.walk;
+    const sim = await Simulation.create(3, boxes, wasm);
+    sim.addCar(zumrad, [2, 0, 2], 0.5);
+    const id = sim.addWalker(walker, [4, 0, 2], 0);
+    for (let step = 0; step < steps; step++) {
+      const [east = 0, south = 0, run, jump] =
+        strides[Math.floor(step / stridesEvery) % strides.length] ?? [];
+      sim.setStride(id, { east, south, run: run === 1, jump: jump === 1 });
+      if (step % doorEvery === 20 && !sim.leaveCar(id)) sim.enterCar(id);
+      sim.step();
+    }
+    expect(sim.readWalkers()).toHaveLength(FLOATS_PER_WALKER);
     expect(sim.stateHash().toString(16).padStart(16, '0')).toBe(hash);
     sim.dispose();
   },

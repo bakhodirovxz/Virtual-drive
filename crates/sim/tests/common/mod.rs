@@ -3,7 +3,7 @@
 
 use rapier3d::na::{ComplexField, RealField};
 use serde_json::Value;
-use sim::{CarError, CarId, CarSpec, Controls, FLOATS_PER_CAR, Input, Surface, World};
+use sim::{CarError, CarId, CarSpec, Controls, FLOATS_PER_CAR, Input, Surface, WalkerSpec, World};
 
 pub const CARS: [(&str, &str); 3] = [
     (
@@ -34,6 +34,12 @@ pub fn json(name: &str) -> Value {
 
 pub fn spec(name: &str) -> CarSpec {
     read(&json(name)).expect("a complete car")
+}
+
+pub fn person() -> WalkerSpec {
+    let text = include_str!("../../../../packages/content/walker.json");
+    let json: Value = serde_json::from_str(text).expect("valid JSON");
+    WalkerSpec::read(&|path| json.get(path)?.as_f64().map(|v| v as f32)).expect("complete")
 }
 
 pub const GAS: Controls = Controls {

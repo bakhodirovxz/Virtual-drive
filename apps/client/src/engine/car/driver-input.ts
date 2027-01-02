@@ -2,21 +2,41 @@ import type { Device, Held } from './steering';
 
 /** Things that happen once when a key or button goes down. */
 export type Action =
-  'camera' | 'reset' | 'nextCar' | 'paint' | 'menu' | 'lights' | 'left' | 'right' | 'hazard';
+  | 'camera'
+  | 'reset'
+  | 'nextCar'
+  | 'paint'
+  | 'menu'
+  | 'lights'
+  | 'left'
+  | 'right'
+  | 'hazard'
+  | 'door';
+
+/** Where somebody on foot wants to go, as seen on the screen. */
+export interface Walk {
+  right: number;
+  ahead: number;
+  run: boolean;
+  jump: boolean;
+}
 
 /** Physical keys, so WASD stays in place on a Russian layout. */
-const HELD_KEYS: Record<string, 'left' | 'right' | 'gas' | 'brake' | 'handbrake' | 'horn'> = {
-  KeyW: 'gas',
-  ArrowUp: 'gas',
-  KeyS: 'brake',
-  ArrowDown: 'brake',
-  KeyA: 'left',
-  ArrowLeft: 'left',
-  KeyD: 'right',
-  ArrowRight: 'right',
-  Space: 'handbrake',
-  KeyH: 'horn',
-};
+const HELD_KEYS: Record<string, 'left' | 'right' | 'gas' | 'brake' | 'handbrake' | 'horn' | 'run'> =
+  {
+    KeyW: 'gas',
+    ArrowUp: 'gas',
+    KeyS: 'brake',
+    ArrowDown: 'brake',
+    KeyA: 'left',
+    ArrowLeft: 'left',
+    KeyD: 'right',
+    ArrowRight: 'right',
+    Space: 'handbrake',
+    KeyH: 'horn',
+    ShiftLeft: 'run',
+    ShiftRight: 'run',
+  };
 const ACTION_KEYS: Record<string, Action> = {
   KeyC: 'camera',
   KeyR: 'reset',
@@ -27,12 +47,15 @@ const ACTION_KEYS: Record<string, Action> = {
   KeyQ: 'left',
   KeyE: 'right',
   KeyX: 'hazard',
+  KeyF: 'door',
 };
-/** Buttons of a standard gamepad: the triggers, the lower button and the left stick. */
+/** Buttons of a standard gamepad: the triggers, the lower button and the left stick.
+ * On foot the right trigger runs and the lower button jumps. */
 const PAD = { brake: 6, gas: 7, handbrake: 0, horn: 10 };
-/** The upper button, view, right, left, menu, the cross up and down, and the two bumpers. */
+/** The right stick, view, right, left, menu, the cross up and down, the two bumpers, and the upper
+ * button. */
 const ACTION_BUTTONS: Record<number, Action> = {
-  3: 'camera',
+  11: 'camera',
   8: 'reset',
   1: 'nextCar',
   2: 'paint',
@@ -41,6 +64,7 @@ const ACTION_BUTTONS: Record<number, Action> = {
   13: 'hazard',
   4: 'left',
   5: 'right',
+  3: 'door',
 };
 const DEAD_ZONE = 0.1;
 const LOOK_RADIANS_PER_PIXEL = 0.005;
@@ -87,7 +111,7 @@ export class DriverInput {
   }
 
   /** Call once a frame. */
-  read(seconds: number): Held & { horn: boolean } {
+  read(seconds: number): Held & { horn: boolean; walk: Walk } {
     const pad = navigator.getGamepads().find((p) => p?.connected && p.mapping === 'standard');
     const button = (i: number) => pad?.buttons[i]?.value ?? 0;
     for (const [key, action] of Object.entries(ACTION_BUTTONS)) {
@@ -108,22 +132,39 @@ export class DriverInput {
 
     const keys = new Set([...this.#held].map((code) => HELD_KEYS[code]));
     const pads = [axis(0), button(PAD.gas), button(PAD.brake), button(PAD.handbrake)];
-    if ([...keys].some((key) => key !== 'horn')) this.#device = 'keyboard';
+    if ([...keys].some((key) => key !== 'horn' && key !== 'run')) this.#device = 'keyboard';
     else if (pads.some((value) => Math.abs(value) > 0.05)) this.#device = 'gamepad';
     const horn = this.driving && (keys.has('horn') || button(PAD.horn) > 0.5);
-    const nothing = { steer: 0, throttle: 0, brake: 0, handbrake: 0, device: this.#device, horn };
-    if (!this.driving) return nothing;
+    const side = Number(keys.has('right')) - Number(keys.has('left'));
+    const ahead = Number(keys.has('gas')) - Number(keys.has('brake'));
+    const walk: Walk = {
+      right: side || axis(0),
+      ahead: ahead || -axis(1),
+      run: keys.has('run') || button(PAD.gas) > 0.5,
+      jump: keys.has('handbrake') || button(PAD.handbrake) > 0.5,
+    };
+    const nothing = {
+      steer: 0,
+      throttle: 0,
+      brake: 0,
+      handbrake: 0,
+      device: this.#device,
+      horn,
+      walk,
+    };
+    if (!this.driving) return { ...nothing, walk: { right: 0, ahead: 0, run: false, jump: false } };
     if (this.#device === 'gamepad') {
       const [steer = 0, throttle = 0, brake = 0, handbrake = 0] = pads;
-      return { steer, throttle, brake, handbrake, device: 'gamepad', horn };
+      return { steer, throttle, brake, handbrake, device: 'gamepad', horn, walk };
     }
     return {
-      steer: Number(keys.has('right')) - Number(keys.has('left')),
+      steer: side,
       throttle: Number(keys.has('gas')),
       brake: Number(keys.has('brake')),
       handbrake: Number(keys.has('handbrake')),
       device: 'keyboard',
       horn,
+      walk,
     };
   }
 

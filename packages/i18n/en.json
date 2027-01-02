@@ -38,7 +38,7 @@
   "heights.overtureHeight": "Overture: height",
   "heights.overtureLevels": "Overture: levels",
   "heights.estimate": "Estimate",
-  "help.drive": "Drive: WASD or arrows. Handbrake: space. Indicators: Q and E, hazard lights: X, lights: L, horn: H. Camera: C, back to the road: R, car: V, paint: B, menu: Esc.",
+  "help.drive": "Drive: WASD or arrows. Handbrake: space. Indicators: Q and E, hazard lights: X, lights: L, horn: H. Camera: C, back to the road: R, car: V, paint: B, menu: Esc. Get out: F.",
   "view.chase": "Camera: behind",
   "view.bonnet": "Camera: bonnet",
   "view.free": "Camera: free",
@@ -99,5 +99,12 @@
   "signal.left": "Turn left",
   "signal.right": "Turn right",
   "signal.hazard": "Hazard lights",
-  "signal.horn": "Horn"
+  "signal.horn": "Horn",
+  "help.walk": "Walk: WASD, run: Shift, jump: space. Look: drag. Get into the car: F, call the car: R, camera: C, menu: Esc.",
+  "view.walk": "Camera: on foot",
+  "walk.enter": "Get in",
+  "walk.leave": "Get out",
+  "car.call": "Call the car",
+  "door.moving": "Stop first",
+  "door.room": "No room to get out"
 }

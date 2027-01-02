@@ -7,6 +7,7 @@ mod car;
 mod hash;
 mod surface;
 mod tile;
+mod walker;
 
 use car::Car;
 pub use car::{CarError, CarSpec, Controls, FLOATS_PER_CAR};
@@ -17,6 +18,8 @@ use rapier3d::prelude::*;
 use std::collections::{BTreeMap, VecDeque};
 pub use surface::{Surface, Weather};
 pub use tile::TileError;
+use walker::Walker;
+pub use walker::{FLOATS_PER_WALKER, Stride, WalkerSpec};
 
 pub const STEPS_PER_SECOND: u32 = 60;
 pub const STEP_SECONDS: f32 = 1.0 / STEPS_PER_SECOND as f32;
@@ -78,7 +81,10 @@ impl Map {
 /// Number of a car in its world. It is not used again after the car has left.
 pub type CarId = u32;
 
-/// Cars and boxes on an endless floor, or on the tiles of a town.
+/// Number of somebody on foot or in a car. It is not used again after they have left.
+pub type WalkerId = u32;
+
+/// People, cars and boxes on an endless floor, or on the tiles of a town.
 pub struct World {
     physics: PhysicsWorld,
     map: Option<Map>,
@@ -88,6 +94,8 @@ pub struct World {
     boxes: Vec<RigidBodyHandle>,
     cars: BTreeMap<CarId, Car>,
     next_car: CarId,
+    walkers: BTreeMap<WalkerId, Walker>,
+    next_walker: WalkerId,
     rng: ChaCha8Rng,
     tick: u32,
 }
@@ -146,6 +154,8 @@ impl World {
             boxes,
             cars: BTreeMap::new(),
             next_car: 0,
+            walkers: BTreeMap::new(),
+            next_walker: 0,
             rng,
             tick: 0,
         }
@@ -290,6 +300,74 @@ impl World {
         }
     }
 
+    /// Puts somebody on the ground at `at`. `yaw` is like that of a car.
+    pub fn add_walker(&mut self, spec: WalkerSpec, at: [f32; 3], yaw: f32) -> WalkerId {
+        let id = self.next_walker;
+        self.next_walker += 1;
+        self.walkers
+            .insert(id, Walker::new(spec, Vector::from(at), yaw));
+        id
+    }
+
+    pub fn remove_walker(&mut self, id: WalkerId) {
+        self.walkers.remove(&id);
+    }
+
+    /// Where somebody walks from the next step on, until it is called again.
+    pub fn set_stride(&mut self, id: WalkerId, stride: Stride) {
+        if let Some(walker) = self.walkers.get_mut(&id) {
+            walker.set_stride(stride);
+        }
+    }
+
+    /// Gets into the car that is within reach. `None` when there is none, or somebody else was
+    /// quicker.
+    pub fn enter_car(&mut self, id: WalkerId) -> Option<CarId> {
+        let taken = self.taken_cars();
+        let walker = self.walkers.get_mut(&id)?;
+        if walker.near().is_some_and(|car| taken.contains(&car)) {
+            return None;
+        }
+        walker.enter()
+    }
+
+    /// Puts somebody into a car without a walk to it, for the start of a game. Returns `false`
+    /// when there is no such car, or somebody sits in it.
+    pub fn seat(&mut self, id: WalkerId, car: CarId) -> bool {
+        let free = self.cars.contains_key(&car) && !self.taken_cars().contains(&car);
+        if let Some(walker) = self.walkers.get_mut(&id).filter(|_| free) {
+            walker.seat(car);
+        }
+        free
+    }
+
+    /// Gets out beside the car. Returns `false` while it moves, and where there is no room.
+    pub fn leave_car(&mut self, id: WalkerId) -> bool {
+        let Some(walker) = self.walkers.get_mut(&id) else {
+            return false;
+        };
+        let Some(car) = walker.car.and_then(|car| self.cars.get_mut(&car)) else {
+            return false;
+        };
+        let out = walker.leave(&self.physics, car);
+        if out {
+            car.set_controls(Controls::PARKED);
+        }
+        out
+    }
+
+    fn taken_cars(&self) -> Vec<CarId> {
+        self.walkers.values().filter_map(|w| w.car).collect()
+    }
+
+    /// Writes [`FLOATS_PER_WALKER`] numbers per walker into `out`, in the order of their numbers.
+    pub fn write_walkers(&self, out: &mut Vec<f32>) {
+        out.clear();
+        for walker in self.walkers.values() {
+            walker.write(out);
+        }
+    }
+
     pub fn set_weather(&mut self, weather: Weather) {
         self.weather = weather;
     }
@@ -340,6 +418,10 @@ impl World {
         for car in self.cars.values_mut() {
             car.feel_crash(&self.physics);
         }
+        let taken = self.taken_cars();
+        for walker in self.walkers.values_mut() {
+            walker.step(&self.physics, self.map.as_ref(), &self.cars, &taken);
+        }
         self.tick = self.tick.wrapping_add(1);
     }
 
@@ -380,6 +462,9 @@ impl World {
         }
         for car in self.cars.values() {
             car.hash(&self.physics, &mut hasher);
+        }
+        for walker in self.walkers.values() {
+            walker.hash(&mut hasher);
         }
         hasher.finish()
     }

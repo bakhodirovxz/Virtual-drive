@@ -1,0 +1,14 @@
+{
+  "$schema": "./schema/walking.schema.json",
+  "note": "How walking feels to the player. How a body moves is in walker.json.",
+  "camera": {
+    "behind": 3.1,
+    "height": 1.5,
+    "slope": 0.16,
+    "fov": 62,
+    "follow_rate": 1.6,
+    "look_back_seconds": 1.2
+  },
+  "door_seconds": 0.8,
+  "message_seconds": 2.5
+}
