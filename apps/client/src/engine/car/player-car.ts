@@ -1,7 +1,8 @@
 import { CAR_LAYOUT, FLOATS_PER_CAR, type Simulation } from '@tosh/sim-wasm';
 import { Vector3, type PerspectiveCamera, type Scene } from 'three/webgpu';
 import type { Road } from '../map/plan-files';
-import { CarCamera, type CarView } from './car-camera';
+import type { SavedGame } from '../saved-game';
+import { CarCamera, type CarView, type Stage } from './car-camera';
 import { CarModel } from './car-model';
 import { CAR_NAMES, carFile, onCarChange, type CarName } from './cars';
 import { nearestLane, type Lane } from './roads';
@@ -37,7 +38,7 @@ export class PlayerCar {
   #name: CarName = CAR_NAMES[0];
   #model: CarModel | null = null;
   /** The chosen paint of each car. */
-  readonly #paints = new Map<CarName, number>();
+  #paints: SavedGame['paints'] = {};
   #braking = false;
   #id: number | null = null;
   #roads: readonly Road[] | null = null;
@@ -82,6 +83,10 @@ export class PlayerCar {
     this.#camera.view = view;
   }
 
+  set stage(stage: Stage | null) {
+    this.#camera.stage = stage;
+  }
+
   setRoads(roads: readonly Road[]): void {
     this.#roads = roads;
   }
@@ -101,19 +106,49 @@ export class PlayerCar {
 
   next(): void {
     const index = CAR_NAMES.indexOf(this.#name);
-    this.#name = CAR_NAMES[(index + 1) % CAR_NAMES.length] ?? this.#name;
+    this.choose(CAR_NAMES[(index + 1) % CAR_NAMES.length] ?? this.#name);
+  }
+
+  choose(name: CarName): void {
+    this.#name = name;
     this.reset();
   }
 
   /** The next colour, for this car only. */
   repaint(): void {
-    this.#paints.set(this.#name, (this.#paints.get(this.#name) ?? 0) + 1);
+    this.paint(this.#paint + 1);
+  }
+
+  /** One of the colours of this car, counted from 0. */
+  paint(index: number): void {
+    this.#paints[this.#name] = index % carFile(this.#name).look.colours.length;
     this.#model?.setColour(this.colour);
   }
 
+  /** The car and the paints of an earlier visit. Call it before the car appears. */
+  restore({ car, paints }: SavedGame): void {
+    this.#name = car;
+    this.#paints = { ...paints };
+  }
+
+  /** Null while the car stands nowhere. */
+  save(): Omit<SavedGame, 'area'> | null {
+    const { x, z } = this.#wish ?? this.position;
+    const yaw = this.#wish?.yaw ?? this.yaw;
+    return this.placed ? { car: this.#name, paints: { ...this.#paints }, x, z, yaw } : null;
+  }
+
+  /** What is chosen now, also while the car is on its way. */
+  get chosen(): { car: CarName; paint: number } {
+    return { car: this.#name, paint: this.#paint };
+  }
+
+  get #paint(): number {
+    return (this.#paints[this.#name] ?? 0) % carFile(this.#name).look.colours.length;
+  }
+
   get colour(): string {
-    const { colours } = carFile(this.#name).look;
-    return colours[(this.#paints.get(this.#name) ?? 0) % colours.length] ?? '#ffffff';
+    return carFile(this.#name).look.colours[this.#paint] ?? '#ffffff';
   }
 
   state(): DriveState | null {

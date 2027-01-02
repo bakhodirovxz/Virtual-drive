@@ -10,6 +10,13 @@ export interface Request {
   at: readonly [east: number, north: number, height: number, heading: number, pitch: number] | null;
   /** Share of the screen's pixels along each side that is drawn. Helps a machine without a GPU. */
   resolution: number;
+  /** Shows the numbers of the renderer and where the heights of the buildings come from. */
+  debug: boolean;
+}
+
+/** A plain visit to the town starts with the menu. A test, a tour and a given place do not. */
+export function wantsMenu({ scene, tour, at, measureSeconds }: Request): boolean {
+  return scene === 'town' && !tour && !at && measureSeconds === 0;
 }
 
 export function readRequest(search: string): Request {
@@ -20,8 +27,9 @@ export function readRequest(search: string): Request {
   const numbers = (query.get('at') ?? '').split(',').map(Number);
   const [east = 0, north = 0, height = 5, heading = 0, pitch = 0] = numbers;
   const resolution = Number(query.get('resolution'));
+  const plain = scene === 'bench' || scene === 'floor';
   return {
-    scene: scene === 'bench' || scene === 'floor' ? scene : 'town',
+    scene: plain ? scene : 'town',
     measureSeconds: seconds > 0 ? Math.min(seconds, 600) : 0,
     tour: tour === 'drive' || tour === 'map' ? tour : null,
     at:
@@ -29,5 +37,6 @@ export function readRequest(search: string): Request {
         ? [east, north, height, heading, pitch]
         : null,
     resolution: resolution > 0 ? Math.min(Math.max(resolution, 0.1), 1) : 1,
+    debug: plain || query.has('debug'),
   };
 }

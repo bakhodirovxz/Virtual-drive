@@ -5,7 +5,11 @@ import type { Engine } from '../engine/engine';
 const REFRESH_MS = 100;
 const KMH = 3.6;
 const VIEW_NAMES = { chase: 'view.chase', bonnet: 'view.bonnet', free: 'view.free' } as const;
-const CAR_LABELS = { chaqmoq: 'car.chaqmoq', karvon: 'car.karvon', zumrad: 'car.zumrad' } as const;
+export const CAR_LABELS = {
+  chaqmoq: 'car.chaqmoq',
+  karvon: 'car.karvon',
+  zumrad: 'car.zumrad',
+} as const;
 
 interface Props {
   engine: Engine;

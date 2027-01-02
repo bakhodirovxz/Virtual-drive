@@ -51,6 +51,7 @@ O'yin endi mashina bilan eng yaqin yo'l bo'lagida ochiladi. `?at=` va `?tour=` a
 | Yo'lga qaytish (mashina tuzaladi) | R | View |
 | Boshqa mashina | V | o'ng tugma |
 | Bo'yoq rangi | B | chap tugma |
+| Menyu | Esc | Start |
 
 - Boshqaruv va kamera sonlari: [driving.json](../../packages/content/driving.json). Mashina fayli `pnpm dev` paytida
   saqlansa, mashina o'yinni qayta ochmasdan o'zgaradi.
@@ -64,7 +65,15 @@ O'yin endi mashina bilan eng yaqin yo'l bo'lagida ochiladi. `?at=` va `?tour=` a
   Ko'chada ko'p mashina paydo bo'lganda uzoqdagilari yengil shaklda chizilishi kerak.
 - Haqiqiy yo'llardagi bot: `cargo run --release -p sim --example drive_roads -- tools/mapgen/data/build/yangiyol 10`
 
-Hali yo'q: ovoz (M4), sensorli boshqaruv va tugmalarni almashtirish (M5), salon ichidan ko'rinish.
+- O'yin menyu bilan ochiladi: mashina ko'chada turadi, yonida garaj (mashina va rang), joy, grafika va "Boshlash" yoki
+  "Davom etish" tugmasi. `?at=`, `?tour=` va `?scene=` menyusiz ochiladi. Joylar [places.json](../../packages/content/places.json) da.
+- Oxirgi mashina, rang va joy brauzerning o'zida (`localStorage`) saqlanadi va Phase 3 da serverga ko'chadi. Mashina
+  saqlangan nuqtaga eng yaqin yo'l bo'lagida paydo bo'ladi.
+- Grafika: "Yuqori" soyali va to'liq masofali, "O'rtacha" telefon masofalarida va soyasiz, "Past" bundan tashqari kam pikselli.
+- FPS paneli va "Balandlik manbasi" endi faqat `?debug` bilan ko'rinadi, `?scene=bench` da doim ko'rinadi.
+- Mashina almashganda yoki yo'lga qaytganda bosib turilgan gaz unutiladi. Ilgari yangi mashina o'zi yurib ketardi.
+
+Hali yo'q: ovoz va uning sozlamasi (M4), sensorli boshqaruv va tugmalarni almashtirish (M5), salon ichidan ko'rinish.
 
 ## Ochiq savol
 

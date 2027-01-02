@@ -21,7 +21,8 @@ import {
 import type { Backend } from './backend';
 import { BenchRecorder } from './bench-recorder';
 import { buildBenchScene } from './bench-scene';
-import type { CarView } from './car/car-camera';
+import type { CarView, Stage } from './car/car-camera';
+import type { CarName } from './car/cars';
 import { DriverInput, type Action } from './car/driver-input';
 import { PlayerCar, type DriveState } from './car/player-car';
 import { FixedClock } from './fixed-clock';
@@ -30,7 +31,9 @@ import { FreeCamera } from './free-camera';
 import { loadManifest, type Manifest } from './map/manifest';
 import type { Outline, Road } from './map/plan-files';
 import { Town } from './map/town';
+import { GRAPHICS, type Quality } from './quality';
 import type { Request } from './request';
+import type { SavedGame } from './saved-game';
 import { Sun } from './sun';
 import { around, straight, Tour, type Spot } from './tour';
 
@@ -45,9 +48,14 @@ export interface EngineOptions {
   canvas: HTMLCanvasElement;
   backend: Backend;
   request: Request;
+  quality: Quality;
+  /** Where the last visit ended. */
+  saved: SavedGame | null;
   onStats: (stats: Stats) => void;
   /** The GPU connection is gone. The engine has stopped and must be disposed. */
   onLost: (backend: Backend) => void;
+  /** The player pressed the menu button of a keyboard or gamepad. */
+  onMenu: () => void;
 }
 
 /** What a tour saw. Read by the tests and by bench/run.mjs. */
@@ -88,8 +96,6 @@ const FLOOR_BOXES = 100;
 /** Same size as the boxes in crates/sim. */
 const BOX_SIZE = [1, 0.8, 0.6] as const;
 const PUSH: Push = [3, 8, -3];
-/** Sharper than this costs phones a lot and is hard to see. */
-const MAX_PIXEL_RATIO = 2;
 /** In the bench the boxes are pushed this often, because sleeping bodies cost nothing. */
 const BENCH_PUSH_STEPS = 120;
 /** The camera stays this far above whatever is solid below it. */
@@ -101,11 +107,6 @@ const TOUR_HEIGHT = 10;
 const TOUR_SPEEDS = { drive: 120 / 3.6, map: 400 };
 /** Everything must have been quiet for this long before GPU memory is read. */
 const QUIET_MS = 1500;
-
-/** A phone gets the phone distances, and no shadows. */
-function isPhone(): boolean {
-  return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
-}
 
 export class Engine {
   readonly #renderer: WebGPURenderer;
@@ -119,6 +120,8 @@ export class Engine {
   readonly #input: DriverInput;
   readonly #car: PlayerCar | null = null;
   #view: View = 'free';
+  /** In the menu the car stands still and the camera walks round it. */
+  #menu = false;
   readonly #clock = new FixedClock();
   readonly #meter = new FrameMeter();
   readonly #resize: ResizeObserver;
@@ -155,14 +158,14 @@ export class Engine {
     try {
       // three.js itself moves to WebGL 2 when WebGPU has no adapter.
       await renderer.init();
-      const phone = isPhone();
+      const { lod, fine } = GRAPHICS[options.quality];
       const town = manifest
         ? await Town.load(
             {
               base: MAP_BASE,
               manifest,
-              lod: manifest.lod[phone ? 'phone' : 'pc'],
-              shadows: !phone,
+              lod: manifest.lod[lod],
+              shadows: fine,
               simulation,
             },
             renderer,
@@ -193,8 +196,9 @@ export class Engine {
     this.#boxes = town ? null : this.#buildBoxes(FLOOR_BOXES);
     this.#input = new DriverInput(options.canvas, (action) => this.#act(action));
     if (town && manifest) {
-      this.#sun = new Sun(!isPhone(), options.request.resolution);
-      this.#car = new PlayerCar(simulation, this.#scene, !isPhone());
+      const { fine } = GRAPHICS[options.quality];
+      this.#sun = new Sun(fine, options.request.resolution);
+      this.#car = new PlayerCar(simulation, this.#scene, fine);
       this.#buildTownScene(town, this.#sun, manifest);
       this.#startDriving(town, this.#car);
     } else this.#buildFloorScene();
@@ -257,17 +261,57 @@ export class Engine {
     return { view: this.#view, drive: this.#car?.state() ?? null };
   }
 
+  /** The name of the map, for the places on it. */
+  get area(): string | undefined {
+    return this.#manifest?.area;
+  }
+
+  /** Parks the car for the menu, which covers this much of the screen. Null drives on. */
+  setMenu(stage: Stage | null): void {
+    const car = this.#car;
+    if (!car) return;
+    car.stage = stage;
+    if (this.#menu === (stage !== null)) return;
+    this.#menu = stage !== null;
+    this.#setView(this.#view === 'free' ? 'chase' : this.#view);
+  }
+
+  /** The car and its paint, counted from 0. */
+  garage(): { car: CarName; paint: number } | null {
+    return this.#car?.chosen ?? null;
+  }
+
+  chooseCar(name: CarName): void {
+    this.#input.release();
+    this.#car?.choose(name);
+  }
+
+  paintCar(index: number): void {
+    this.#car?.paint(index);
+  }
+
+  /** Everything that the next visit needs. Null when there is no car yet. */
+  save(): SavedGame | null {
+    const game = this.#car?.save();
+    return game && this.#manifest ? { area: this.#manifest.area, ...game } : null;
+  }
+
   nextView(): void {
     if (!this.#car || this.#tour) return;
     this.#setView(VIEWS[(VIEWS.indexOf(this.#view) + 1) % VIEWS.length] ?? 'chase');
   }
 
   resetCar(): void {
-    if (this.#view !== 'free') this.#car?.reset();
+    if (this.#view === 'free') return;
+    this.#input.release();
+    this.#car?.reset();
   }
 
   nextCar(): void {
-    if (this.#view !== 'free') this.#car?.next();
+    if (this.#view === 'free') return;
+    // Or the new car would drive off at once, because the old one was still under way.
+    this.#input.release();
+    this.#car?.next();
   }
 
   repaintCar(): void {
@@ -275,7 +319,9 @@ export class Engine {
   }
 
   #act(action: Action): void {
-    if (action === 'camera') this.nextView();
+    if (action === 'menu') this.#options.onMenu();
+    else if (this.#menu) return;
+    else if (action === 'camera') this.nextView();
     else if (action === 'reset') this.resetCar();
     else if (action === 'nextCar') this.nextCar();
     else this.repaintCar();
@@ -285,7 +331,7 @@ export class Engine {
     const car = this.#car;
     if (!car) return;
     this.#view = view;
-    this.#input.driving = view !== 'free';
+    this.#input.driving = view !== 'free' && !this.#menu;
     this.#input.release();
     if (view === 'free') {
       this.#camera.fov = FREE_FOV;
@@ -307,7 +353,9 @@ export class Engine {
         if (!this.#stopped) console.error(error);
       },
     );
-    const { at, tour } = this.#options.request;
+    const { request, saved } = this.#options;
+    const { at, tour } = request;
+    if (saved) car.restore(saved);
     if (!at && !tour) this.#setView('chase');
   }
 
@@ -374,11 +422,12 @@ export class Engine {
     const { at } = this.#options.request;
     const [east, north, heading] = manifest.start;
     const radians = Math.PI / 180;
-    this.#controls.yaw = -(at?.[3] ?? heading) * radians;
+    const last = at ? null : savedPlace(this.#options.saved, manifest);
+    this.#controls.yaw = last?.yaw ?? -(at?.[3] ?? heading) * radians;
     this.#controls.pitch = (at?.[4] ?? -5) * radians;
-    this.#flyTo(at?.[0] ?? east, -(at?.[1] ?? north), at?.[2]);
+    this.#flyTo(last?.x ?? at?.[0] ?? east, last?.z ?? -(at?.[1] ?? north), at?.[2]);
 
-    const { far } = manifest.lod[isPhone() ? 'phone' : 'pc'];
+    const { far } = manifest.lod[GRAPHICS[this.#options.quality].lod];
     this.#camera.near = 0.3;
     this.#camera.far = far * 1.5;
     this.#camera.updateProjectionMatrix();
@@ -405,8 +454,9 @@ export class Engine {
   #fitCanvas(): void {
     const { clientWidth: width, clientHeight: height } = this.#options.canvas;
     if (width === 0 || height === 0) return;
-    const { resolution } = this.#options.request;
-    this.#renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO) * resolution);
+    const { request, quality } = this.#options;
+    const sharp = Math.min(devicePixelRatio, GRAPHICS[quality].pixels);
+    this.#renderer.setPixelRatio(sharp * request.resolution);
     this.#renderer.setSize(width, height, false);
     this.#camera.aspect = width / height;
     this.#camera.updateProjectionMatrix();
@@ -419,7 +469,8 @@ export class Engine {
 
     const { scene } = this.#options.request;
     const seconds = Math.min(elapsed, 100) / 1000;
-    this.#car?.drive(this.#input.read(seconds), seconds);
+    const held = this.#input.read(seconds);
+    this.#car?.drive(this.#menu ? { ...held, handbrake: 1 } : held, seconds);
     const steps = this.#clock.advance(elapsed);
     for (let i = 0; i < steps; i++) {
       const push = this.#pushNext || (scene === 'bench' && ++this.#steps % BENCH_PUSH_STEPS === 0);
@@ -568,6 +619,14 @@ export class Engine {
     }
     boxes.instanceMatrix.needsUpdate = true;
   }
+}
+
+/** The last place, as long as it is on this map. */
+function savedPlace(saved: SavedGame | null, { area, bounds }: Manifest): SavedGame | null {
+  if (saved?.area !== area) return null;
+  const { x, z } = saved;
+  const inside = x > bounds.west && x < bounds.east && -z > bounds.south && -z < bounds.north;
+  return inside ? saved : null;
 }
 
 /** Every surface of the map, and the open ground last. */

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { readRequest } from './request';
+import { readRequest, wantsMenu } from './request';
 
 it('shows the town when nothing is asked', () => {
   expect(readRequest('')).toEqual({
@@ -8,6 +8,7 @@ it('shows the town when nothing is asked', () => {
     tour: null,
     at: null,
     resolution: 1,
+    debug: false,
   });
 });
 
@@ -37,4 +38,16 @@ it('draws fewer pixels only when asked, and never none', () => {
   expect(readRequest('?resolution=0.001').resolution).toBe(0.1);
   for (const bad of ['5', '0', '-1', 'x', ''])
     expect(readRequest(`?resolution=${bad}`).resolution).toBe(1);
+});
+
+it('shows the numbers of the renderer when asked, and always without a town', () => {
+  expect(readRequest('?debug').debug).toBe(true);
+  expect(readRequest('?scene=floor').debug).toBe(true);
+});
+
+it('begins with the menu only on a plain visit', () => {
+  for (const plain of ['', '?debug', '?backend=webgl2&resolution=0.1'])
+    expect(wantsMenu(readRequest(plain))).toBe(true);
+  for (const other of ['?scene=floor', '?scene=bench', '?tour=map', '?at=1,2', '?measure=5'])
+    expect(wantsMenu(readRequest(other))).toBe(false);
 });

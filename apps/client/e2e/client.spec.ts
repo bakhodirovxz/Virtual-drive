@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 // CI has no GPU and draws the town on its processor. These tests look at the page and not at
 // the sharpness of the picture, so they ask for a tenth of the pixels along each side.
-const FEW_PIXELS = 'resolution=0.1';
+const FEW_PIXELS = 'debug&resolution=0.1';
 
 const stats = (page: Page) => page.getByTestId('stats');
 
@@ -42,7 +42,7 @@ test('a missing WebGPU adapter falls back to WebGL 2', async ({ page }) => {
 });
 
 test('a lost WebGPU device continues on WebGL 2 and says so', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?debug');
   test.skip(!(await hasWebGpu(page)), 'this machine has no WebGPU adapter');
   await page.addInitScript(() => {
     const requestDevice = GPUAdapter.prototype.requestDevice;
@@ -56,7 +56,7 @@ test('a lost WebGPU device continues on WebGL 2 and says so', async ({ page }) =
     };
   });
   const errors = watchErrors(page);
-  await page.goto('/');
+  await page.goto('/?debug');
   await expect(stats(page)).toHaveAttribute('data-backend', 'webgpu');
   await page.evaluate(() => dispatchEvent(new Event('test:lose-device')));
   await expect(stats(page)).toHaveAttribute('data-backend', 'webgl2');
@@ -91,7 +91,7 @@ test.describe('language', () => {
   test('falls back to Uzbek, switches, and remembers the choice', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'uz');
-    await page.getByRole('combobox').selectOption('ru');
+    await page.getByLabel('Til').selectOption('ru');
     await expect(page).toHaveTitle('Ташкентская область');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
@@ -124,6 +124,42 @@ test('keys move the camera and stop when the window loses focus', async ({ page 
   expect(later.equals(moved)).toBe(true);
 });
 
+/** Runs in the page: what is cut off, too small to touch, or on top of something else. */
+const layoutProblems = () => {
+  const boxes = [...document.querySelectorAll('.panel, button')]
+    .filter((element) => element.checkVisibility())
+    .map((element) => ({
+      element,
+      name: element.className || element.tagName,
+      clipped: element.scrollWidth > element.clientWidth + 1,
+      small: element.matches('button, select') && element.clientHeight < 44,
+      rect: element.getBoundingClientRect(),
+    }));
+  const found = boxes
+    .filter(
+      ({ rect, clipped, small }) =>
+        clipped ||
+        small ||
+        rect.left < 0 ||
+        rect.top < 0 ||
+        rect.right > innerWidth ||
+        rect.bottom > innerHeight,
+    )
+    .map(({ name }) => name);
+  boxes.forEach((a, i) =>
+    boxes.slice(i + 1).forEach((b) => {
+      if (a.element.contains(b.element)) return;
+      const apart =
+        a.rect.right <= b.rect.left ||
+        b.rect.right <= a.rect.left ||
+        a.rect.bottom <= b.rect.top ||
+        b.rect.bottom <= a.rect.top;
+      if (!apart) found.push(`${a.name} overlaps ${b.name}`);
+    }),
+  );
+  return found;
+};
+
 const HEIGHTS = { uz: 'Balandlik manbasi', ru: 'Источник высоты', en: 'Height source' };
 
 for (const [width, height] of [
@@ -136,40 +172,15 @@ for (const [width, height] of [
     test(`layout fits ${width}x${height} in ${locale}`, async ({ browser }, info) => {
       const page = await browser.newPage({ locale, viewport: { width, height } });
       await page.goto(`/?backend=webgl2&${FEW_PIXELS}`);
+      const play = page.getByTestId('play');
+      await expect(play).toBeVisible();
+      const inMenu = await page.evaluate(layoutProblems);
+      await page.screenshot({ path: info.outputPath('menu.png') });
+      expect(inMenu).toEqual([]);
+      await play.click();
       await expect(page.locator('.minimap')).toBeVisible();
       await page.getByRole('button', { name: HEIGHTS[locale] }).click();
-      const problems = await page.evaluate(() => {
-        const boxes = [...document.querySelectorAll('.panel, button')]
-          .filter((element) => element.checkVisibility())
-          .map((element) => ({
-            name: element.className || element.tagName,
-            clipped: element.scrollWidth > element.clientWidth + 1,
-            small: element.matches('button, select') && element.clientHeight < 44,
-            rect: element.getBoundingClientRect(),
-          }));
-        const found = boxes
-          .filter(
-            ({ rect, clipped, small }) =>
-              clipped ||
-              small ||
-              rect.left < 0 ||
-              rect.top < 0 ||
-              rect.right > innerWidth ||
-              rect.bottom > innerHeight,
-          )
-          .map(({ name }) => name);
-        boxes.forEach((a, i) =>
-          boxes.slice(i + 1).forEach((b) => {
-            const apart =
-              a.rect.right <= b.rect.left ||
-              b.rect.right <= a.rect.left ||
-              a.rect.bottom <= b.rect.top ||
-              b.rect.bottom <= a.rect.top;
-            if (!apart) found.push(`${a.name} overlaps ${b.name}`);
-          }),
-        );
-        return found;
-      });
+      const problems = await page.evaluate(layoutProblems);
       await page.screenshot({ path: info.outputPath('layout.png') });
       expect(problems).toEqual([]);
       await page.close();

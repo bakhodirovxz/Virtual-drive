@@ -2,6 +2,7 @@ Cars, missions, shops and exam questions as JSON with JSON Schema. Filled in fro
 
 - `cars/*.json`: what each car is made of. `schema/car.schema.json` explains every number. `expected` holds the
   ranges that `cargo test` measures the car against.
+- `places.json`: where the menu can put the car, for each map.
 - `surfaces.json`: the grip of everything solid on the map, dry, wet and under snow.
 
 `pnpm test` checks the files against their schemas.

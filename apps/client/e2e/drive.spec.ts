@@ -8,8 +8,9 @@ test('the player drives off, stops, and changes the camera and the car', async (
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/?backend=webgl2&resolution=0.1');
+  await page.getByTestId('play').click({ timeout: 50_000 });
   const dashboard = page.getByTestId('dashboard');
-  await expect(dashboard).toBeVisible({ timeout: 50_000 });
+  await expect(dashboard).toBeVisible();
   expect(await speed(page)).toBeLessThan(2);
 
   await page.keyboard.down('KeyW');
@@ -22,6 +23,15 @@ test('the player drives off, stops, and changes the camera and the car', async (
   await expect(dashboard).toHaveAttribute('data-car', 'chaqmoq');
   await page.keyboard.press('KeyV');
   await expect(dashboard).toHaveAttribute('data-car', 'karvon');
+
+  // The gas that was held for the old car must not drive the new one away.
+  await page.keyboard.down('KeyW');
+  await expect.poll(() => speed(page), { timeout: 40_000 }).toBeGreaterThan(10);
+  await page.keyboard.press('KeyR');
+  await expect.poll(() => speed(page)).toBeLessThan(2);
+  await page.waitForTimeout(2000);
+  expect(await speed(page)).toBeLessThan(2);
+  await page.keyboard.up('KeyW');
 
   // Each car keeps its own colour.
   const first = await dashboard.getAttribute('data-colour');

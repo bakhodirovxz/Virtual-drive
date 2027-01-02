@@ -1,7 +1,7 @@
 import type { Device, Held } from './steering';
 
 /** Things that happen once when a key or button goes down. */
-export type Action = 'camera' | 'reset' | 'nextCar' | 'paint';
+export type Action = 'camera' | 'reset' | 'nextCar' | 'paint' | 'menu';
 
 /** Physical keys, so WASD stays in place on a Russian layout. */
 const HELD_KEYS: Record<string, 'left' | 'right' | 'gas' | 'brake' | 'handbrake'> = {
@@ -20,14 +20,16 @@ const ACTION_KEYS: Record<string, Action> = {
   KeyR: 'reset',
   KeyV: 'nextCar',
   KeyB: 'paint',
+  Escape: 'menu',
 };
-/** Buttons of a standard gamepad: triggers, the lower button, upper button, view and right. */
+/** Buttons of a standard gamepad: triggers, the lower button, upper button, view, right, left and menu. */
 const PAD = { brake: 6, gas: 7, handbrake: 0 };
 const ACTION_BUTTONS: Record<number, Action> = {
   3: 'camera',
   8: 'reset',
   1: 'nextCar',
   2: 'paint',
+  9: 'menu',
 };
 const DEAD_ZONE = 0.1;
 const LOOK_RADIANS_PER_PIXEL = 0.005;
@@ -62,6 +64,7 @@ export class DriverInput {
       addEventListener(type, (e) => this.#pointers.delete(e.pointerId), { signal });
   }
 
+  /** Forgets everything that is held, until it is pressed again. */
   release(): void {
     this.#held.clear();
     this.#pointers.clear();
@@ -133,7 +136,8 @@ export class DriverInput {
     if (action && !event.repeat) this.onAction(action);
     if (!(event.code in HELD_KEYS) || !this.driving) return;
     event.preventDefault(); // Space and the arrows would scroll
-    this.#held.add(event.code);
+    // After release() a key counts again only once it was let go and pressed anew.
+    if (!event.repeat) this.#held.add(event.code);
   }
 
   #drag(event: PointerEvent): void {

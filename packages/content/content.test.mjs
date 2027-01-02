@@ -18,6 +18,10 @@ test('the driving feel matches its schema', () => {
   expect(check('./schema/driving.schema.json')(read('./driving.json'))).toEqual([]);
 });
 
+test('the places match their schema', () => {
+  expect(check('./schema/places.schema.json')(read('./places.json'))).toEqual([]);
+});
+
 const cars = files('./cars/');
 const problems = check('./schema/car.schema.json');
 
