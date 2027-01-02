@@ -31,6 +31,7 @@ import {
   PlaneGeometry,
   Vector3,
   Vector4,
+  type Node,
   type PerspectiveCamera,
 } from 'three/webgpu';
 
@@ -39,12 +40,28 @@ export const lampsOn = uniform(0).setGroup(renderGroup);
 /** Share of the windows with a light behind them. */
 export const windowsLit = uniform(0).setGroup(renderGroup);
 
+/** 1 when the headlights of the car are on, and where their beam comes from and goes to. */
+export const headlights = uniform(0).setGroup(renderGroup);
+export const beam = {
+  from: uniform(new Vector3()).setGroup(renderGroup),
+  ahead: uniform(new Vector3(0, 0, -1)).setGroup(renderGroup),
+};
+/** The quarter without power: x, z, its radius, and 1 while it is dark. */
+export const powerCut = uniform(new Vector4(0, 0, 1, 0)).setGroup(renderGroup);
+
+/** 1 where lamps and windows have power. */
+export function powered(place: Node<'vec2'>): Node<'float'> {
+  return float(1).sub(place.distance(powerCut.xy).lessThan(powerCut.z).toFloat().mul(powerCut.w));
+}
+
 /** Painted light is no thing, so a camera that looks for shapes leaves this layer out. */
 export const GLOW_LAYER = 1;
 
 /** Lamps that can light the things around them at the same time. */
 const MOST = 8;
 const LAMP_COLOUR = 0xffd6a0;
+/** The headlights: their strength, their reach in metres, and the cosines of the cone. */
+const BEAM = { power: 48, reach: 75, edge: Math.cos(0.6), middle: Math.cos(0.12) };
 /** Strength of a street lamp, and the metres that its light reaches. */
 const POWER = 62;
 const REACH = 26;
@@ -64,7 +81,7 @@ const chosen = Array.from({ length: MOST }, () => new Vector4());
 const lights = uniformArray<'vec4'>(chosen, 'vec4').setGroup(renderGroup);
 const lampColour = uniform(new Color(LAMP_COLOUR)).setGroup(renderGroup);
 
-/** What the nearest street lamps add to a surface, still to be multiplied with its colour. Real
+/** What the nearest street lamps and the headlights add to a surface, still to be multiplied with its colour. Real
  * lights of three.js also compute a shine, and eight of them took longer than the whole town. */
 export const lampLight = Fn(() => {
   const sum = float(0).toVar();
@@ -80,7 +97,17 @@ export const lampLight = Fn(() => {
       sum.addAssign(light.w.mul(facing).mul(fades).mul(fades).div(far.add(1)));
     });
   });
-  return lampColour.mul(sum);
+  const light = lampColour.mul(sum).toVar();
+  If(headlights.greaterThan(0), () => {
+    const way = beam.from.sub(positionWorld).toVar();
+    const far = way.length().max(0.5).toVar();
+    const cone = smoothstep(BEAM.edge, BEAM.middle, way.dot(beam.ahead).negate().div(far));
+    const facing = normalWorld.dot(way).max(0).div(far);
+    const ends = float(1).sub(far.div(BEAM.reach).pow(4)).max(0);
+    const strength = cone.mul(facing).mul(ends).mul(ends).mul(headlights).mul(BEAM.power);
+    light.addAssign(vec3(1, 0.9, 0.73).mul(strength).div(far.pow(1.3)));
+  });
+  return light;
 })();
 
 /** Where the lamps are: x, y and z of each light, and the height of the ground below it. */
@@ -108,7 +135,7 @@ export class StreetLamps {
     const colour = lampColour;
     const from = cameraPosition.distance(lamp.xyz);
     const clear = from.mul(haze).pow(2).negate().exp();
-    const seen = smoothstep(LAST[1], LAST[0], from).mul(lampsOn).mul(clear);
+    const seen = smoothstep(LAST[1], LAST[0], from).mul(lampsOn).mul(clear).mul(powered(lamp.xz));
     const spot = positionGeometry.xy.length().mul(2);
 
     const pool = glowing();
@@ -176,6 +203,8 @@ export class StreetLamps {
       const light = chosen[i] as Vector4;
       if (lamp) light.fromArray(places, lamp.at);
       light.w = lamp ? POWER * share(lamp.distance, outer) * lampsOn.value : 0;
+      const { x, y, z, w } = powerCut.value;
+      if (Math.hypot(light.x - x, light.z - y) < z) light.w *= 1 - w;
     }
   }
 

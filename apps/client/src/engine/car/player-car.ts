@@ -192,9 +192,7 @@ export class PlayerCar {
   draw(share: number): void {
     this.#model?.show(this.#before, this.#now, share);
     if (this.#model) {
-      const { position, quaternion } = this.#model.group;
-      this.#lights.group.position.copy(position);
-      this.#lights.group.quaternion.copy(quaternion);
+      this.#lights.follow(this.#model.group);
     }
     const reversing = (this.#now[CAR_LAYOUT.gear] ?? 1) < 0;
     this.#model?.setLamps(this.#braking, reversing);
@@ -221,11 +219,6 @@ export class PlayerCar {
   }
 
   readonly #forward = new Vector3();
-
-  /** The headlights. They cost time even when they are dark, so they go out by day. */
-  set headlights(on: boolean) {
-    this.#lights.group.visible = on;
-  }
 
   dispose(): void {
     this.#stopListening();

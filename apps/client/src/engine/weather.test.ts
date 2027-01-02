@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LOOKS } from './daytime';
+import { SEASONS } from './season';
 import { AIRS, lookIn, WeatherClock, WEATHERS } from './weather';
 
 const run = (clock: WeatherClock, seconds: number) => {
@@ -53,7 +54,24 @@ describe('the weather', () => {
       before = clock.name;
       seen.add(before);
     }
-    expect(seen.size).toBe(WEATHERS.length);
+    // Without snow and fog, which belong to other seasons.
+    expect(seen.size).toBe(WEATHERS.length - 2);
+  });
+
+  it('brings snow only in winter', () => {
+    for (const season of SEASONS) {
+      let seed = 7;
+      const clock = new WeatherClock(() => (seed = (seed * 16807) % 2147483647) / 2147483647);
+      clock.season = season;
+      clock.choose('changing');
+      const seen = new Set<string>();
+      for (let i = 0; i < 50_000; i++) {
+        clock.advance(1);
+        seen.add(clock.name);
+      }
+      expect(seen.has('snow')).toBe(season === 'winter');
+      expect(seen.has('rain')).toBe(true);
+    }
   });
 
   it('leaves water where snow has melted', () => {

@@ -10,11 +10,13 @@ if (!existsSync(`${map}/manifest.json`))
 // Uses the installed Google Chrome, which GitHub's Ubuntu runners also have.
 export default defineConfig({
   testDir: 'apps/client/e2e',
-  // CI has no GPU: at 2560x1440 the first frame alone can take longer than the default 5 s.
-  timeout: 60_000,
-  expect: { timeout: 20_000 },
+  // CI has no GPU, and some of its machines are half as fast as others: there the town can take
+  // more than 20 s to appear.
+  timeout: process.env.CI ? 120_000 : 60_000,
+  expect: { timeout: process.env.CI ? 40_000 : 20_000 },
   fullyParallel: true,
-  workers: 2,
+  // Without a GPU one town keeps the whole processor busy.
+  workers: process.env.CI ? 1 : 2,
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
   use: { baseURL: 'http://localhost:4173', channel: 'chrome' },

@@ -78,11 +78,17 @@
   "time.dusk": "Закат",
   "time.night": "Ночь",
   "menu.weather": "Погода",
-  "weather.changing": "Переменная",
+  "weather.changing": "Меняется",
   "weather.clear": "Ясно",
   "weather.cloudy": "Облачно",
   "weather.fog": "Туман",
   "weather.dust": "Пыль",
   "weather.rain": "Дождь",
-  "weather.snow": "Снег"
+  "weather.snow": "Снег",
+  "time.running": "Идёт само",
+  "menu.season": "Сезон",
+  "season.spring": "Весна",
+  "season.summer": "Лето",
+  "season.autumn": "Осень",
+  "season.winter": "Зима"
 }

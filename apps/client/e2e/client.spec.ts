@@ -180,6 +180,8 @@ for (const [width, height] of [
       await play.click();
       await expect(page.locator('.minimap')).toBeVisible();
       await page.getByRole('button', { name: HEIGHTS[locale] }).click();
+      // A slow machine has longer numbers.
+      await page.addStyleTag({ content: ".stats dd::after { content: '00000' }" });
       const problems = await page.evaluate(layoutProblems);
       await page.screenshot({ path: info.outputPath('layout.png') });
       expect(problems).toEqual([]);

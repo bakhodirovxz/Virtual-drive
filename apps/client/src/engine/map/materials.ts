@@ -20,8 +20,9 @@ import {
   vec4,
 } from 'three/tsl';
 import { DoubleSide, MeshStandardNodeMaterial, type Node, type Texture } from 'three/webgpu';
-import { lampLight, lampsOn, windowsLit } from '../night';
+import { lampLight, powered, windowsLit } from '../night';
 import { openness } from '../shade';
+import { grassColour, leafColour, leavesLeft } from './leaves';
 import { rained, snowed, wetRoughness } from './ground-weather';
 import type { Manifest } from './manifest';
 
@@ -59,7 +60,8 @@ export function createMaterials(
   const walls = create();
   const wall = picture(town);
   // Where the picture is see-through it keeps its own colour: glass, metal, curtains.
-  const road = among(manifest, layer, (name) => ROAD.has(name));
+  const walled = manifest.textures['town.ktx2'];
+  const road = among(walled, layer, (name) => ROAD.has(name));
   walls.colorNode = vec4(
     snowed(rained(wall.rgb.mul(mix(vec3(1), tint, wall.a))), select(road, 0.55, 1)),
     1,
@@ -69,7 +71,19 @@ export function createMaterials(
 
   const things = create();
   const thing = picture(props);
-  things.colorNode = vec4(snowed(thing.rgb.mul(tint), float(0.75)), thing.a);
+  const pictures = manifest.textures['props.ktx2'];
+  const whole = among(
+    pictures,
+    layer,
+    (name) => name.startsWith('whole_') && name !== 'whole_pine',
+  );
+  const leaf = among(pictures, layer, (name) => name.startsWith('leaf_') && name !== 'leaf_pine');
+  const falls = whole.or(leaf);
+  const green = thing.rgb.mul(tint);
+  things.colorNode = vec4(
+    snowed(select(falls, leafColour(green), green), float(0.75)),
+    thing.a.mul(select(falls, leavesLeft(place, whole), float(1))),
+  );
   things.emissiveNode = diffuseColor.rgb.mul(lampLight);
   things.alphaTest = 0.4;
   things.side = DoubleSide;
@@ -84,7 +98,9 @@ export function createMaterials(
         const size = COVER_SIZE[name]?.[far] ?? 5;
         const share = [colour.x, colour.y, colour.z, colour.w][i] ?? float(0);
         const sample = texture(town, positionWorld.xz.div(size));
-        return sample.depth(int(layers.indexOf(name))).rgb.mul(share);
+        const cover = sample.depth(int(layers.indexOf(name))).rgb;
+        const grows = name === 'grass' || name === 'field';
+        return (grows ? grassColour(cover) : cover).mul(share);
       })
       .reduce((sum, part) => sum.add(part));
   // Two sizes of the same picture on top of each other hide that it repeats.
@@ -96,13 +112,12 @@ export function createMaterials(
   return { town: walls, props: things, ground };
 }
 
-/** Whether the picture on a wall is one of those that `chosen` names. */
+/** Whether a picture is one of those that `chosen` names. */
 function among(
-  manifest: Manifest,
+  names: readonly string[] = [],
   layer: Node<'int'>,
   chosen: (name: string) => boolean,
 ): Node<'bool'> {
-  const names = manifest.textures['town.ktx2'] ?? [];
   return names.reduce<Node<'bool'>>(
     (found, one, i) => (chosen(one) ? found.or(layer.equal(int(i))) : found),
     bool(false),
@@ -117,8 +132,9 @@ function litWindow(
   wall: Node<'vec4'>,
   manifest: Manifest,
 ): Node<'vec3'> {
-  const window = among(manifest, layer, (name) => name.startsWith('window_')).toVar();
-  const shop = among(manifest, layer, (name) => name === 'shopfront').toVar();
+  const names = manifest.textures['town.ktx2'];
+  const window = among(names, layer, (name) => name.startsWith('window_')).toVar();
+  const shop = among(names, layer, (name) => name === 'shopfront').toVar();
   // A picture shows two windows side by side, but only one shop.
   const cell = place.mul(select(window, 2, 1)).floor();
   // The same everywhere on one flat wall.
@@ -136,5 +152,8 @@ function litWindow(
     .mul(pane)
     .mul(light.mul(0.8).add(0.18))
     .mul(select(shop, 0.55, 1));
-  return select(window.or(shop).and(lit), glow, vec3(0)).mul(lampsOn.min(1).sqrt());
+  // Without power a few people find a candle.
+  const candle = select(hash(number.add(313)).lessThan(0.15), 0.22, 0);
+  const power = powered(positionWorld.xz).max(candle);
+  return select(window.or(shop).and(lit), glow, vec3(0)).mul(power);
 }

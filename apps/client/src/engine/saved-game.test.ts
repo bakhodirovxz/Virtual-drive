@@ -8,6 +8,7 @@ const game: SavedGame = {
   x: -216,
   z: -771.5,
   yaw: 1.2,
+  hour: 18.5,
 };
 
 it('reads back what was saved', () => {
@@ -18,6 +19,13 @@ it('starts anew when the saved game is missing or broken', () => {
   for (const text of [null, '', '{', 'null', '5', '[]', '{}']) expect(readGame(text)).toBeNull();
   for (const wrong of [{ car: 'tank' }, { x: null }, { z: '5' }, { yaw: undefined }, { area: 1 }])
     expect(readGame(JSON.stringify({ ...game, ...wrong }))).toBeNull();
+});
+
+it('reads a game without an hour, and forgets a wrong one', () => {
+  const old = { ...game };
+  delete old.hour;
+  for (const hour of [undefined, null, -1, 24, '7'])
+    expect(readGame(JSON.stringify({ ...game, hour }))).toEqual(old);
 });
 
 it('forgets only the paint when the paint is broken', () => {

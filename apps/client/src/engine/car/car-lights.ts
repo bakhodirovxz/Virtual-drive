@@ -8,25 +8,23 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import { BufferGeometry, Float32BufferAttribute, Group, Mesh, SpotLight } from 'three/webgpu';
-import { GLOW_LAYER, glowing, lampsOn } from '../night';
+import { BufferGeometry, Float32BufferAttribute, Group, Mesh, Vector3 } from 'three/webgpu';
+import { beam, GLOW_LAYER, glowing, headlights } from '../night';
 import type { CarFile } from './cars';
 
-const POWER = 150;
-const REACH = 75;
 /** The beam meets the road this far ahead. */
 const AIM = 24;
 const GLOW_SIZE = 0.26;
 
-/** The headlights: one real light for both, and a glow on each lamp. */
+/** The headlights: one beam for both, and a glow on each lamp. */
 export class CarLights {
   readonly group = new Group();
-  readonly #beam = new SpotLight(0xfff3dd, POWER, REACH, 0.6, 0.8, 1.3);
   readonly #glow = new Mesh(new BufferGeometry(), glowing());
+  readonly #lamp = new Vector3();
+  readonly #aim = new Vector3();
 
   constructor() {
-    this.group.add(this.#beam, this.#beam.target, this.#glow);
-    this.#beam.castShadow = false;
+    this.group.add(this.#glow);
     const centre = attribute<'vec3'>('centre', 'vec3');
     const ahead = modelWorldMatrix.mul(vec4(0, 0, -1, 0)).xyz.normalize();
     const towards = cameraPosition.sub(modelWorldMatrix.mul(vec4(centre, 1)).xyz).normalize();
@@ -37,17 +35,16 @@ export class CarLights {
     );
     const shine = positionGeometry.xy.length().oneMinus().max(0);
     const strength = shine.pow(3).mul(0.5).add(shine.pow(14).mul(5)).mul(facing.sqrt());
-    material.colorNode = vec4(vec3(1, 0.93, 0.8).mul(strength).mul(lampsOn.clamp(0, 1)), 1);
+    material.colorNode = vec4(vec3(1, 0.93, 0.8).mul(strength).mul(headlights), 1);
     this.#glow.frustumCulled = false;
     this.#glow.layers.set(GLOW_LAYER);
-    this.group.visible = false;
   }
 
   /** Puts the lights where this car has its headlamps. */
   fit({ body, wheels, look: { headlamp } }: CarFile): void {
     const front = -(wheels.base / 2 + body.front_overhang);
-    this.#beam.position.set(0, headlamp.y + 0.1, front - 0.1);
-    this.#beam.target.position.set(0, 0, front - AIM);
+    this.#lamp.set(0, headlamp.y + 0.1, front - 0.1);
+    this.#aim.set(0, 0, front - AIM);
     const side = Math.min(headlamp.at, body.width / 2 - 0.16);
     const [corners, centres, index] = [[] as number[], [] as number[], [] as number[]];
     for (const x of [-side, side]) {
@@ -63,9 +60,17 @@ export class CarLights {
     geometry.setIndex(index);
   }
 
+  /** Once a frame, after the car has moved. */
+  follow({ position, quaternion }: Group): void {
+    this.group.visible = headlights.value > 0;
+    this.group.position.copy(position);
+    this.group.quaternion.copy(quaternion);
+    beam.from.value.copy(this.#lamp).applyQuaternion(quaternion).add(position);
+    beam.ahead.value.copy(this.#aim).sub(this.#lamp).applyQuaternion(quaternion).normalize();
+  }
+
   dispose(): void {
     this.group.removeFromParent();
-    this.#beam.dispose();
     this.#glow.geometry.dispose();
     this.#glow.material.dispose();
   }

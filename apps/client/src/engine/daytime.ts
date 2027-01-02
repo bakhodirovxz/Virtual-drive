@@ -1,5 +1,12 @@
+import { Color } from 'three/webgpu';
+
 export const DAYTIMES = ['day', 'dusk', 'night'] as const;
 export type Daytime = (typeof DAYTIMES)[number];
+/** What the player chooses: a clock that runs, or one time of day that stays. */
+export const TIME_CHOICES = ['running', ...DAYTIMES] as const;
+export type TimeChoice = (typeof TIME_CHOICES)[number];
+/** What the clock shows when the time stands still. */
+export const HOURS: Record<Daytime, number> = { day: 15, dusk: 19, night: 23 };
 
 /** Yangiyoʻl, and its time zone in hours. */
 const LATITUDE = (41.11 * Math.PI) / 180;
@@ -9,9 +16,9 @@ const ZONE = 5;
 const DAY_OF_YEAR = 140;
 
 /** Where the sun stands on the clock of the town: east, up and south, as in the game. */
-export function sunAt(hour: number): [x: number, y: number, z: number] {
+export function sunAt(hour: number, day = DAY_OF_YEAR): [x: number, y: number, z: number] {
   // The short formulas of NOAA. They are right to a fraction of a degree.
-  const g = ((2 * Math.PI) / 365) * (DAY_OF_YEAR - 1 + (hour - 12) / 24);
+  const g = ((2 * Math.PI) / 365) * (day - 1 + (hour - 12) / 24);
   const late =
     229.18 *
     (0.000075 +
@@ -114,3 +121,81 @@ export const LOOKS: Record<Daytime, Look> = {
     windows: 0.42,
   },
 };
+
+/** The sun is gone, and the sky still glows where it went down. */
+const TWILIGHT: Look = {
+  ...LOOKS.dusk,
+  brightness: 0,
+  zenith: 0x27365a,
+  horizon: 0x7d6571,
+  glow: 0xff7a3d,
+  glowing: 0.6,
+  cloudLit: 0x8a6474,
+  cloudShade: 0x3c3a52,
+  disk: 0,
+  stars: 0.2,
+  ground: 0x332f36,
+  exposure: 1.35,
+  lamps: 1,
+  windows: LOOKS.night.windows,
+};
+/** The moment in which the light changes from the sun to the moon. Neither of them shines. */
+const DARKEST: Look = { ...LOOKS.night, brightness: 0, glowing: 0, disk: 0 };
+/** Degrees of the sun above the horizon, and how the town looks then. */
+const HEIGHTS: readonly (readonly [degrees: number, look: Look])[] = [
+  [-14, LOOKS.night],
+  [-9, DARKEST],
+  [-3, TWILIGHT],
+  [5, LOOKS.dusk],
+  [20, LOOKS.day],
+];
+const SUN_GONE = -9;
+/** Street lamps begin to burn at the first of these heights, and burn fully at the second. */
+const LAMPS = [7, 3] as const;
+const COLOURS = ['light', 'zenith', 'horizon', 'glow', 'cloudLit', 'cloudShade', 'ground'] as const;
+/** Share of the lit windows that are still lit at each hour: people sleep. */
+const AWAKE: readonly (readonly [hour: number, share: number])[] = [
+  [0, 0.45],
+  [2, 0.15],
+  [5, 0.2],
+  [7, 1],
+  [22, 1],
+  [24, 0.45],
+];
+
+/** Finds the two entries around `at`, and how far it is from the first to the second. */
+function between<T>(list: readonly (readonly [number, T])[], at: number): [T, T, number] {
+  const last = list.length - 1;
+  const after = list.findIndex(([place]) => place > at);
+  const i = after < 0 ? last : Math.max(1, after);
+  const [[low, from], [high, to]] = [list[i - 1], list[i]] as [
+    readonly [number, T],
+    readonly [number, T],
+  ];
+  return [from, to, Math.min(1, Math.max(0, (at - low) / (high - low)))];
+}
+
+const first = new Color();
+const second = new Color();
+
+/** The look of the town at any hour of this day of the year. */
+export function lookAt(hour: number, day: number): Look {
+  const sun = sunAt(hour, day);
+  const height = (Math.asin(sun[1]) * 180) / Math.PI;
+  const [from, to, share] = between(HEIGHTS, height);
+  const look = { ...from };
+  for (const key of Object.keys(from) as (keyof Look)[]) {
+    if (key === 'towards') continue;
+    look[key] = from[key] + (to[key] - from[key]) * share;
+  }
+  for (const key of COLOURS)
+    look[key] = first.set(from[key]).lerp(second.set(to[key]), share).getHex();
+  // Shadows of a sun on the horizon would be endless.
+  const [x, y, z] = [sun[0], Math.max(sun[1], 0.06), sun[2]];
+  const length = Math.hypot(x, y, z);
+  look.towards = height > SUN_GONE ? [x / length, y / length, z / length] : LOOKS.night.towards;
+  look.lamps = Math.min(1, Math.max(0, (LAMPS[0] - height) / (LAMPS[0] - LAMPS[1])));
+  const [less, more, part] = between(AWAKE, hour);
+  look.windows *= less + (more - less) * part;
+  return look;
+}

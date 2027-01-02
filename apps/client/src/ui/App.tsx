@@ -1,13 +1,15 @@
 import { LOCALES, isLocale, translator, type MessageKey } from '@tosh/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { backendAfterLoss, requestedBackend } from '../engine/backend';
-import { DAYTIMES } from '../engine/daytime';
+import { TIME_CHOICES } from '../engine/daytime';
 import { Engine, type Stats } from '../engine/engine';
 import { initialQuality } from '../engine/quality';
 import { readRequest, wantsMenu } from '../engine/request';
 import { readGame } from '../engine/saved-game';
 import { WEATHER_CHOICES } from '../engine/weather';
+import { SEASONS, seasonOn } from '../engine/season';
 import { load, store } from '../storage';
+import { Clock } from './Clock';
 import { DrivePanel } from './DrivePanel';
 import { HeightLegend } from './HeightLegend';
 import { Menu } from './Menu';
@@ -19,6 +21,7 @@ const GAME_KEY = 'game';
 const GRAPHICS_KEY = 'graphics';
 const TIME_KEY = 'time';
 const WEATHER_KEY = 'weather';
+const SEASON_KEY = 'season';
 /** A browser may end without a word, so the place is kept this often. */
 const SAVE_MS = 5000;
 
@@ -34,12 +37,23 @@ export function App() {
   const [menu, setMenu] = useState(() => wantsMenu(request));
   const [quality, setQuality] = useState(() => initialQuality(load(GRAPHICS_KEY)));
   const [time, setTime] = useState(
-    () => request.time ?? DAYTIMES.find((name) => name === load(TIME_KEY)) ?? 'day',
+    () =>
+      request.time ??
+      // A test, a tour and a given place look the same every time.
+      (wantsMenu(request)
+        ? (TIME_CHOICES.find((name) => name === load(TIME_KEY)) ?? 'running')
+        : 'day'),
+  );
+  const [season, setSeason] = useState(
+    () =>
+      request.season ??
+      (wantsMenu(request)
+        ? (SEASONS.find((name) => name === load(SEASON_KEY)) ?? seasonOn(new Date()))
+        : 'summer'),
   );
   const [weather, setWeather] = useState(
     () =>
       request.weather ??
-      // A test, a tour and a given place look the same every time.
       (wantsMenu(request)
         ? (WEATHER_CHOICES.find((name) => name === load(WEATHER_KEY)) ?? 'changing')
         : 'clear'),
@@ -106,6 +120,7 @@ export function App() {
   }, [backend, quality, request]);
 
   useEffect(() => engine?.setTime(time), [engine, time]);
+  useEffect(() => engine?.setSeason(season), [engine, season]);
   useEffect(() => engine?.setWeather(weather), [engine, weather]);
   useEffect(() => engine?.setHeightView(heights), [engine, heights]);
 
@@ -118,9 +133,12 @@ export function App() {
         <div className="top">
           {request.debug && stats && <StatsPanel stats={stats} locale={locale} t={t} />}
           {playing ? (
-            <button type="button" className="open-menu" onClick={() => setMenu(true)}>
-              {t('menu.open')}
-            </button>
+            <>
+              <Clock engine={engine} t={t} />
+              <button type="button" className="open-menu" onClick={() => setMenu(true)}>
+                {t('menu.open')}
+              </button>
+            </>
           ) : (
             <select
               className="panel"
@@ -167,6 +185,11 @@ export function App() {
             onTime={(chosen) => {
               store(TIME_KEY, chosen);
               setTime(chosen);
+            }}
+            season={season}
+            onSeason={(chosen) => {
+              store(SEASON_KEY, chosen);
+              setSeason(chosen);
             }}
             weather={weather}
             onWeather={(chosen) => {

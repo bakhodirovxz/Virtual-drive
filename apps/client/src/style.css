@@ -47,8 +47,16 @@ body {
 }
 
 .top select,
-.open-menu {
+.top .clock {
   margin-left: auto;
+}
+
+.clock {
+  font-variant-numeric: tabular-nums;
+}
+
+.clock + .open-menu {
+  margin-left: 0;
 }
 
 .bottom {
@@ -76,7 +84,8 @@ body {
 }
 
 .stats {
-  min-width: 11rem;
+  flex: 0 1 auto;
+  min-width: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -84,6 +93,13 @@ body {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
+}
+
+/* On a narrow screen the numbers matter more than their names. */
+.stats dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .stats dd {
@@ -366,9 +382,28 @@ dialog::backdrop {
   gap: 0.5rem;
 }
 
+.choices label:first-child:nth-last-child(odd) {
+  grid-column: span 2;
+}
+
 @media (max-height: 30rem) {
+  /* All choices in one row, for which the menu is wider. */
+  .menu {
+    width: min(33rem, 70%);
+  }
+
   .choices {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: 1.4fr repeat(4, 1fr);
+    gap: 0.25rem;
+  }
+
+  .choices label:first-child:nth-last-child(odd) {
+    grid-column: auto;
+  }
+
+  .choices select {
+    padding-inline: 0.25rem;
+    text-overflow: ellipsis;
   }
 }
 

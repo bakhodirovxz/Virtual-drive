@@ -78,11 +78,17 @@
   "time.dusk": "Shom",
   "time.night": "Tun",
   "menu.weather": "Ob-havo",
-  "weather.changing": "Oʻzgaruvchan",
+  "weather.changing": "Oʻzgaradi",
   "weather.clear": "Quyoshli",
   "weather.cloudy": "Bulutli",
   "weather.fog": "Tuman",
   "weather.dust": "Chang",
   "weather.rain": "Yomgʻir",
-  "weather.snow": "Qor"
+  "weather.snow": "Qor",
+  "time.running": "Oʻtib turadi",
+  "menu.season": "Fasl",
+  "season.spring": "Bahor",
+  "season.summer": "Yoz",
+  "season.autumn": "Kuz",
+  "season.winter": "Qish"
 }

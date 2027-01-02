@@ -1,0 +1,11 @@
+{
+  "$schema": "./schema/life.schema.json",
+  "note": "The rhythm of the town. A day of the game takes minutes_per_day real minutes. Power cuts come after every_minutes, last last_minutes (the shortest and the longest time, in real minutes), and darken everything within radius metres.",
+  "minutes_per_day": 48,
+  "power_cuts": {
+    "seasons": ["winter"],
+    "every_minutes": [3, 7],
+    "last_minutes": [1, 3],
+    "radius": 450
+  }
+}

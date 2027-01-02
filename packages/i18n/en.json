@@ -84,5 +84,11 @@
   "weather.fog": "Fog",
   "weather.dust": "Dust",
   "weather.rain": "Rain",
-  "weather.snow": "Snow"
+  "weather.snow": "Snow",
+  "time.running": "Runs on",
+  "menu.season": "Season",
+  "season.spring": "Spring",
+  "season.summer": "Summer",
+  "season.autumn": "Autumn",
+  "season.winter": "Winter"
 }
